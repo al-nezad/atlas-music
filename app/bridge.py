@@ -165,6 +165,7 @@ class Bridge:
         return P.ok(self._emit_settings())
 
     def _set_mode(self, mode: str) -> dict:
+        log.info('window.set_mode %s requested by the page', mode)   # diagnosability (who asked)
         if self._window is None or not self._window.set_mode(mode):
             return P.err('WINDOW_OPERATION_FAILED')
         try:

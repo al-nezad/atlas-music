@@ -344,6 +344,32 @@ class TruncatingFilter(logging.Filter):
         return True
 
 
+class TeardownRaceFilter(logging.Filter):
+    """An evaluate_js that was already in flight when the window started closing can land after
+    WebView2 is disposed; pywebview then logs a full ERROR traceback (ObjectDisposedException).
+    New calls are blocked by the closing guard, so only that in-flight race remains: once the
+    window is closing, those records are replaced by one INFO line."""
+
+    def __init__(self, closing: Callable[[], bool]):
+        super().__init__()
+        self._closing = closing
+        self.suppressed = 0
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        try:
+            if not self._closing() or 'Error occurred in script' not in record.getMessage():
+                return True
+            exc = record.exc_info[1] if record.exc_info else None
+            if exc is None or 'ObjectDisposed' not in (type(exc).__name__ + str(exc)):
+                return True
+        except Exception:
+            return True
+        self.suppressed += 1
+        if self.suppressed == 1:
+            log.info('in-flight evaluate_js hit the disposed WebView2 during close (ignored)')
+        return False
+
+
 def install_all(window, handle: Callable[[Any], str], overload: Callable[[], str],
                 invalid: Callable[[], str] | None = None) -> CommandPool:
     """Called once before webview.start(). Raises HardeningError if a hook point is missing."""
@@ -351,6 +377,10 @@ def install_all(window, handle: Callable[[Any], str], overload: Callable[[], str
     if v != TESTED_PYWEBVIEW:
         log.warning('pywebview %s is not the tested version %s; re-verify app/hardening.py', v, TESTED_PYWEBVIEW)
     install_message_filter()
-    pool = CommandPool(handle, window.evaluate_js, overload, invalid=invalid)
+    def respond(script):
+        if getattr(window, '_starlyrics_closing', lambda: False)():
+            return None
+        return window.evaluate_js(script)
+    pool = CommandPool(handle, respond, overload, invalid=invalid)
     window._starlyrics_pool = pool
     return pool

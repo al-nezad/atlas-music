@@ -20,7 +20,7 @@ from . import APP_NAME, WINDOW_TITLE, __version__, winutil
 from .audio_ctl import AudioController
 from .autosync_ctl import AutoSyncSwitch
 from .bridge import Bridge
-from .hardening import HardeningError, TruncatingFilter, install_all, make_server_class
+from .hardening import HardeningError, TeardownRaceFilter, TruncatingFilter, install_all, make_server_class
 from .delivery import EventHub
 from .paths import FRONTEND_INDEX, resolve_paths
 from .settings import SettingsStore
@@ -143,6 +143,30 @@ class App:
         self.settings.flush()
         self.wctrl.shutdown()
 
+    def _guarded_eval(self, script: str):
+        # Never touch WebView2 once the window is closing (it is disposed right after).
+        if self.wctrl.closing or self._shutdown_done:
+            return None
+        return self.window.evaluate_js(script)
+
+    def _on_window_closing(self) -> None:
+        """GUI thread, synchronous, before the WebView2 control is disposed: stop every producer
+        that could call evaluate_js, then stop capture off the GUI thread (stop() may join ~1 s)."""
+        log.info('window closing (mode %s)', self.wctrl.mode)
+        self.hub.stop()                     # drops queued events + pulse slot; senders exit
+        self.autosync.stop()
+
+        def stop_capture():
+            self.audio.stop('window closing')
+            try:
+                svc = self.service
+                fn = getattr(svc, 'set_auto_sync', None)
+                if fn is not None:
+                    fn(False)
+            except Exception:
+                pass
+        threading.Thread(target=stop_capture, name='starlyrics-closing', daemon=True).start()
+
     def _settings_save_failed(self) -> None:
         # SEC-14: debounced saves can't fail the command that caused them; tell the UI once.
         self.hub.emit('app.error', {'code': 'SETTINGS_SAVE_FAILED',
@@ -193,10 +217,14 @@ class App:
         # Exactly one function, looked up by exact name (see bridge.py docstring).
         self.window.expose(self.bridge.js_function())
         # SEC-06/07: allowlist in front of pywebview's message dispatcher + bounded command pool.
+        self.window._starlyrics_closing = lambda: self.wctrl.closing or self._shutdown_done
+        self.teardown_filter = TeardownRaceFilter(self.window._starlyrics_closing)
+        logging.getLogger('pywebview').addFilter(self.teardown_filter)
         self.pool = install_all(self.window, self.bridge.handle, self.bridge.overload_response,
                                 lambda: self.bridge.handle(None))
         self.wctrl.attach(self.window)
-        self.hub.set_evaluator(self.window.evaluate_js)
+        self.hub.set_evaluator(self._guarded_eval)
+        self.wctrl.on_closing = self._on_window_closing
 
 
 def configure_webview(webview, debug: bool) -> None:
@@ -297,6 +325,7 @@ def main(argv: list[str] | None = None) -> int:
             return 5
         app.shutdown()
         if selftest:
+            st.post_shutdown()
             return st.exit_code()
         return 0
     finally:

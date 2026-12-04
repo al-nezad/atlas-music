@@ -5,7 +5,7 @@ import threading
 import time
 import unittest
 
-from app.hardening import CommandPool, TruncatingFilter, classify_message, make_server_class
+from app.hardening import CommandPool, TeardownRaceFilter, TruncatingFilter, classify_message, make_server_class
 from app.paths import FRONTEND_INDEX
 
 
@@ -137,6 +137,31 @@ class TruncatingFilterTest(unittest.TestCase):
         small = logging.LogRecord('x', logging.INFO, __file__, 1, 'hello %s', ('w',), None)
         TruncatingFilter(2000).filter(small)
         self.assertEqual(small.getMessage(), 'hello w')
+
+
+class TeardownRaceFilterTest(unittest.TestCase):
+    def rec(self, exc):
+        try:
+            raise exc
+        except Exception:
+            import sys
+            info = sys.exc_info()
+        return logging.LogRecord('pywebview', logging.ERROR, __file__, 1, 'Error occurred in script', None, info)
+
+    def test_only_disposed_errors_while_closing(self):
+        class ObjectDisposedException(Exception):
+            pass
+        state = {'closing': False}
+        f = TeardownRaceFilter(lambda: state['closing'])
+        disposed = self.rec(ObjectDisposedException("Cannot access a disposed object. Object name: 'WebView2'."))
+        other = self.rec(RuntimeError('real script bug'))
+        self.assertTrue(f.filter(disposed))      # not closing: keep everything
+        state['closing'] = True
+        self.assertFalse(f.filter(disposed))     # closing + disposed: dropped
+        self.assertTrue(f.filter(other))         # closing + other error: kept
+        plain = logging.LogRecord('pywebview', logging.ERROR, __file__, 1, 'something else', None, None)
+        self.assertTrue(f.filter(plain))
+        self.assertEqual(f.suppressed, 1)
 
 
 class ServerTest(unittest.TestCase):

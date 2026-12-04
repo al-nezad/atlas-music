@@ -62,6 +62,7 @@ class WindowController:
         # audio gate (App): called with a WindowState snapshot on enter/exit and every 0.75 s
         self.on_audio_state: Callable[[dict], None] | None = None
         self.on_external_mode: Callable[[str], None] | None = None    # OS left fullscreen (Bridge)
+        self.on_closing: Callable[[], None] | None = None             # App: stop producers (GUI thread)
         self._prev_windowed = 'full'
         self._fs_watch_gen = 0
         self._settings = settings
@@ -75,7 +76,8 @@ class WindowController:
         self._app_origin: tuple[str, str, int] | None = None
         self._ops: queue.Queue = queue.Queue()
         self._closing = False
-        self.blocked_navigations: list[str] = []   # scheme://host only (no paths/queries logged)
+        self.blocked_navigations: list[str] = []
+        self.mode_log: list[tuple[str, str]] = []   # (source, mode) diagnostics   # scheme://host only (no paths/queries logged)
         self.content_loads = 0
         self.rounded_corners = False
         self.core_ready = threading.Event()
@@ -160,6 +162,16 @@ class WindowController:
 
     def _on_closing(self, window) -> None:
         self._closing = True
+        self._fs_watch_gen += 1
+        if self.on_closing:
+            try:
+                self.on_closing()
+            except Exception as e:
+                log.error('on_closing hook failed: %s', type(e).__name__)
+
+    @property
+    def closing(self) -> bool:
+        return self._closing
 
     # ---- WebView2 hooks (GUI thread; keep them tiny and exception-proof) -----------------------
     def _origin(self) -> tuple[str, str, int] | None:
@@ -396,6 +408,7 @@ class WindowController:
             return True
         target = self._prev_windowed
         log.warning('window left fullscreen outside the app; switching to %s', target)
+        self.mode_log.append(('external', target))
         self._apply_mode(target)
         if self.on_external_mode:
             self.on_external_mode(target)

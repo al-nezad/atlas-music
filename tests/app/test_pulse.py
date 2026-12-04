@@ -130,6 +130,31 @@ class PulseSlotTest(unittest.TestCase):
 FG = {'fullscreen': True, 'visible': True, 'iconic': False, 'foreground': True, 'locked': False}
 
 
+class StopOnCloseTest(unittest.TestCase):
+    def test_stop_drops_everything_and_never_evaluates_again(self):
+        gate = threading.Event()
+        rec = Rec(block_pulses=gate)
+        hub = EventHub(rec, first_delivery_delay=0.0)
+        hub.go_ready(None, SETTINGS)
+        hub.emit('audio.pulse', pulse(0))           # in flight, blocked
+        time.sleep(0.05)
+        for i in range(1, 20):
+            hub.emit('audio.pulse', pulse(i))
+            hub.emit('playback.state', {'i': i})
+        hub.stop()                                   # window closing
+        self.assertEqual(hub.pending(), [])
+        n = len(rec.items)
+        gate.set()
+        time.sleep(0.2)
+        for i in range(20):
+            hub.emit('audio.pulse', pulse(100 + i))
+            hub.emit('track.changed', {'track_id': 'late'})
+        time.sleep(0.3)
+        names_after = [x[1] for x in rec.items[n:]]
+        self.assertLessEqual(len(names_after), 1)   # at most the one already in flight
+        self.assertNotIn('track.changed', names_after)
+
+
 class AudioGateTest(unittest.TestCase):
     def test_decide(self):
         self.assertTrue(decide(FG, False)[0])
