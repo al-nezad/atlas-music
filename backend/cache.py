@@ -39,6 +39,16 @@ CREATE TABLE IF NOT EXISTS lyrics (
     accessed_at REAL NOT NULL
 )
 """
+# A5 auto-sync: final per-track offset + per-line deltas (numbers only), keyed by LRCLIB id + duration bucket
+_SYNC_SCHEMA = """
+CREATE TABLE IF NOT EXISTS autosync (
+    key TEXT PRIMARY KEY,
+    payload TEXT NOT NULL,
+    updated_at REAL NOT NULL
+)
+"""
+MAX_SYNC_ROWS = 2000
+MAX_SYNC_PAYLOAD = 64 * 1024
 
 
 class LyricsCache:
@@ -70,11 +80,13 @@ class LyricsCache:
             ver = int(conn.execute("PRAGMA user_version").fetchone()[0])
             if ver != SCHEMA_VERSION:
                 conn.execute("DROP TABLE IF EXISTS lyrics")
+                conn.execute("DROP TABLE IF EXISTS autosync")
                 conn.execute(_SCHEMA)
                 conn.execute(f"PRAGMA user_version = {int(SCHEMA_VERSION)}")  # int constant, not input
                 conn.commit()
                 conn.execute("VACUUM")
             conn.execute(_SCHEMA)
+            conn.execute(_SYNC_SCHEMA)
             conn.commit()
         except Exception:
             conn.close()
@@ -200,6 +212,7 @@ class LyricsCache:
             return False
         try:
             self._conn.execute("DELETE FROM lyrics")
+            self._conn.execute("DELETE FROM autosync")
             self._conn.commit()
             self._conn.execute("VACUUM")
             return True
@@ -209,6 +222,44 @@ class LyricsCache:
         except sqlite3.DatabaseError:
             self._recreate()
             return self._conn is not None
+
+    # ------------------------------------------------------------ auto-sync offsets (A5)
+
+    def get_sync(self, key: str) -> dict | None:
+        if self._conn is None or not isinstance(key, str):
+            return None
+        try:
+            row = self._conn.execute("SELECT payload FROM autosync WHERE key = ?", (fix_surrogates(key),)).fetchone()
+        except sqlite3.DatabaseError as e:
+            log.warning("sync read failed (%s)", type(e).__name__)
+            return None
+        if row is None:
+            return None
+        try:
+            d = json.loads(row[0])
+        except ValueError:
+            return None
+        if (not isinstance(d, dict) or isinstance(d.get("offset_ms"), bool) or not isinstance(d.get("offset_ms"), int)
+                or not isinstance(d.get("deltas"), dict) or abs(d["offset_ms"]) > 1500):
+            return None
+        return d
+
+    def put_sync(self, key: str, record: dict) -> bool:
+        if self._conn is None or not isinstance(key, str) or not isinstance(record, dict):
+            return False
+        body = json.dumps(record, ensure_ascii=True, separators=(",", ":"))
+        if len(body) > MAX_SYNC_PAYLOAD:
+            return False
+        try:
+            self._conn.execute("INSERT OR REPLACE INTO autosync (key, payload, updated_at) VALUES (?, ?, ?)",
+                               (fix_surrogates(key), body, self._now()))
+            self._conn.execute("DELETE FROM autosync WHERE key IN (SELECT key FROM autosync ORDER BY updated_at DESC "
+                               "LIMIT -1 OFFSET ?)", (MAX_SYNC_ROWS,))
+            self._conn.commit()
+            return True
+        except sqlite3.DatabaseError as e:
+            log.warning("sync write failed (%s)", type(e).__name__)
+            return False
 
     def count(self) -> int:
         if self._conn is None:

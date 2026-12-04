@@ -1,0 +1,20 @@
+# Optional: auto-sync (vocal separation on GPU). Install after requirements.txt:
+#   python -m pip install -r requirements-autosync.txt
+# torch/torchaudio come from the PyTorch CUDA 12.6 index (not hash-locked: custom index).
+--extra-index-url https://download.pytorch.org/whl/cu126
+demucs==4.1.0
+einops==0.8.2
+filelock==4.2.4
+fsspec==2026.9.0
+huggingface_hub==2.6.0
+Jinja2==3.1.6
+julius==0.2.8
+lameenc==1.9.0
+MarkupSafe==3.0.3
+mpmath==1.3.0
+networkx==3.7
+safetensors==0.8.0
+sympy==1.14.0
+torch==2.14.1+cu126
+torchaudio==2.11.0+cu126
+tqdm==4.70.1

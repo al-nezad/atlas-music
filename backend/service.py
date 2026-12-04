@@ -26,7 +26,9 @@ from .clock import ClockTracker, TimelineSample
 from .gsmtc import GsmtcMedia, artwork_data_uri
 from .lookup import lookup as default_lookup
 from .lrclib import LrclibClient
-from .models import ERROR, LOADING, NOT_FOUND, LookupOutcome, SessionSnapshot, lyrics_payload
+from .models import (
+    ERROR, LINE_SYNCED, LOADING, NOT_FOUND, WORD_SYNCED, LookupOutcome, SessionSnapshot, lyrics_payload,
+)
 from .normalize import build_plan, cache_key, norm
 
 log = logging.getLogger("starlyrics.backend.service")
@@ -49,7 +51,9 @@ EVENT_KEYS = {
     "clock": "clock.sync",
     "playback": "playback.state",
     "app": "app.state",
+    "sync": "sync.auto",
 }
+_AUTO = object()  # sentinel: create the real AutoSync when the real GSMTC source is used
 
 # error codes (PROTOCOL)
 INVALID_ARGUMENT = "INVALID_ARGUMENT"
@@ -149,6 +153,7 @@ class LyricsService:
         lookup_fn: Callable[..., Any] | None = None,
         now_ms: Callable[[], int] = _wall_ms,
         poll_interval: float = POLL_INTERVAL_S,
+        autosync: Any = _AUTO,
     ):
         self._emit_cb = emit
         self._cache_dir = Path(cache_dir)
@@ -184,6 +189,14 @@ class LyricsService:
         self._poll_failures = 0
         self._media_ready = False
         self._error_active = False  # an app.error is showing; cleared with app.error null
+        # A5 auto-sync: runs on its own thread; reads _sync_info (replaced atomically, never mutated)
+        self._sync_info: dict | None = None
+        if autosync is _AUTO:
+            autosync = None
+            if media is None:  # real GSMTC playback -> real loopback audio to measure against
+                from .autosync import AutoSync
+                autosync = AutoSync(self._emit, lambda: self._sync_info, store=self._store_sync)
+        self._autosync = autosync
 
     # ================================================================== public API
 
@@ -194,6 +207,11 @@ class LyricsService:
             self._started = True
         self._thread = threading.Thread(target=self._thread_main, name="starlyrics-backend", daemon=True)
         self._thread.start()
+        if self._autosync is not None:
+            try:
+                self._autosync.start()
+            except Exception as e:
+                log.warning("autosync start failed: %s", type(e).__name__)
 
     def stop(self) -> None:
         with self._lock:
@@ -201,15 +219,37 @@ class LyricsService:
                 return
             self._stopped = True
         loop, evt = self._loop, self._stop_evt
+        if self._autosync is not None:
+            try:
+                self._autosync.signal_stop()  # stops in parallel with the loop thread
+            except Exception:
+                pass
         if loop is not None and evt is not None:
             try:
                 loop.call_soon_threadsafe(evt.set)
             except RuntimeError:
                 pass
+        t0 = time.monotonic()
         if self._thread is not None and self._thread is not threading.current_thread():
             self._thread.join(JOIN_TIMEOUT_S)
             if self._thread.is_alive():
                 log.warning("backend thread did not stop within %.1f s", JOIN_TIMEOUT_S)
+        if self._autosync is not None:
+            try:
+                self._autosync.stop(timeout=max(0.05, JOIN_TIMEOUT_S - (time.monotonic() - t0)))
+            except Exception:
+                pass
+
+    def set_auto_sync(self, enabled: bool) -> None:
+        """Setting `auto_sync` (A5). False: no capture for sync, auto offset 0. Thread-safe."""
+        if self._autosync is not None:
+            self._autosync.set_enabled(bool(enabled))
+
+    def _store_sync(self, key: str, record: dict) -> None:
+        """Called from the AutoSync thread: persist a locked offset on the cache worker (fire and forget)."""
+        db = self._db
+        if db is not None and not self._stopped:
+            db._q.put((db.cache.put_sync, (key, record), lambda _res: None))
 
     def clear_cache(self, timeout: float = 3.0) -> bool:
         """Delete all cached lyrics (SEC-12). Thread-safe; returns True on success. Not a PROTOCOL command:
@@ -329,6 +369,8 @@ class LyricsService:
     def _emit(self, name: str, payload: dict | None) -> None:
         if self._stopped:
             return
+        if name == "clock.sync" and self._autosync is not None:
+            self._autosync.on_clock(payload)
         with self._lock:
             if name in self._latest:
                 self._latest[name] = payload
@@ -460,9 +502,11 @@ class LyricsService:
         self._none_announced = True
         self._emit("track.changed", None)
         self._emit("playback.state", None)
+        self._sync_info = None
         with self._lock:
             self._latest["lyrics.loaded"] = None
             self._latest["clock.sync"] = None
+            self._latest["sync.auto"] = None
 
     def _cancel_jobs(self) -> None:
         self._lyrics_gen += 1
@@ -492,9 +536,11 @@ class LyricsService:
         }
         log.info("track changed (%s, duration=%s)", snap.source_app, snap.duration_ms)
         log.debug("track: %r / %r", snap.artist, snap.title)
+        self._sync_info = {"track_id": tid, "starts_ms": None, "key": None, "cached": None}
         with self._lock:
             self._latest["lyrics.loaded"] = None
             self._latest["clock.sync"] = None
+            self._latest["sync.auto"] = None
         self._emit("track.changed", dict(self._track))
         self._set_app("ready")
         self._emit_playback(snap, force=True)
@@ -577,6 +623,23 @@ class LyricsService:
         self._lyrics_task = asyncio.ensure_future(self._lyrics_job(
             t["track_id"], self._lyrics_gen, t["artist"], t["title"], t["duration_ms"], t["source_app"], force))
 
+    async def _arm_autosync(self, tid, gen, status, lines, match, duration) -> None:
+        """Hand the timed line starts (+ any cached offset for this LRCLIB record) to AutoSync."""
+        if self._autosync is None:
+            return
+        if status not in (WORD_SYNCED, LINE_SYNCED) or not lines or not isinstance(match, dict):
+            self._sync_info = {"track_id": tid, "starts_ms": None, "key": None, "cached": None}
+            return
+        bucket = "na" if not duration else str(int(round(duration / 3000)))
+        key = f"{match.get('lrclib_id')}|{bucket}"
+        cached = None
+        if self._db is not None:
+            cached = await self._db.call(asyncio.get_running_loop(), self._db.cache.get_sync, key)
+        if not self._current(tid, gen):
+            return
+        starts = [int(l["start_ms"]) for l in lines if isinstance(l.get("start_ms"), int)]
+        self._sync_info = {"track_id": tid, "starts_ms": starts, "key": key, "cached": cached}
+
     def _current(self, tid: str, gen: int) -> bool:
         return (not self._stopped and self._track is not None and self._track["track_id"] == tid
                 and self._lyrics_gen == gen)
@@ -595,6 +658,7 @@ class LyricsService:
                 log.info("lyrics from cache: %s", payload["status"])
                 self._emit("lyrics.loaded", lyrics_payload(tid, payload["status"], payload.get("lines"), payload.get("match")))
                 self._clear_error()
+                await self._arm_autosync(tid, gen, payload["status"], payload.get("lines"), payload.get("match"), duration)
                 return
         if not force:
             # SEC-05: page-driven metadata can change every poll; only spend network requests once the
@@ -628,6 +692,7 @@ class LyricsService:
         self._emit("lyrics.loaded", payload)
         if status != ERROR:
             self._clear_error()
+            await self._arm_autosync(tid, gen, status, payload.get("lines"), payload.get("match"), duration)
         if status == ERROR:
             if outcome is None:
                 err = {"code": "LYRICS_LOOKUP_FAILED", "message": "Lyrics lookup failed", "recoverable": True}
