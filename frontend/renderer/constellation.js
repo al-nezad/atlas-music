@@ -123,18 +123,51 @@ export function createConstellation(canvas) {
     return Math.round(Math.max(c.wrapMin, Math.min(c.wrapMax, raw)));
   };
 
+  const OBSTACLE_SEL = '[data-avoid], .sl-card, .sl-offset, .sl-chip, .sl-mini, .sl-topbar, .sl-fs';
+  /** Visible UI panels over the canvas (viewport CSS px). Never throws. */
+  function uiObstacles() {
+    const out = [];
+    try {
+      const root = document.getElementById('ui');
+      if (!root) return out;
+      const seen = new Set(root.querySelectorAll(OBSTACLE_SEL));
+      for (const el of root.querySelectorAll('*')) { // anything interactive also blocks
+        if (seen.has(el)) continue;
+        if (getComputedStyle(el).pointerEvents === 'auto') seen.add(el);
+      }
+      for (const el of seen) {
+        const cs = getComputedStyle(el);
+        if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+        const r = el.getBoundingClientRect();
+        if (r.width < 2 || r.height < 2) continue;
+        if (r.width * r.height > 0.4 * W * H) continue; // full-window drag regions / frames
+        if (r.right <= 0 || r.bottom <= 0 || r.left >= W || r.top >= H) continue;
+        out.push({ left: r.left, top: r.top, right: r.right, bottom: r.bottom });
+      }
+    } catch { /* ignore */ }
+    return out;
+  }
+  const obstacleKey = () => (mode === 'fullscreen' ? 'fs' : uiObstacles().map((r) => `${r.left | 0},${r.top | 0},${r.right | 0},${r.bottom | 0}`).sort().join(';'));
+  let obstaclesBuilt = '', obstacleCheckT = 0, pendingRebuild = false;
+
   /** Safe area for scatter placement, in screen-centre coordinates (UI overlays avoided). */
   function scatterView() {
     const mx = W * 0.06;
     let top, bottom;
     const avoid = [];
     const R = (x1, y1, x2, y2) => ({ x1: x1 - W / 2, y1: y1 - H / 2, x2: x2 - W / 2, y2: y2 - H / 2 });
-    if (mode === 'mini') { top = Math.max(12, H * 0.07); bottom = H - 62; }
+    if (mode === 'mini') { top = Math.max(12, H * 0.07); bottom = H - 8; }
     else if (mode === 'fullscreen') { top = H * 0.07; bottom = H * 0.9; }
-    else {
-      top = Math.max(84, H * 0.06); bottom = H * 0.94;
-      avoid.push(R(0, H - 128, 372, H));          // player card (bottom-left)
-      avoid.push(R(W - 240, H - 118, W, H));      // offset control (bottom-right)
+    else { top = Math.max(48, H * 0.06); bottom = H * 0.94; }
+    // Real UI rects (chrome auto-hides by opacity, so faded panels still count). Fullscreen: edges only.
+    if (mode !== 'fullscreen') {
+      const rects = uiObstacles();
+      for (const r of rects) avoid.push(R(r.left - 10, r.top - 10, r.right + 10, r.bottom + 10));
+      if (!rects.length && mode === 'full') { // no UI rendered (tests): conservative defaults
+        avoid.push(R(0, H - 128, 372, H));
+        avoid.push(R(W - 240, H - 118, W, H));
+      }
+      if (!rects.length && mode === 'mini') avoid.push(R(0, H - 62, W, H));
     }
     return { W, H, safe: { x1: mx - W / 2, y1: top - H / 2, x2: W / 2 - mx, y2: bottom - H / 2 }, avoid };
   }
@@ -143,6 +176,8 @@ export function createConstellation(canvas) {
     model = null;
     if (!lyricsSrc || W < 10 || H < 10) return;
     builtW = W; builtH = H;
+    pendingRebuild = false;
+    obstaclesBuilt = obstacleKey();
     const timed = lyricsSrc.status === 'word_synced' || lyricsSrc.status === 'line_synced';
     if (timed) {
       const sc = SCATTER[mode] || SCATTER.full;
@@ -655,6 +690,11 @@ export function createConstellation(canvas) {
       if (!(dt >= 0) || dt > 250) dt = 16.7;
       try {
         if (W > 0 && H > 0) {
+          // the UI applies body[data-mode] after setMode(); re-read its rects next frame, and
+          // re-place words if a UI panel moved or appeared (checked once a second)
+          obstacleCheckT += dt;
+          if (model?.scatter && obstacleCheckT > 1000) { obstacleCheckT = 0; if (obstacleKey() !== obstaclesBuilt) pendingRebuild = true; }
+          if (pendingRebuild && lyricsSrc) rebuild();
           const pos = typeof lyricsPosMs === 'number' && Number.isFinite(lyricsPosMs) ? lyricsPosMs : null;
           render(pos, !!playing, dt / 1000);
         }
@@ -694,6 +734,7 @@ export function createConstellation(canvas) {
       if (next === mode) return;
       mode = next;
       try { rebuild(); } catch (e) { console.error('[constellation.setMode]', e); }
+      pendingRebuild = true; // body[data-mode] / UI rects update after this call
     },
 
     destroy() {

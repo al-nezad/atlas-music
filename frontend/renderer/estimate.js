@@ -1,8 +1,10 @@
 // Renderer-side visual estimate of word moments for line_synced lyrics (PROTOCOL v1.1 §A3).
 // Pure functions: never mutate the payload. Only the first word's time (= line start_ms) is real;
-// the UI labels these songs "Line sync · words estimated".
+// the UI labels these songs "Line sync · words estimated". First word = start_ms + small lead-in.
 
-const MS_PER_SYLLABLE = 330;
+const MS_PER_SYLLABLE = 600; // cap only: slow singing must not be overtaken
+const SPAN_OF_LINE = 0.95;
+const LEAD_IN_MS = 120;      // LRC stamps usually sit slightly before the vocal
 const MIN_GAP_MS = 120;
 const PAUSE_WEIGHT = 0.6; // extra weight after , . ? ! ; :
 const MAX_WORD_CHARS = 48;
@@ -32,22 +34,25 @@ export function estimateWordTimes(line) {
   const syl = words.map(syllables);
   const weight = words.map((t, i) => syl[i] + (/[,.?!;:]$/.test(t) ? PAUSE_WEIGHT : 0));
   const sumSyl = syl.reduce((a, b) => a + b, 0);
-  const dur = end != null ? end - start : sumSyl * MS_PER_SYLLABLE / 0.85;
+  const lineDur = end != null ? end - start : (sumSyl * MS_PER_SYLLABLE) / SPAN_OF_LINE;
+  const lead = Math.min(LEAD_IN_MS, lineDur * 0.1);
+  const t0 = start + lead;
+  const dur = lineDur - lead;
 
   // reveal span: never stretched by long lines/gaps; words at least MIN_GAP apart when the line allows it
   const minGap = Math.min(MIN_GAP_MS, dur / Math.max(1, n));
-  let span = Math.min(0.85 * dur, sumSyl * MS_PER_SYLLABLE);
-  span = Math.max(span, Math.min(0.85 * dur, (n - 1) * minGap));
+  let span = Math.min(SPAN_OF_LINE * dur, sumSyl * MS_PER_SYLLABLE);
+  span = Math.max(span, Math.min(SPAN_OF_LINE * dur, (n - 1) * minGap));
 
   // birth of word i is proportional to the weight of the words before it (first word exactly at start)
   const totalBefore = weight.slice(0, n - 1).reduce((a, b) => a + b, 0) || 1;
   const births = new Array(n);
   let cum = 0;
   for (let i = 0; i < n; i++) {
-    births[i] = i === 0 ? start : Math.max(start + (span * cum) / totalBefore, births[i - 1] + minGap);
+    births[i] = i === 0 ? t0 : Math.max(t0 + (span * cum) / totalBefore, births[i - 1] + minGap);
     cum += weight[i];
   }
-  const lineEnd = end ?? start + dur;
+  const lineEnd = end ?? start + lineDur;
   return words.map((t, i) => ({
     text: t,
     start_ms: Math.round(births[i]),

@@ -267,7 +267,7 @@ export function buildModel(lyrics, opt) {
   // a line becomes current when its first star is born (word start for word_synced, else line start)
   lines.forEach((l, i) => {
     const w0 = words[l.w0];
-    starts[i] = (wordTimed && w0 && w0.start != null ? w0.start : l.start) ?? 0;
+    starts[i] = ((wordTimed || estimated) && w0 && w0.start != null ? w0.start : l.start) ?? 0;
   });
 
   return {
