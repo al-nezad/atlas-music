@@ -48,6 +48,7 @@ if IS_WINDOWS:
     user32.GetWindowLongW.argtypes = [wintypes.HWND, ctypes.c_int]
     user32.GetWindowLongW.restype = ctypes.c_long
     user32.IsWindow.argtypes = [wintypes.HWND]
+    user32.GetClassNameW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
     try:
         user32.GetDpiForWindow.argtypes = [wintypes.HWND]
         user32.GetDpiForWindow.restype = wintypes.UINT
@@ -90,8 +91,14 @@ class SingleInstance:
 def bring_to_front(title: str) -> bool:
     if not IS_WINDOWS:
         return False
+    # Only a WinForms top-level window titled exactly `title` counts (SEC-09: never focus a foreign
+    # window that merely shares the title, e.g. a browser tab's window has a longer title anyway).
     hwnd = user32.FindWindowW(None, title)
     if not hwnd:
+        return False
+    cls = ctypes.create_unicode_buffer(256)
+    user32.GetClassNameW(hwnd, cls, 256)
+    if not cls.value.startswith('WindowsForms10.'):
         return False
     if user32.IsIconic(hwnd):
         user32.ShowWindow(hwnd, SW_RESTORE)
@@ -130,6 +137,17 @@ def work_area(hwnd: int) -> tuple[int, int, int, int]:
     if not mon or not user32.GetMonitorInfoW(mon, ctypes.byref(mi)):
         raise OSError('GetMonitorInfoW failed')
     r = mi.rcWork
+    return r.left, r.top, r.right - r.left, r.bottom - r.top
+
+
+def monitor_rect(hwnd: int) -> tuple[int, int, int, int]:
+    """(x, y, w, h) of the full monitor nearest the window, physical px."""
+    mon = user32.MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST)
+    mi = MONITORINFO()
+    mi.cbSize = ctypes.sizeof(MONITORINFO)
+    if not mon or not user32.GetMonitorInfoW(mon, ctypes.byref(mi)):
+        raise OSError('GetMonitorInfoW failed')
+    r = mi.rcMonitor
     return r.left, r.top, r.right - r.left, r.bottom - r.top
 
 

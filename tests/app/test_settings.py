@@ -27,6 +27,7 @@ class SettingsTest(unittest.TestCase):
         s.update('offset_ms', 250)
         s.update('mode', 'mini')
         s.update('always_on_top', True)
+        s.flush()
         s2 = SettingsStore(self.path)
         self.assertEqual(s2.load(), {'offset_ms': 250, 'mode': 'mini', 'always_on_top': True})
         leftovers = [p.name for p in self.path.parent.iterdir() if p.name != 'settings.json']
@@ -52,6 +53,7 @@ class SettingsTest(unittest.TestCase):
         self.assertTrue(bad.exists())
         self.assertIn('oops', bad.read_text(encoding='utf-8'))
         s.update('offset_ms', 5)
+        s.flush()
         self.assertEqual(json.loads(self.path.read_text())['offset_ms'], 5)
 
     def test_non_object_root_and_bad_values(self):
@@ -70,6 +72,40 @@ class SettingsTest(unittest.TestCase):
         self.path.parent.mkdir(parents=True)
         self.path.write_bytes(os.urandom(512) + b'\xff\xfe')
         self.assertEqual(SettingsStore(self.path).load(), DEFAULTS)
+
+    def test_writes_are_debounced_and_flushed(self):
+        s = SettingsStore(self.path, debounce=0.2)
+        for v in range(-1000, 1000, 50):
+            s.update('offset_ms', v)
+        self.assertEqual(s.writes, 0)
+        self.assertEqual(s.get('offset_ms'), 950)          # memory is immediate
+        import time
+        time.sleep(0.5)
+        self.assertEqual(s.writes, 1)                      # one write per burst
+        self.assertEqual(json.loads(self.path.read_text())['offset_ms'], 950)
+        s.update('offset_ms', 7)
+        s.flush()                                          # exit path: synchronous
+        self.assertEqual(s.writes, 2)
+        self.assertEqual(json.loads(self.path.read_text())['offset_ms'], 7)
+        s.flush()
+        self.assertEqual(s.writes, 2)                      # nothing dirty, no write
+
+    def test_fullscreen_is_never_persisted(self):
+        s = SettingsStore(self.path, debounce=0)
+        s.update('mode', 'mini')
+        with self.assertRaises(SettingsError):
+            s.update('mode', 'fullscreen')
+        s.set_runtime_mode('fullscreen')
+        self.assertEqual(s.snapshot()['mode'], 'fullscreen')
+        self.assertEqual(s.get('mode'), 'fullscreen')
+        s.update('offset_ms', 10)                          # a write while fullscreen
+        s.flush()
+        self.assertEqual(json.loads(self.path.read_text())['mode'], 'mini')
+        self.assertEqual(SettingsStore(self.path).load()['mode'], 'mini')
+        with self.assertRaises(SettingsError):
+            s.set_runtime_mode('mini')
+        s.set_runtime_mode(None)
+        self.assertEqual(s.snapshot()['mode'], 'mini')
 
     def test_paths_override_and_defaults(self):
         p = resolve_paths({'STARLYRICS_DATA_DIR': self.tmp.name})

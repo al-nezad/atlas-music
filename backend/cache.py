@@ -14,6 +14,7 @@ import time
 from pathlib import Path
 from typing import Callable
 
+from .normalize import fix_surrogates
 from .models import FOUND_STATUSES, LINE_SYNCED, NOT_FOUND, UNSYNCED, WORD_SYNCED
 
 log = logging.getLogger("starlyrics.backend.cache")
@@ -95,6 +96,7 @@ class LyricsCache:
         """Return cached {status, source, match, lines} or None (miss / expired / invalid)."""
         if self._conn is None:
             return None
+        key = fix_surrogates(key)
         try:
             row = self._conn.execute(
                 "SELECT status, payload, created_at FROM lyrics WHERE key = ?", (key,)
@@ -125,10 +127,11 @@ class LyricsCache:
         status = payload.get("status")
         if status not in CACHEABLE:
             return False
+        key = fix_surrogates(key)
         body = json.dumps(
             {"status": status, "source": payload.get("source"), "match": payload.get("match"),
              "lines": payload.get("lines") or []},
-            ensure_ascii=False, separators=(",", ":"),
+            ensure_ascii=True, separators=(",", ":"),  # ASCII: lone surrogates can never break the bind
         )
         if len(body) > MAX_PAYLOAD:
             return False
@@ -137,6 +140,13 @@ class LyricsCache:
             self._conn.execute(
                 "INSERT OR REPLACE INTO lyrics (key, status, payload, created_at, accessed_at) VALUES (?, ?, ?, ?, ?)",
                 (key, status, body, now, now),
+            )
+            # SEC-05: page-controlled junk titles only ever produce not_found rows; cap them at 10 % so
+            # they can never evict found lyrics
+            self._conn.execute(
+                "DELETE FROM lyrics WHERE key IN (SELECT key FROM lyrics WHERE status = ? "
+                "ORDER BY accessed_at DESC LIMIT -1 OFFSET ?)",
+                (NOT_FOUND, max(1, self._max_rows // 10)),
             )
             self._conn.execute(
                 "DELETE FROM lyrics WHERE key IN (SELECT key FROM lyrics ORDER BY accessed_at DESC LIMIT -1 OFFSET ?)",

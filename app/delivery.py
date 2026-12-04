@@ -19,7 +19,7 @@ import threading
 import time
 from typing import Any, Callable
 
-from .protocol import EVENT_TO_STATE_KEY, KNOWN_EVENTS, dumps, envelope
+from .protocol import EVENT_TO_STATE_KEY, KNOWN_EVENTS, LOSSY_EVENTS, dumps, envelope
 
 log = logging.getLogger('starlyrics.delivery')
 
@@ -30,7 +30,7 @@ DEFAULT_APP_STATE = {'status': 'starting', 'message': None}
 class EventHub:
     def __init__(self, evaluate: Callable[[str], Any] | None = None, *,
                  first_delivery_delay: float = 0.3, max_queue: int = 256,
-                 eval_timeout: float = 10.0, autostart: bool = True):
+                 eval_timeout: float = 10.0, autostart: bool = True, pulse_hz: float = 30.0):
         self._evaluate = evaluate
         self._cond = threading.Condition(threading.Lock())
         self._latest: dict[str, Any] = {}
@@ -48,6 +48,13 @@ class EventHub:
         self.delivered = 0          # counters (diagnostics / self-test)
         self.dropped = 0
         self.coalesced = 0
+        # lossy pulse slot (separate lock + thread)
+        self._pcond = threading.Condition(threading.Lock())
+        self._pulse: tuple[int, str] | None = None
+        self.pulse_hz = pulse_hz
+        self.pulses_delivered = 0
+        self.pulses_overwritten = 0
+        self.pulse_eval_ms: collections.deque = collections.deque(maxlen=600)
         self.emitted: dict[str, int] = {}   # per-event-name counts (names only, no payloads)
         if autostart:
             self.start()
@@ -60,12 +67,16 @@ class EventHub:
     def start(self) -> None:
         with self._cond:
             self._spawn_sender_locked()
+        threading.Thread(target=self._pulse_loop, name='starlyrics-pulse', daemon=True).start()
 
     def stop(self) -> None:
         with self._cond:
             self._stopped = True
             self._queue.clear()
             self._cond.notify_all()
+        with self._pcond:
+            self._pulse = None
+            self._pcond.notify_all()
 
     def _spawn_sender_locked(self) -> None:
         self._sender_id += 1
@@ -97,6 +108,9 @@ class EventHub:
         if name not in KNOWN_EVENTS:
             log.warning('emit: unknown event dropped: %.64s', str(name))
             return
+        if name in LOSSY_EVENTS:
+            self._emit_lossy(name, payload)
+            return
         try:
             # Freeze the payload (callers may mutate their dicts later) and prove it serializes.
             frozen_json = dumps(payload)
@@ -121,6 +135,55 @@ class EventHub:
                 self._drop_one_locked()
             self._check_hung_sender_locked()
             self._cond.notify()
+
+    def _emit_lossy(self, name: str, payload: Any) -> None:
+        with self._cond:
+            if self._stopped or not self._ready:
+                return          # before ready: dropped, and never part of the snapshot
+            gen = self._gen
+            self.emitted[name] = self.emitted.get(name, 0) + 1
+        try:
+            script = 'window.__APP__.receive(' + dumps(envelope('event', name, payload)) + ')'
+        except (TypeError, ValueError):
+            return
+        with self._pcond:
+            if self._pulse is not None:
+                self.pulses_overwritten += 1
+            self._pulse = (gen, script)
+            self._pcond.notify()
+
+    def _pulse_loop(self) -> None:
+        last = 0.0
+        while True:
+            with self._pcond:
+                while not self._stopped and self._pulse is None:
+                    self._pcond.wait(1.0)
+                if self._stopped:
+                    return
+                wait = last + 1.0 / max(1.0, self.pulse_hz) - time.monotonic()
+                if wait > 0:
+                    self._pcond.wait(wait)   # newer pulses may overwrite the slot meanwhile
+                    continue
+                gen, script = self._pulse
+                self._pulse = None
+            with self._cond:
+                ok = self._ready and gen == self._gen and not self._stopped
+                evaluate = self._evaluate
+            if not ok or evaluate is None:
+                continue
+            last = time.monotonic()
+            try:
+                evaluate(script)
+                self.pulses_delivered += 1
+            except Exception as e:
+                log.warning('pulse delivery failed: %s', type(e).__name__)
+            self.pulse_eval_ms.append((time.monotonic() - last) * 1000.0)
+
+    def pulse_stats(self) -> dict:
+        d = sorted(self.pulse_eval_ms)
+        pick = (lambda q: round(d[min(len(d) - 1, int(q * len(d)))], 2)) if d else (lambda q: None)
+        return {'delivered': self.pulses_delivered, 'overwritten': self.pulses_overwritten,
+                'eval_ms_p50': pick(0.5), 'eval_ms_p95': pick(0.95), 'eval_ms_max': d[-1] if d else None}
 
     def _drop_one_locked(self) -> None:
         for i, item in enumerate(self._queue):
@@ -172,6 +235,8 @@ class EventHub:
             self._gen += 1
             self._queue.clear()
             self._cond.notify_all()
+        with self._pcond:
+            self._pulse = None
 
     # ---- consumer side -------------------------------------------------------------------------
     def _sender_loop(self, my_id: int) -> None:

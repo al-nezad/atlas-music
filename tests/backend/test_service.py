@@ -6,6 +6,9 @@ import unittest
 from pathlib import Path
 
 from backend.models import ERROR, LINE_SYNCED, LookupOutcome, NOT_FOUND, SessionSnapshot
+from unittest import mock
+
+from backend import service as service_mod
 from backend.service import LyricsService
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"0" * 32
@@ -71,6 +74,9 @@ class FakeLookup:
 
 class ServiceTests(unittest.TestCase):
     def setUp(self):
+        p = mock.patch.object(service_mod, "LOOKUP_DEBOUNCE_S", 0.0)  # debounce has its own test
+        p.start()
+        self.addCleanup(p.stop)
         self.dir = Path(tempfile.mkdtemp())
         self.events = []
         self.elock = threading.Lock()

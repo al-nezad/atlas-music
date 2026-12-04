@@ -113,14 +113,52 @@ class SelfTest:
         keys = self.js('JSON.stringify(Object.keys(window.pywebview.api))')
         self.check('js_api_exposes_only_send_command', keys == '["send_command"]', keys)
 
-        # Raw dispatch probes for non-exposed / dunder paths (pywebview walks getattr on js_api).
-        before = len(app.settings.snapshot())
-        self.js("['__class__.__init__.__globals__.clear','send_command.__globals__.clear','_bridge.handle',"
-                "'js_function','shutdown'].forEach(function(n,i){try{window.pywebview._jsApiCallback(n,[],'probe'+i)}"
-                "catch(e){}});1")
-        time.sleep(0.5)
+        # SEC-06: raw web messages. Only send_command + pywebviewMoveWindow('move') may pass.
+        from .hardening import blocked_messages
+        b0 = blocked_messages.count
+        rect0 = winutil.window_rect(app.wctrl.hwnd)
+        probes = [['__class__.__init__.__globals__.clear', '[]', '1'],
+                  ['send_command.__globals__.clear', '[]', '2'],
+                  ['_pywebviewAlert', '"x"', 'alert'],
+                  ['pywebviewStateUpdate', '{"key":"a","value":1}', '3'],
+                  ['pywebviewAsyncCallback', '1', '4'],
+                  ['pywebviewMoveWindow', '[5,5]', 'not-move'],
+                  ['send_command', '["{}"]', '1"]);window.__pwn=1;//'],
+                  ['send_command', '[1]', '5'],
+                  ['send_command', '["a","b"]', '6'],
+                  'FilesDropped', ['x', 'y']]
+        self.js('(' + json.dumps(probes) + ').forEach(function(m){window.chrome.webview.postMessage(m)});1')
+        time.sleep(0.8)
+        rect1 = winutil.window_rect(app.wctrl.hwnd)
+        pwn = self.js('typeof window.__pwn')
         res = self.cmd('app.get_state')
-        self.check('private_dispatch_probes_harmless', bool(res and res['ok']) and len(app.settings.snapshot()) == before)
+        self.check('sec06_internal_messages_blocked', blocked_messages.count - b0 >= 11 and pwn == 'undefined'
+                   and rect0 == rect1 and bool(res and res['ok']),
+                   {'blocked': blocked_messages.count - b0, 'pwn': pwn, 'moved': rect0 != rect1})
+        # Drag regions still work: a well-formed move message moves the window.
+        self.js("window.chrome.webview.postMessage(['pywebviewMoveWindow','[40,30]','move']);1")
+        moved = self.wait(lambda: winutil.window_rect(app.wctrl.hwnd)[:2] != rect0[:2], 2)
+        winutil.set_window_pos(app.wctrl.hwnd, *rect0)
+        self.check('sec06_drag_move_still_allowed', moved)
+
+        # SEC-07: 400 concurrent commands from the page: bounded threads, all answered.
+        threads0 = threading.active_count()
+        peak = [threads0]
+        stop = threading.Event()
+
+        def sample():
+            while not stop.is_set():
+                peak[0] = max(peak[0], threading.active_count())
+                time.sleep(0.005)
+        threading.Thread(target=sample, daemon=True).start()
+        env = P.dumps(P.envelope('command', 'player.next', {}, 'flood'))
+        self.js("window.__FL=0;for(var i=0;i<400;i++){window.pywebview.api.send_command(" + json.dumps(env) +
+                ").then(function(){window.__FL++})};1")
+        done = self.wait(lambda: self.js('window.__FL') >= 400, 20)
+        stop.set()
+        self.check('sec07_flood_bounded_threads', done and peak[0] - threads0 <= 8,
+                   {'answered': self.js('window.__FL'), 'rejected': app.pool.rejected,
+                    'threads_before': threads0, 'threads_peak': peak[0]})
 
         res = self.cmd('app.get_state')
         data = (res or {}).get('data') or {}
@@ -161,6 +199,7 @@ class SelfTest:
 
         # settings.update persists.
         res = self.cmd('settings.update', {'key': 'offset_ms', 'value': 300})
+        time.sleep(0.6)   # debounced write (300 ms)
         on_disk = json.loads(app.settings.path.read_text(encoding='utf-8'))
         self.check('settings_update_persists', bool(res and res['ok']) and res['data']['offset_ms'] == 300
                    and on_disk.get('offset_ms') == 300, {'response': res, 'file': on_disk})
@@ -194,6 +233,7 @@ class SelfTest:
         self.check('mode_mini_resizes', bool(res and res['ok']) and abs(g['logical'][0] - 460) <= 4
                    and abs(g['logical'][1] - 260) <= 4 and g['topmost'] and near_br,
                    {'response_mode': ((res or {}).get('data') or {}).get('mode'), 'geometry': g})
+        time.sleep(0.4)
         on_disk = json.loads(app.settings.path.read_text(encoding='utf-8'))
         self.check('mode_persisted', on_disk.get('mode') == 'mini', on_disk.get('mode'))
         res = self.cmd('window.set_mode', {'mode': 'full'})
@@ -202,6 +242,8 @@ class SelfTest:
         self.check('mode_full_restores_geometry', bool(res and res['ok']) and g['phys'] == g_full0['phys']
                    and g['topmost'] is False, {'before': g_full0['phys'], 'after': g['phys'],
                                                'logical': g['logical'], 'inner': g['inner']})
+
+        self._fullscreen_checks(g_full0)
 
         # Minimize (worker thread -> pywebview Invoke) and recovery.
         res = self.cmd('window.minimize')
@@ -254,6 +296,87 @@ class SelfTest:
         # Close via the bridge (clean shutdown path).
         res = self.cmd('window.close', timeout=3)
         self.check('window_close_command_ok', bool(res and res['ok']), res)
+
+    # ---- fullscreen + audio.pulse (PROTOCOL v1.1) -------------------------------------------------
+    FRAME_JS = ("window.__FT=[];(function f(t){window.__FT.push(t);if(window.__FT.length<%d)"
+                "requestAnimationFrame(f)})(performance.now());1")
+    FRAME_STATS = ("(function(){var a=window.__FT,d=[];for(var i=1;i<a.length;i++)d.push(a[i]-a[i-1]);"
+                   "d.sort(function(x,y){return x-y});function q(p){return d.length?Math.round(d[Math.min(d.length-1,"
+                   "Math.floor(p*d.length))]*10)/10:null}return JSON.stringify({n:d.length,p50:q(.5),p95:q(.95),"
+                   "max:d.length?Math.round(d[d.length-1]):null,over25:d.filter(function(x){return x>25}).length})})()")
+
+    def _frames(self, seconds: float, pulse_hz: float = 0.0) -> dict:
+        hub = self.app.hub
+        self.js(self.FRAME_JS % int(seconds * 250))
+        stop = time.monotonic() + seconds
+        i = 0
+        while time.monotonic() < stop:
+            if pulse_hz:
+                hub.emit('audio.pulse', {'level': 0.5, 'bass': (i % 10) / 10, 'beat': i % 15 == 0,
+                                         'strength': 0.8, 'seq': 10_000_000 + i})
+                i += 1
+                time.sleep(1.0 / pulse_hz)
+            else:
+                time.sleep(0.05)
+        return json.loads(self.js(self.FRAME_STATS))
+
+    def _fullscreen_checks(self, g_full: dict) -> None:
+        app, hub = self.app, self.app.hub
+        res = self.cmd('window.set_mode', {'mode': 'fullscreen'})
+        time.sleep(1.0)
+        g = self.geometry()
+        mon = winutil.monitor_rect(app.wctrl.hwnd)
+        x, y, w, h = g['phys']
+        covers = x <= mon[0] and y <= mon[1] and x + w >= mon[0] + mon[2] and y + h >= mon[1] + mon[3]
+        time.sleep(0.5)    # debounced settings write
+        on_disk = json.loads(app.settings.path.read_text(encoding='utf-8'))
+        audio_ok = app.audio.running or (hub.latest('app.error') or {}).get('code') == 'AUDIO_UNAVAILABLE'
+        self.check('fullscreen_enter', bool(res and res['ok']) and res['data']['mode'] == 'fullscreen' and covers
+                   and not g['topmost'] and hub.latest('settings.changed')['mode'] == 'fullscreen',
+                   {'phys': g['phys'], 'monitor': mon, 'inner': g['inner'], 'topmost': g['topmost']})
+        self.check('fullscreen_not_persisted', on_disk.get('mode') == 'full', on_disk.get('mode'))
+        self.check('audio_started_or_reported', audio_ok,
+                   {'running': app.audio.running, 'error': hub.latest('app.error')})
+
+        # evaluate_js cost of pulses: frame pacing without vs with 30 Hz (fed at 60 Hz -> coalesced).
+        base = self._frames(2.5)
+        hub.pulse_eval_ms.clear()
+        with_p = self._frames(3.0, pulse_hz=60)
+        self.check('pulse_30hz_keeps_frames_smooth', with_p['p95'] is not None and base['p95'] is not None
+                   and with_p['p95'] <= max(base['p95'] * 1.5, 20.0),
+                   {'frames_without': base, 'frames_with_pulses': with_p, 'pulse': hub.pulse_stats()})
+
+        res = self.cmd('window.set_mode', {'mode': 'full'})
+        time.sleep(1.0)
+        g = self.geometry()
+        self.check('fullscreen_exit_to_full', bool(res and res['ok']) and g['phys'] == g_full['phys']
+                   and not app.audio.running and res['data']['mode'] == 'full',
+                   {'before': g_full['phys'], 'after': g['phys'], 'audio_running': app.audio.running})
+
+        # mini -> fullscreen -> mini
+        self.cmd('window.set_mode', {'mode': 'mini'})
+        time.sleep(0.6)
+        g_mini = self.geometry()
+        self.cmd('window.set_mode', {'mode': 'fullscreen'})
+        time.sleep(1.0)
+        res = self.cmd('window.set_mode', {'mode': 'mini'})
+        time.sleep(1.0)
+        g = self.geometry()
+        self.check('fullscreen_exit_to_mini', bool(res and res['ok']) and g['phys'] == g_mini['phys'] and g['topmost'],
+                   {'mini_before': g_mini['phys'], 'after': g['phys'], 'topmost': g['topmost']})
+
+        # Fullscreen left behind the app's back (simulates OS/other tool toggling it).
+        self.cmd('window.set_mode', {'mode': 'fullscreen'})
+        time.sleep(1.0)
+        app.window.toggle_fullscreen()
+        detected = self.wait(lambda: hub.latest('settings.changed')['mode'] == 'mini', 4)
+        time.sleep(0.5)
+        g = self.geometry()
+        self.check('fullscreen_external_exit_detected', detected and app.wctrl.mode == 'mini'
+                   and not app.audio.running and abs(g['logical'][0] - 460) <= 4,
+                   {'mode': app.wctrl.mode, 'logical': g['logical']})
+        self.cmd('window.set_mode', {'mode': 'full'})
+        time.sleep(0.8)
 
     def _finish(self) -> None:
         hard_fail = [r for r in self.results if r['hard'] and not r['pass']]

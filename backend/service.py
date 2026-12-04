@@ -26,7 +26,7 @@ from .clock import ClockTracker, TimelineSample
 from .gsmtc import GsmtcMedia, artwork_data_uri
 from .lookup import lookup as default_lookup
 from .lrclib import LrclibClient
-from .models import ERROR, LOADING, NOT_FOUND, SessionSnapshot, lyrics_payload
+from .models import ERROR, LOADING, NOT_FOUND, LookupOutcome, SessionSnapshot, lyrics_payload
 from .normalize import build_plan, cache_key, norm
 
 log = logging.getLogger("starlyrics.backend.service")
@@ -40,6 +40,8 @@ ARTWORK_RETRY_DELAY_S = 1.5
 MAX_SEEK_MS = 24 * 3600 * 1000
 DURATION_SETTLE_MS = 1500
 RELOOKUP_DURATION_MS = 2000
+LOOKUP_DEBOUNCE_S = 0.7
+LOOKUP_TIMEOUT_S = 45.0
 
 EVENT_KEYS = {
     "track": "track.changed",
@@ -576,13 +578,23 @@ class LyricsService:
                 self._emit("lyrics.loaded", lyrics_payload(tid, payload["status"], payload.get("lines"), payload.get("match")))
                 self._clear_error()
                 return
+        if not force:
+            # SEC-05: page-driven metadata can change every poll; only spend network requests once the
+            # track has been stable for LOOKUP_DEBOUNCE_S (the job is cancelled on any track change).
+            await asyncio.sleep(LOOKUP_DEBOUNCE_S)
+            if not self._current(tid, gen):
+                return
         try:
-            outcome = await _run_in_daemon(
+            # SEC-15: bound the user-visible "loading" state even if a lookup thread blocks
+            outcome = await asyncio.wait_for(_run_in_daemon(
                 loop, self._lookup, artist, title, duration, source, self._client,
                 cancelled=lambda: not self._current(tid, gen),
-            )
+            ), LOOKUP_TIMEOUT_S)
         except asyncio.CancelledError:
             raise
+        except asyncio.TimeoutError:
+            log.warning("lookup timed out after %.0f s", LOOKUP_TIMEOUT_S)
+            outcome = LookupOutcome(ERROR, [], None, network_error=True)
         except Exception as e:
             log.warning("lookup crashed: %s", type(e).__name__)
             outcome = None

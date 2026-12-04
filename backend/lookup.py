@@ -19,7 +19,9 @@ from typing import Callable
 
 from .lrclib import LrclibClient, LrclibNetworkError, LrclibResponseError
 from .matcher import decide
-from .models import ERROR, NOT_FOUND, Candidate, LookupOutcome, QueryPlan
+from .models import (
+    ERROR, INSTRUMENTAL, LINE_SYNCED, NOT_FOUND, UNSYNCED, WORD_SYNCED, Candidate, LookupOutcome, QueryPlan,
+)
 from .normalize import build_plan, norm
 from .parser import build_lyrics
 
@@ -77,8 +79,11 @@ def lookup(
             return LookupOutcome(NOT_FOUND, [], None, requests_made=made, debug=dbg + ["cancelled"])
         if decision is not None and decision.path == "strict" and not get_hit_needs_upgrade:
             break
-        made += 1
         try:
+            acquire = getattr(client, "acquire", None)  # global rate limit (SEC-05)
+            if acquire is not None and not acquire(cancelled):
+                return LookupOutcome(NOT_FOUND, [], None, requests_made=made, debug=dbg + ["cancelled"])
+            made += 1
             got = client.get(**kw) if kind == "get" else client.search(**kw)
             if verbose:
                 dbg.append(f"req {made}: {kind} {kw} -> {len(got)} rows")
@@ -110,7 +115,34 @@ def lookup(
         dbg.append(f"decision: {decision.path} ({decision.reason})")
     if decision.accepted is None:
         return LookupOutcome(NOT_FOUND, [], None, requests_made=made, debug=dbg, degraded=degraded)
-    c = decision.accepted
-    status, lines = build_lyrics(c, duration_ms, decision.timed)
+    # Build from the preferred record; if it under-delivers (e.g. its lyricsfile is malformed), try the
+    # next same-song records and keep the richest usable result (at most MAX_ALTERNATIVES parses).
+    best = None
+    for c in (decision.alternatives or [decision.accepted])[:MAX_ALTERNATIVES]:
+        status, lines = build_lyrics(c, duration_ms, decision.timed)
+        rank = _RANK.get(status, 0)
+        if best is None or rank > best[0]:
+            best = (rank, status, lines, c)
+        if rank >= _promised_rank(c, decision.timed):
+            break
+    _, status, lines, c = best
     match = {"lrclib_id": c.id, "artist": c.artist_name, "title": c.track_name, "score": round(decision.score, 3)}
+    if status == NOT_FOUND:
+        match, lines = None, []
     return LookupOutcome(status, lines, match, requests_made=made, debug=dbg)
+
+
+MAX_ALTERNATIVES = 5
+_RANK = {WORD_SYNCED: 5, LINE_SYNCED: 4, UNSYNCED: 3, INSTRUMENTAL: 2, NOT_FOUND: 0}
+
+
+def _promised_rank(c: Candidate, timed: bool) -> int:
+    if c.instrumental:
+        return _RANK[INSTRUMENTAL]
+    if not timed:
+        return _RANK[UNSYNCED]
+    if c.has_word_sync:
+        return _RANK[WORD_SYNCED]
+    if c.synced_lyrics or c.lyricsfile:
+        return _RANK[LINE_SYNCED]
+    return _RANK[UNSYNCED]

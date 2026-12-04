@@ -172,6 +172,7 @@ class BridgeTest(unittest.TestCase):
         res = self.call(env('settings.update', {'key': 'offset_ms', 'value': -300}))
         self.assertEqual(res['payload']['data'], {'offset_ms': -300, 'mode': 'full', 'always_on_top': False})
         self.assertEqual(self.hub.latest('settings.changed')['offset_ms'], -300)
+        self.settings.flush()
         self.assertEqual(json.loads(self.settings.path.read_text())['offset_ms'], -300)
         for bad in [2001, -2001, '5', True, None, 100.5, float('nan')]:
             raw = env('settings.update', {'key': 'offset_ms', 'value': bad}) if bad == bad else \
@@ -197,6 +198,36 @@ class BridgeTest(unittest.TestCase):
         self.win.ok = False
         self.assertErr(env('window.set_mode', {'mode': 'full'}), 'WINDOW_OPERATION_FAILED')
         self.assertEqual(self.settings.get('mode'), 'mini')  # not persisted when the op failed
+
+    def test_fullscreen_mode(self):
+        self.call(env('window.set_mode', {'mode': 'mini'}))
+        res = self.call(env('window.set_mode', {'mode': 'fullscreen'}))
+        self.assertTrue(res['payload']['ok'])
+        self.assertEqual(res['payload']['data']['mode'], 'fullscreen')
+        self.assertEqual(self.hub.latest('settings.changed')['mode'], 'fullscreen')
+        self.assertEqual(self.win.calls[-1], ('mode', 'fullscreen'))
+        self.settings.flush()
+        self.assertEqual(json.loads(self.settings.path.read_text())['mode'], 'mini')   # never persisted
+        snap = self.call(env('app.get_state'))['payload']['data']['settings']
+        self.assertEqual(snap['mode'], 'fullscreen')
+        res = self.call(env('window.set_mode', {'mode': 'full'}))
+        self.assertEqual(res['payload']['data']['mode'], 'full')
+        self.settings.flush()
+        self.assertEqual(json.loads(self.settings.path.read_text())['mode'], 'full')
+        for bad in ['FULLSCREEN', 'fullscreen ', 'maximized', None, True]:
+            self.assertErr(env('window.set_mode', {'mode': bad}))
+        self.assertErr(env('settings.update', {'key': 'mode', 'value': 'fullscreen'}))
+
+    def test_fullscreen_left_externally(self):
+        self.call(env('window.set_mode', {'mode': 'fullscreen'}))
+        self.bridge.mode_changed_externally('full')
+        self.assertEqual(self.hub.latest('settings.changed')['mode'], 'full')
+        self.assertEqual(self.settings.snapshot()['mode'], 'full')
+
+    def test_failed_fullscreen_not_recorded(self):
+        self.win.ok = False
+        self.assertErr(env('window.set_mode', {'mode': 'fullscreen'}), 'WINDOW_OPERATION_FAILED')
+        self.assertEqual(self.settings.snapshot()['mode'], 'full')
 
     def test_injection_strings_round_trip(self):
         evil = '</script><img src=x onerror=alert(1)>\u2028\u2029"\'\\${x}`\x00'

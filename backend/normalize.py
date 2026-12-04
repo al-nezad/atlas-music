@@ -14,12 +14,15 @@ _PROMO_WORDS = (
     r"official|lyric|lyrics|video|audio|visuali[sz]er|4k|hd|hq|mv|m/v|"
     r"remaster(?:ed)?(?: \d{4})?|explicit|clean"
 )
+# SEC-01: every bracket-content class excludes *all* brackets ([^()[\]]), so matching stays linear on
+# hostile inputs like "([([([..." (the old [^)\]] let each "(" start a new super-quadratic backtrack).
+_IN = r"[^\(\)\[\]]"
 PROMO_RE = re.compile(
-    r"\s*[\(\[][^\)\]]*\b(?:" + _PROMO_WORDS + r")\b[^\)\]]*[\)\]]", re.IGNORECASE
+    r"\s*[\(\[]" + _IN + r"*\b(?:" + _PROMO_WORDS + r")\b" + _IN + r"*[\)\]]", re.IGNORECASE
 )
 # "(feat. X)", "[ft X]", "(with X)", "(featuring X)"
 FEAT_BRACKET_RE = re.compile(
-    r"\s*[\(\[]\s*(?:feat\.?|ft\.?|featuring|with)\s+([^\)\]]+)[\)\]]", re.IGNORECASE
+    r"\s*[\(\[]\s*(?:feat\.?|ft\.?|featuring|with)\s+(" + _IN + r"+)[\)\]]", re.IGNORECASE
 )
 # bare trailing "ft. X" / "feat. X" / "featuring X" (not bare "with": "Dance With Me")
 FEAT_TRAIL_RE = re.compile(r"\s+(?:feat\.?|ft\.?|featuring)\s+(.+)$", re.IGNORECASE)
@@ -31,7 +34,7 @@ TRAIL_PROMO_RE = re.compile(
 )
 # promo words that indicate a *video / upload* (not "(Remastered 2011)", "(Explicit)", "(Clean)")
 VIDEO_TAG_RE = re.compile(
-    r"[\(\[][^\)\]]*\b(?:official|video|lyric|lyrics|audio|visuali[sz]er|mv|m/v|4k|hd|hq)\b[^\)\]]*[\)\]]",
+    r"[\(\[]" + _IN + r"*\b(?:official|video|lyric|lyrics|audio|visuali[sz]er|mv|m/v|4k|hd|hq)\b" + _IN + r"*[\)\]]",
     re.IGNORECASE,
 )
 PIPE_TAIL_RE = re.compile(r"\s*(?:\||//|｜).*$")
@@ -54,6 +57,7 @@ CREDIT_SPLIT_RE = re.compile(
 CHANNEL_SUFFIX_RE = re.compile(
     r"(?:\s*-\s*topic|vevo|\s+official(?:\s+channel)?|\s+music)\s*$", re.IGNORECASE
 )
+MAX_TEXT_CHARS = 1024  # every regex below runs on at most this many characters
 QUOTES = "\"'“”‘’«»「」"
 VERSION_TOKENS = frozenset(
     {
@@ -68,10 +72,31 @@ BROWSER_HINTS = (
 )
 
 
+_BIDI_AND_INVISIBLE = dict.fromkeys(
+    map(ord, "​‎‏‪‫‬‭‮⁦⁧⁨⁩﻿")
+)
+
+
+def fix_surrogates(v: str) -> str:
+    """Keep valid surrogate pairs, replace lone surrogates with U+FFFD (SEC-04)."""
+    return v.encode("utf-16", "surrogatepass").decode("utf-16", "replace")
+
+
+def sanitize_text(v, cap: int = 300) -> str:
+    """Untrusted single-line metadata (GSMTC strings, LRCLIB names): no lone surrogates, no control or
+    bidi-override characters, whitespace collapsed, length capped (SEC-04)."""
+    if not isinstance(v, str):
+        return ""
+    v = fix_surrogates(v[: cap * 4])
+    v = "".join(" " if unicodedata.category(ch) in ("Cc", "Cs") else ch for ch in v)
+    v = v.translate(_BIDI_AND_INVISIBLE)
+    return " ".join(v.split())[:cap]
+
+
 def _base(s: str | None) -> str:
     if not s:
         return ""
-    s = unicodedata.normalize("NFKC", html.unescape(str(s)))
+    s = unicodedata.normalize("NFKC", html.unescape(str(s)[:MAX_TEXT_CHARS]))  # SEC-01 defense in depth
     s = s.replace("​", "")
     return re.sub(r"\s+", " ", s).strip()
 

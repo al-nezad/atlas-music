@@ -17,7 +17,9 @@ import time
 from typing import Any
 
 from . import APP_NAME, WINDOW_TITLE, __version__, winutil
+from .audio_ctl import AudioController
 from .bridge import Bridge
+from .hardening import HardeningError, TruncatingFilter, install_all, make_server_class
 from .delivery import EventHub
 from .paths import FRONTEND_INDEX, resolve_paths
 from .settings import SettingsStore
@@ -38,6 +40,10 @@ MSG_WEBVIEW2_INIT = (
 MSG_NOT_READY = (
     'StarLyrics started but its display did not finish loading.\n\n'
     'Details were written to the log file:\n')
+MSG_BLOCKED = (
+    'StarLyrics is already running or blocked.\n\n'
+    "Another program holds StarLyrics' single-instance lock, but no StarLyrics window was found. "
+    'Close other copies (Task Manager) or sign out and back in, then try again.')
 MSG_FRONTEND_MISSING = 'StarLyrics is incomplete: the frontend files are missing.\n\nReinstall the app.'
 
 
@@ -59,6 +65,7 @@ def setup_logging(log_file, debug: bool) -> None:
         fh = logging.handlers.RotatingFileHandler(log_file, maxBytes=512 * 1024, backupCount=3,
                                                   encoding='utf-8', delay=True)
         fh.setFormatter(logging.Formatter('%(asctime)s %(levelname)s %(name)s [%(threadName)s] %(message)s'))
+        fh.addFilter(TruncatingFilter())      # SEC-08: no multi-MB records from page-supplied strings
         root.addHandler(fh)
     except Exception:
         pass
@@ -86,6 +93,9 @@ class App:
         self.bridge = Bridge(self.hub, self.settings, lambda: self.service)
         self.wctrl = WindowController(self.settings, self.hub, debug=debug, on_fatal=self._fatal)
         self.bridge.set_window_ops(self.wctrl)
+        self.audio = AudioController(self.hub.emit)
+        self.wctrl.on_fullscreen = lambda active: self.audio.start() if active else self.audio.stop()
+        self.wctrl.on_external_mode = self.bridge.mode_changed_externally
         self.window = None
         self._shutdown_done = False
         self._fatal_shown = False
@@ -114,6 +124,7 @@ class App:
             return
         self._shutdown_done = True
         log.info('shutting down')
+        self.audio.stop()
         self.hub.stop()
         svc, self.service = self.service, None
         if svc is not None:
@@ -168,6 +179,9 @@ class App:
             text_select=False, zoomable=False, on_top=on_top, shadow=True)
         # Exactly one function, looked up by exact name (see bridge.py docstring).
         self.window.expose(self.bridge.js_function())
+        # SEC-06/07: allowlist in front of pywebview's message dispatcher + bounded command pool.
+        self.pool = install_all(self.window, self.bridge.handle, self.bridge.overload_response,
+                                lambda: self.bridge.handle(None))
         self.wctrl.attach(self.window)
         self.hub.set_evaluator(self.window.evaluate_js)
 
@@ -196,8 +210,21 @@ def main(argv: list[str] | None = None) -> int:
     # Before logging: a second instance must not write to (or rotate) the running instance's log.
     instance = winutil.SingleInstance(MUTEX_NAME + ('.selftest.%d' % os.getpid() if selftest else ''))
     if not instance.acquired:
-        winutil.bring_to_front(WINDOW_TITLE)
-        return 0
+        # SEC-09: only a real StarLyrics window counts; the first instance may still be starting.
+        deadline = time.monotonic() + 2.5
+        while time.monotonic() < deadline:
+            if winutil.bring_to_front(WINDOW_TITLE):
+                return 0
+            time.sleep(0.25)
+        try:
+            p = resolve_paths()
+            p.ensure()
+            setup_logging(p.log_file, debug)
+            log.warning('single-instance lock held but no StarLyrics window found; not starting')
+        except Exception:
+            pass
+        winutil.message_box(MSG_BLOCKED, warning=True)
+        return 6
 
     paths = resolve_paths()
     try:
@@ -230,7 +257,15 @@ def main(argv: list[str] | None = None) -> int:
         app = App(debug=debug, selftest=selftest, fake=fake)
         app.settings.load()
         app.start_service()
-        app.create_window(webview)
+        try:
+            app.create_window(webview)
+        except HardeningError as e:
+            log.error('hardening hook missing: %s', e)
+            if not _env_flag('STARLYRICS_ALLOW_UNPATCHED'):
+                winutil.message_box('StarLyrics cannot start safely with this version of its window '
+                                    'library (pywebview). Reinstall the pinned requirements.')
+                app.shutdown()
+                return 7
         threading.Thread(target=app._ready_watchdog, name='starlyrics-watchdog', daemon=True).start()
 
         func, args = None, None
@@ -240,7 +275,7 @@ def main(argv: list[str] | None = None) -> int:
             func, args = st.run, ()
         try:
             webview.start(func=func, args=args, gui='edgechromium', http_server=True, debug=debug,
-                          private_mode=True)
+                          private_mode=True, server=make_server_class())   # SEC-08
         except Exception as e:
             log.exception('window failed')
             winutil.message_box(f'StarLyrics window failed to start ({type(e).__name__}).\n\n'

@@ -59,6 +59,10 @@ def is_allowed_navigation(uri: str, app_origin: tuple[str, str, int] | None) -> 
 class WindowController:
     def __init__(self, settings: SettingsStore, hub: EventHub, *, debug: bool = False,
                  on_fatal: Callable[[str], None] | None = None):
+        self.on_fullscreen: Callable[[bool], None] | None = None      # audio start/stop (App)
+        self.on_external_mode: Callable[[str], None] | None = None    # OS left fullscreen (Bridge)
+        self._prev_windowed = 'full'
+        self._fs_watch_gen = 0
         self._settings = settings
         self._hub = hub
         self._debug = debug
@@ -250,6 +254,8 @@ class WindowController:
         return bool(self._run(lambda: self._apply_mode(mode)))
 
     def set_on_top(self, on_top: bool) -> bool:
+        if self._mode == 'fullscreen':
+            return True     # preference is saved; applied when fullscreen ends
         return bool(self._run(lambda: self._apply_on_top(on_top)))
 
     def minimize(self) -> bool:
@@ -303,9 +309,90 @@ class WindowController:
                 return False
             time.sleep(0.02)
 
-    def _apply_mode(self, mode: str) -> bool:
-        if mode not in ('full', 'mini') or not self._hwnd or not winutil.IS_WINDOWS:
+    # ---- fullscreen (PROTOCOL v1.1 §B) ---------------------------------------------------------
+    def _form_fullscreen(self) -> bool:
+        return bool(getattr(getattr(self.window, 'native', None), 'is_fullscreen', False))
+
+    def _toggle_fullscreen(self) -> None:
+        # pywebview marshals this onto the GUI thread with Control.Invoke (GIL released meanwhile).
+        self.window.toggle_fullscreen()
+
+    def _enter_fullscreen(self) -> bool:
+        hwnd = self._hwnd
+        if self._mode == 'fullscreen' and self._form_fullscreen():
+            return True
+        if winutil.user32.IsIconic(hwnd):
+            winutil.user32.ShowWindow(hwnd, winutil.SW_RESTORE)
+        if self._mode == 'full':
+            self._full_rect = winutil.window_rect(hwnd)
+        if self._mode in ('full', 'mini'):
+            self._prev_windowed = self._mode
+        self._apply_on_top(False)      # a topmost fullscreen window would trap Alt-Tab
+        if not self._form_fullscreen():
+            self._toggle_fullscreen()
+        ok = self._form_fullscreen()
+        if ok:
+            self._mode = 'fullscreen'
+            self._start_fs_watch()
+            self._notify_fullscreen(True)
+        return ok
+
+    def _exit_fullscreen(self) -> None:
+        self._fs_watch_gen += 1
+        if self._form_fullscreen():
+            self._toggle_fullscreen()            # pywebview restores the pre-fullscreen bounds
+        winutil.round_corners(self._hwnd)        # pywebview resets the corner preference on exit
+        self._mode = self._prev_windowed
+        self._notify_fullscreen(False)
+
+    def _notify_fullscreen(self, active: bool) -> None:
+        if self.on_fullscreen:
+            try:
+                self.on_fullscreen(active)
+            except Exception as e:
+                log.error('on_fullscreen hook failed: %s', type(e).__name__)
+
+    def _start_fs_watch(self) -> None:
+        self._fs_watch_gen += 1
+        gen = self._fs_watch_gen
+
+        def watch():
+            while gen == self._fs_watch_gen and not self._closing:
+                time.sleep(0.75)
+                if gen != self._fs_watch_gen:
+                    return
+                self._ops.put((lambda: self._check_fullscreen(gen), [], threading.Event()))
+        threading.Thread(target=watch, name='starlyrics-fswatch', daemon=True).start()
+
+    def fullscreen_consistent(self) -> bool:
+        hwnd = self._hwnd
+        if winutil.user32.IsIconic(hwnd):
+            return True                       # minimised (e.g. Win+M) is still fullscreen when restored
+        if not self._form_fullscreen():
             return False
+        x, y, w, h = winutil.window_rect(hwnd)
+        mx, my, mw, mh = winutil.monitor_rect(hwnd)
+        return x <= mx and y <= my and x + w >= mx + mw and y + h >= my + mh
+
+    def _check_fullscreen(self, gen: int) -> bool:
+        if gen != self._fs_watch_gen or self._mode != 'fullscreen':
+            return True
+        if self.fullscreen_consistent():
+            return True
+        target = self._prev_windowed
+        log.warning('window left fullscreen outside the app; switching to %s', target)
+        self._apply_mode(target)
+        if self.on_external_mode:
+            self.on_external_mode(target)
+        return True
+
+    def _apply_mode(self, mode: str) -> bool:
+        if mode not in ('full', 'mini', 'fullscreen') or not self._hwnd or not winutil.IS_WINDOWS:
+            return False
+        if mode == 'fullscreen':
+            return self._enter_fullscreen()
+        if self._mode == 'fullscreen' or self._form_fullscreen():
+            self._exit_fullscreen()
         hwnd = self._hwnd
         if winutil.user32.IsIconic(hwnd):
             winutil.user32.ShowWindow(hwnd, winutil.SW_RESTORE)
@@ -326,7 +413,7 @@ class WindowController:
                 h = min(int(FULL_SIZE[1] * scale), wh)
                 rect = (wx + (ww - w) // 2, wy + (wh - h) // 2, w, h)
             ok = winutil.set_window_pos(hwnd, *rect)
-            on_top_ok = self._apply_on_top(bool(self._settings.get('always_on_top')))
+            on_top_ok = self._apply_on_top(bool(self._settings.persisted()['always_on_top']))
         self._mode = mode
         return ok and on_top_ok
 

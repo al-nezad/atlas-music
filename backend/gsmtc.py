@@ -16,6 +16,7 @@ import logging
 from dataclasses import dataclass
 
 from .models import CHANGING, PAUSED, PLAYING, STOPPED, UNKNOWN, SessionSnapshot
+from .normalize import sanitize_text
 
 log = logging.getLogger("starlyrics.backend.gsmtc")
 
@@ -124,10 +125,9 @@ def _unix_ms(dt) -> int | None:
     return ms if ms > 946684800000 else None  # before 2000 = unset (WinRT epoch default)
 
 
-def _s(v, cap: int = 512) -> str:
-    if not isinstance(v, str):
-        return ""
-    return v.replace("\x00", "").strip()[:cap]
+def _s(v, cap: int = 300) -> str:
+    """GSMTC strings are untrusted (any app / web page): see normalize.sanitize_text (SEC-04)."""
+    return sanitize_text(v, cap)
 
 
 class GsmtcMedia:

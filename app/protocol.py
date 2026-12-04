@@ -35,7 +35,8 @@ EVENT_TO_STATE_KEY = {
     'app.state': 'app',
     'settings.changed': 'settings',
 }
-KNOWN_EVENTS = frozenset(EVENT_TO_STATE_KEY) | {'app.error'}
+KNOWN_EVENTS = frozenset(EVENT_TO_STATE_KEY) | {'app.error', 'audio.pulse'}
+LOSSY_EVENTS = frozenset({'audio.pulse'})   # latest-only slot, never queued, never in snapshots
 
 
 class Invalid(Exception):
@@ -154,7 +155,7 @@ def _settings_update(p: dict) -> dict:
 
 def _set_mode(p: dict) -> dict:
     _exact_keys(p, {'mode'})
-    if p['mode'] not in ('full', 'mini') or not isinstance(p['mode'], str):
+    if not isinstance(p['mode'], str) or p['mode'] not in ('full', 'mini', 'fullscreen'):
         raise Invalid()
     return {'mode': p['mode']}
 

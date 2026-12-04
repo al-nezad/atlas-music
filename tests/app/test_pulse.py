@@ -1,0 +1,170 @@
+import json
+import threading
+import time
+import unittest
+
+from app.audio_ctl import AudioController
+from app.delivery import EventHub
+
+SETTINGS = {'offset_ms': 0, 'mode': 'fullscreen', 'always_on_top': False}
+
+
+def pulse(i):
+    return {'level': 0.5, 'bass': 0.4, 'beat': i % 4 == 0, 'strength': 0.7, 'seq': i}
+
+
+def wait_for(pred, timeout=2.0):
+    end = time.monotonic() + timeout
+    while time.monotonic() < end:
+        if pred():
+            return True
+        time.sleep(0.01)
+    return pred()
+
+
+class Rec:
+    def __init__(self, delay=0.0, block_pulses=None):
+        self.items = []
+        self.lock = threading.Lock()
+        self.delay = delay
+        self.block_pulses = block_pulses
+
+    def __call__(self, script):
+        env = json.loads(script[len('window.__APP__.receive('):-1])
+        if env['name'] == 'audio.pulse' and self.block_pulses is not None:
+            self.block_pulses.wait(5)
+        if self.delay:
+            time.sleep(self.delay)
+        with self.lock:
+            self.items.append((time.monotonic(), env['name'], env['payload']))
+
+    def of(self, name):
+        with self.lock:
+            return [i for i in self.items if i[1] == name]
+
+
+class PulseSlotTest(unittest.TestCase):
+    def make(self, rec, **kw):
+        kw.setdefault('first_delivery_delay', 0.0)
+        hub = EventHub(rec, **kw)
+        self.addCleanup(hub.stop)
+        return hub
+
+    def test_dropped_before_ready_and_not_in_snapshot(self):
+        rec = Rec()
+        hub = self.make(rec)
+        for i in range(10):
+            hub.emit('audio.pulse', pulse(i))
+        time.sleep(0.2)
+        self.assertEqual(rec.items, [])
+        snap = hub.go_ready(None, SETTINGS)
+        self.assertNotIn('audio', json.dumps(sorted(snap)))
+        self.assertIsNone(hub.latest('audio.pulse'))
+        time.sleep(0.1)
+        self.assertEqual(rec.items, [])
+
+    def test_latest_only_and_rate_capped(self):
+        rec = Rec()
+        hub = self.make(rec, pulse_hz=30)
+        hub.go_ready(None, SETTINGS)
+        t0 = time.monotonic()
+        i = 0
+        while time.monotonic() - t0 < 1.0:      # producer at ~200 Hz
+            hub.emit('audio.pulse', pulse(i))
+            i += 1
+            time.sleep(0.005)
+        last_seq = i - 1
+        time.sleep(0.15)
+        got = rec.of('audio.pulse')
+        self.assertLessEqual(len(got), 33)       # <= 30 Hz (+ slack)
+        self.assertGreaterEqual(len(got), 20)
+        self.assertGreater(hub.pulses_overwritten, 100)
+        self.assertEqual(got[-1][2]['seq'], last_seq)   # the newest one always wins
+        seqs = [g[2]['seq'] for g in got]
+        self.assertEqual(seqs, sorted(seqs))
+
+    def test_slow_evaluate_never_backlogs(self):
+        rec = Rec(delay=0.1)                    # 10 Hz renderer
+        hub = self.make(rec, pulse_hz=30)
+        hub.go_ready(None, SETTINGS)
+        for i in range(300):
+            hub.emit('audio.pulse', pulse(i))
+            time.sleep(0.002)
+        time.sleep(0.35)
+        n = len(rec.of('audio.pulse'))
+        time.sleep(0.4)
+        self.assertLessEqual(len(rec.of('audio.pulse')) - n, 1)  # nothing left queued
+        self.assertEqual(rec.of('audio.pulse')[-1][2]['seq'], 299)
+
+    def test_pulses_never_delay_events(self):
+        gate = threading.Event()
+        rec = Rec(block_pulses=gate)             # pulse evaluation stuck
+        hub = self.make(rec)
+        hub.go_ready(None, SETTINGS)
+        hub.emit('audio.pulse', pulse(0))
+        time.sleep(0.05)
+        for i in range(1, 50):
+            hub.emit('audio.pulse', pulse(i))
+        hub.emit('track.changed', {'track_id': 't'})
+        self.assertTrue(wait_for(lambda: rec.of('track.changed'), 1.0))
+        self.assertEqual(hub.pending(), [])
+        gate.set()
+
+    def test_reset_clears_slot(self):
+        gate = threading.Event()
+        rec = Rec(block_pulses=gate)
+        hub = self.make(rec)
+        hub.go_ready(None, SETTINGS)
+        hub.emit('audio.pulse', pulse(0))       # in flight (blocked)
+        time.sleep(0.05)
+        hub.emit('audio.pulse', pulse(1))       # waiting in slot
+        hub.reset()
+        gate.set()
+        time.sleep(0.2)
+        self.assertEqual([p[2]['seq'] for p in rec.of('audio.pulse')], [0])
+        hub.emit('audio.pulse', pulse(2))       # not ready -> dropped
+        time.sleep(0.1)
+        self.assertEqual(len(rec.of('audio.pulse')), 1)
+
+
+class AudioControllerTest(unittest.TestCase):
+    def test_missing_backend_emits_once(self):
+        events = []
+
+        def factory(emit):
+            raise ImportError('backend.audio missing')
+        ac = AudioController(lambda n, p: events.append((n, p)), factory)
+        ac.start(); ac.stop(); ac.start()
+        self.assertEqual([e[0] for e in events], ['app.error'])
+        self.assertEqual(events[0][1]['code'], 'AUDIO_UNAVAILABLE')
+        self.assertTrue(events[0][1]['recoverable'])
+        self.assertFalse(ac.running)
+
+    def test_start_stop_idempotent(self):
+        made = []
+
+        class P:
+            def __init__(self, emit): self.s = []; made.append(self)
+            def start(self): self.s.append('start')
+            def stop(self): self.s.append('stop')
+        ac = AudioController(lambda n, p: None, P)
+        ac.start(); ac.start()
+        self.assertTrue(ac.running)
+        ac.stop(); ac.stop()
+        self.assertFalse(ac.running)
+        self.assertEqual(len(made), 1)
+        self.assertEqual(made[0].s, ['start', 'stop'])
+
+    def test_raising_stop_is_contained(self):
+        class P:
+            def __init__(self, emit): pass
+            def start(self): pass
+            def stop(self): raise RuntimeError('device gone')
+        ac = AudioController(lambda n, p: None, P)
+        ac.start()
+        ac.stop()
+        self.assertFalse(ac.running)
+
+
+if __name__ == '__main__':
+    unittest.main()

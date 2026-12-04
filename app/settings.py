@@ -56,13 +56,23 @@ def validate_value(key: str, value: Any) -> Any:
 
 
 class SettingsStore:
-    """Thread-safe settings with atomic persistence."""
+    """Thread-safe settings with atomic, debounced persistence.
 
-    def __init__(self, path: Path):
+    * update() changes memory immediately; the disk write happens `debounce` seconds after the last
+      change (one write per burst, e.g. holding the offset key), and flush() writes synchronously.
+    * A *runtime* mode override (only "fullscreen") is reported by snapshot()/get('mode') but never
+      persisted: restart opens in the last windowed mode (PROTOCOL v1.1 §B).
+    """
+
+    def __init__(self, path: Path, debounce: float = 0.3):
         self._path = Path(path)
         self._lock = threading.RLock()
         self._values: dict[str, Any] = dict(DEFAULTS)
         self._dirty = False
+        self._debounce = debounce
+        self._timer: threading.Timer | None = None
+        self._runtime_mode: str | None = None
+        self.writes = 0   # diagnostics/tests
 
     @property
     def path(self) -> Path:
@@ -70,11 +80,24 @@ class SettingsStore:
 
     def snapshot(self) -> dict[str, Any]:
         with self._lock:
+            snap = dict(self._values)
+            if self._runtime_mode:
+                snap['mode'] = self._runtime_mode
+            return snap
+
+    def persisted(self) -> dict[str, Any]:
+        with self._lock:
             return dict(self._values)
 
     def get(self, key: str) -> Any:
         with self._lock:
-            return self._values[key]
+            return self.snapshot()[key]
+
+    def set_runtime_mode(self, mode: str | None) -> None:
+        if mode not in (None, 'fullscreen'):
+            raise SettingsError('bad runtime mode')
+        with self._lock:
+            self._runtime_mode = mode
 
     def load(self) -> dict[str, Any]:
         """Load from disk. Missing → defaults. Corrupt → defaults + keep a `.bad` copy."""
@@ -117,8 +140,18 @@ class SettingsStore:
         with self._lock:
             self._values[key] = v
             self._dirty = True
-            self.save()
+            self._schedule_locked()
             return self.snapshot()
+
+    def _schedule_locked(self) -> None:
+        if self._debounce <= 0:
+            self.save()
+            return
+        if self._timer is not None:
+            self._timer.cancel()
+        self._timer = threading.Timer(self._debounce, self.flush)
+        self._timer.daemon = True
+        self._timer.start()
 
     def save(self) -> bool:
         """Atomic write (temp file in same dir + os.replace)."""
@@ -140,6 +173,7 @@ class SettingsStore:
                         pass
                     raise
                 self._dirty = False
+                self.writes += 1
                 return True
             except Exception:
                 log.exception('settings save failed')
@@ -147,5 +181,8 @@ class SettingsStore:
 
     def flush(self) -> None:
         with self._lock:
+            if self._timer is not None:
+                self._timer.cancel()
+                self._timer = None
             if self._dirty:
                 self.save()

@@ -5,8 +5,12 @@ function name on the `js_api` object *without* filtering `_private` or dunder na
 webview/util.py `js_bridge_call` -> `get_nested_attribute`). A leading underscore only hides a
 method from the generated `window.pywebview.api` listing; page JS can still invoke it through
 `window.pywebview._jsApiCallback('_anything', ...)`. Therefore we pass `js_api=None` and register a
-single plain closure via `window.expose(send_command)`, which pywebview looks up by exact name in a
-dict. No object graph is reachable from JS.
+single plain closure via `window.expose(send_command)` (so the JS stub exists).
+
+That alone is not enough: pywebview's own internal message names and the attribute walk from `None`
+stay reachable (security/AUDIT.md SEC-06). `app/hardening.py` therefore filters every WebView2 web
+message: only `send_command` (dispatched by our bounded pool straight to `Bridge.handle`) and
+`pywebviewMoveWindow` (drag regions) get through.
 """
 from __future__ import annotations
 
@@ -68,6 +72,9 @@ class Bridge:
         except (TypeError, ValueError):
             env['payload'] = P.err('INTERNAL_ERROR')
             return P.dumps(env)
+
+    def overload_response(self) -> str:
+        return self._respond(None, None, P.err('INTERNAL_ERROR'))
 
     def js_function(self) -> Callable[..., str]:
         """The one and only function exposed to JS (named `send_command`)."""
@@ -155,7 +162,23 @@ class Bridge:
         if self._window is None or not self._window.set_mode(mode):
             return P.err('WINDOW_OPERATION_FAILED')
         try:
-            self._settings.update('mode', mode)
+            self.record_mode(mode)
         except SettingsError:
             return P.err('INVALID_ARGUMENT')
         return P.ok(self._emit_settings())
+
+    def record_mode(self, mode: str) -> None:
+        """Settings side of a mode change. 'fullscreen' is runtime-only (never persisted)."""
+        if mode == 'fullscreen':
+            self._settings.set_runtime_mode('fullscreen')
+        else:
+            self._settings.set_runtime_mode(None)
+            self._settings.update('mode', mode)
+
+    def mode_changed_externally(self, mode: str) -> None:
+        """Window left fullscreen without a command (OS / Alt-Tab / Win+Down). Sync settings + JS."""
+        try:
+            self.record_mode(mode)
+        except SettingsError:
+            return
+        self._emit_settings()

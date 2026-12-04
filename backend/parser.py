@@ -65,10 +65,8 @@ def parse_lyricsfile(src: str, duration_ms: int | None = None) -> tuple[str, lis
         raise ParseError("lyricsfile too large")
     try:
         doc = yaml.safe_load(src)
-    except yaml.YAMLError as e:
+    except Exception as e:  # YAMLError, and ValueError/OverflowError raised by scalar construction (SEC-02)
         raise ParseError(f"yaml: {type(e).__name__}") from None
-    except RecursionError:
-        raise ParseError("yaml too deep") from None
     if not isinstance(doc, dict):
         raise ParseError("lyricsfile root not a mapping")
     raw_lines = doc.get("lines")
@@ -255,17 +253,17 @@ def build_lyrics(c: Candidate, duration_ms: int | None, timed: bool) -> tuple[st
         if c.lyricsfile:
             try:
                 return parse_lyricsfile(c.lyricsfile, duration_ms)
-            except ParseError as e:
-                log.info("lyricsfile rejected for #%s: %s", c.id, e)
+            except Exception as e:  # a poisoned record must never escape as an exception (SEC-02)
+                log.info("lyricsfile rejected for #%s: %s", c.id, type(e).__name__)
         if c.synced_lyrics:
             try:
                 return LINE_SYNCED, parse_lrc(c.synced_lyrics, duration_ms)
-            except ParseError as e:
-                log.info("syncedLyrics rejected for #%s: %s", c.id, e)
+            except Exception as e:
+                log.info("syncedLyrics rejected for #%s: %s", c.id, type(e).__name__)
     for src in (c.plain_lyrics, c.synced_lyrics):
         if src:
             try:
                 return UNSYNCED, parse_plain(src)
-            except ParseError:
+            except Exception:
                 continue
     return NOT_FOUND, []

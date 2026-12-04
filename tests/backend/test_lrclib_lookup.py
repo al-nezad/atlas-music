@@ -99,9 +99,13 @@ class ClientTests(unittest.TestCase):
         s = FakeSession([FakeResp(301, b"", {"Location": "http://lrclib.net/api/search?q=x"})])
         with self.assertRaises(LrclibResponseError):
             LrclibClient(s).search(q="x")
-        s = FakeSession([FakeResp(302, b"", {"Location": "/api/search?q=y"}), FakeResp(200, b"[]")])
-        self.assertEqual(LrclibClient(s).search(q="x"), [])
-        self.assertEqual(s.calls[1][0], "https://lrclib.net/api/search?q=y")
+        # SEC-03: every 3xx is refused, including the urlsplit/urllib3 parser-differential form
+        for loc in ["/api/search?q=y", "https://evil.example\\@lrclib.net/api/get", "https://lrclib.net:abc/"]:
+            for code in (301, 302, 303, 307, 308):
+                s = FakeSession([FakeResp(code, b"", {"Location": loc}), FakeResp(200, b"[]")])
+                with self.assertRaises(LrclibResponseError):
+                    LrclibClient(s).search(q="x")
+                self.assertEqual(len(s.calls), 1)
 
     def test_network_errors(self):
         for r in [requests.ConnectionError(), requests.Timeout(), FakeResp(503), FakeResp(429)]:

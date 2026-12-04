@@ -206,6 +206,9 @@ class Decision:
     path: str  # strict | relaxed | none
     reason: str
     scored: list[Scored] = field(default_factory=list)
+    # same-song records in preference order (accepted first); used when the preferred record turns out
+    # to be unusable, e.g. a poisoned word-sync duplicate (SEC-02)
+    alternatives: list[Candidate] = field(default_factory=list)
 
 
 def _sync_rank(c: Candidate) -> int:
@@ -244,7 +247,8 @@ def decide(cands: list[Candidate], plan: QueryPlan, duration_ms: int | None) -> 
                     and same_song(s.cand, best.cand)]
             pool.sort(key=lambda s: (_sync_rank(s.cand), s.S), reverse=True)
             pick = pool[0] if pool else best
-            return Decision(pick.cand, pick.S, True, "strict", f"S={best.S:.3f} margin={m:.3f}", scored)
+            return Decision(pick.cand, pick.S, True, "strict", f"S={best.S:.3f} margin={m:.3f}", scored,
+                            [s.cand for s in pool] or [pick.cand])
         strict_reason = f"best S={best.S:.3f} margin={m:.3f} below threshold"
     else:
         strict_reason = "all candidates hard-rejected"
@@ -264,5 +268,6 @@ def decide(cands: list[Candidate], plan: QueryPlan, duration_ms: int | None) -> 
                 pool.sort(key=lambda s: (s.S_nodur, bool(s.cand.plain_lyrics)), reverse=True)
                 pick = pool[0] if pool else best
                 return Decision(pick.cand, pick.S_nodur, False, "relaxed",
-                                f"{strict_reason}; relaxed S0={best.S_nodur:.3f} margin={m:.3f}", scored)
+                                f"{strict_reason}; relaxed S0={best.S_nodur:.3f} margin={m:.3f}", scored,
+                                [s.cand for s in pool] or [pick.cand])
     return Decision(None, scored[0].S, False, "none", strict_reason, scored)

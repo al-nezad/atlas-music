@@ -1,20 +1,24 @@
 """Minimal hardened LRCLIB HTTP client (blocking; call from an executor thread).
 
 HTTPS to the fixed host lrclib.net only, TLS verification on, (4 s connect, 8 s read) timeouts plus an
-overall deadline, redirects followed manually only within https://lrclib.net, response body capped at
-2 MB while streaming, JSON types validated before use.
+overall 15 s body deadline checked after every socket read, redirects never followed (any 3xx is an
+error), response body capped at 2 MB while streaming, JSON types validated, names truncated/sanitized,
+and a global token bucket (burst 6, then 0.6 req/s) shared by all lookups.
 """
 
 from __future__ import annotations
 
 import json
 import logging
+import threading
 import time
-from urllib.parse import urljoin, urlsplit
+from typing import Callable
 
 import requests
+import urllib3
 
 from .models import Candidate
+from .normalize import fix_surrogates, sanitize_text
 
 log = logging.getLogger("starlyrics.backend.lrclib")
 
@@ -24,9 +28,12 @@ USER_AGENT = "StarLyrics/0.1 (desktop lyrics visualizer)"
 TIMEOUT = (4, 8)
 TOTAL_DEADLINE_S = 15.0
 MAX_BYTES = 2 * 1024 * 1024
-MAX_REDIRECTS = 3
 MAX_RESULTS = 50
-MAX_FIELD = 64 * 1024  # artist / title / album strings
+MAX_NAME = 512  # SEC-01: artist / title / album are truncated to this before any regex/difflib work
+MAX_FIELD = 64 * 1024  # names longer than this are rejected outright
+RATE_CAPACITY = 6  # SEC-05: at most 6 requests per 10 s across all lookups
+RATE_PERIOD_S = 10.0
+RATE_MAX_WAIT_S = 12.0
 MAX_LYRICS_FIELD = 1_000_000
 
 
@@ -43,9 +50,11 @@ class LrclibResponseError(LrclibError):
 
 
 class LrclibClient:
-    def __init__(self, session: requests.Session | None = None, *, max_bytes: int = MAX_BYTES):
+    def __init__(self, session: requests.Session | None = None, *, max_bytes: int = MAX_BYTES,
+                 bucket: "TokenBucket | None" = None):
         self._session = session
         self._max_bytes = max_bytes
+        self._bucket = bucket or _GLOBAL_BUCKET
 
     def _sess(self) -> requests.Session:
         if self._session is None:
@@ -104,73 +113,125 @@ class LrclibClient:
         for v in params.values():
             if not isinstance(v, str) or len(v) > 500:
                 raise LrclibResponseError("bad query parameter")
-        url = BASE + path
+        params = {k: fix_surrogates(v) for k, v in params.items()}  # SEC-04: never UnicodeEncodeError
         deadline = time.monotonic() + TOTAL_DEADLINE_S
-        sess = self._sess()
-        for _ in range(MAX_REDIRECTS + 1):
-            _check_url(url)
+        try:
+            resp = self._sess().get(
+                BASE + path, params=params, timeout=TIMEOUT, verify=True, allow_redirects=False, stream=True,
+                headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
+            )
+        except requests.exceptions.SSLError as e:
+            raise LrclibNetworkError(f"tls: {type(e).__name__}") from None
+        except requests.RequestException as e:
+            raise LrclibNetworkError(type(e).__name__) from None
+        except (ValueError, UnicodeError) as e:
+            raise LrclibResponseError(f"request: {type(e).__name__}") from None
+        try:
+            status = int(resp.status_code)
+            if 300 <= status < 400:
+                # SEC-03: the API never needs redirects; following them invites host-check parser bugs
+                raise LrclibResponseError("redirect refused")
+            if status == 404 and allow_404:
+                return None
+            if status == 429 or status >= 500:
+                raise LrclibNetworkError(f"http {status}")
+            if status != 200:
+                raise LrclibResponseError(f"http {status}")
+            body = self._read_capped(resp, deadline)
+        finally:
             try:
-                resp = sess.get(
-                    url, params=params, timeout=TIMEOUT, verify=True, allow_redirects=False, stream=True,
-                    headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
-                )
-            except requests.exceptions.SSLError as e:
-                raise LrclibNetworkError(f"tls: {type(e).__name__}") from None
-            except requests.RequestException as e:
-                raise LrclibNetworkError(type(e).__name__) from None
-            try:
-                status = int(resp.status_code)
-                if status in (301, 302, 303, 307, 308):
-                    loc = resp.headers.get("Location") or ""
-                    url = urljoin(url, loc)
-                    _check_url(url)  # raises for foreign host / non-https
-                    params = None  # already encoded in Location
-                    continue
-                if status == 404 and allow_404:
-                    return None
-                if status == 429 or status >= 500:
-                    raise LrclibNetworkError(f"http {status}")
-                if status != 200:
-                    raise LrclibResponseError(f"http {status}")
-                body = self._read_capped(resp, deadline)
-            finally:
-                try:
-                    resp.close()
-                except Exception:
-                    pass
-            try:
-                return json.loads(body.decode("utf-8"))
-            except (UnicodeDecodeError, ValueError, RecursionError):
-                raise LrclibResponseError("invalid json") from None
-        raise LrclibResponseError("too many redirects")
+                resp.close()
+            except Exception:
+                pass
+        try:
+            return json.loads(body.decode("utf-8"))
+        except (UnicodeDecodeError, ValueError, RecursionError):
+            raise LrclibResponseError("invalid json") from None
 
     def _read_capped(self, resp, deadline: float) -> bytes:
         cl = resp.headers.get("Content-Length")
         if cl is not None:
             try:
-                if int(cl) > self._max_bytes:
-                    raise LrclibResponseError("response too large")
+                too_big = int(cl) > self._max_bytes
             except ValueError:
-                pass
+                too_big = False
+            if too_big:
+                raise LrclibResponseError("response too large")
         buf = bytearray()
+        raw = getattr(resp, "raw", None)
+        read1 = getattr(raw, "read1", None)
         try:
-            for chunk in resp.iter_content(chunk_size=65536):
-                if not chunk:
-                    continue
-                buf += chunk
-                if len(buf) > self._max_bytes:
-                    raise LrclibResponseError("response too large")
+            if callable(read1):
+                # SEC-15: read1 returns whatever has arrived (>= 1 byte), so the overall deadline is
+                # checked after every socket read; iter_content(64 KiB) would block until 64 KiB arrived.
+                while True:
+                    if time.monotonic() > deadline:
+                        raise LrclibNetworkError("deadline exceeded")
+                    chunk = read1(65536, decode_content=True)
+                    if not chunk:
+                        break
+                    buf += chunk
+                    if len(buf) > self._max_bytes:
+                        raise LrclibResponseError("response too large")
                 if time.monotonic() > deadline:
                     raise LrclibNetworkError("deadline exceeded")
-        except requests.RequestException as e:
+            else:
+                for chunk in resp.iter_content(chunk_size=65536):
+                    if chunk:
+                        buf += chunk
+                    if len(buf) > self._max_bytes:
+                        raise LrclibResponseError("response too large")
+                    if time.monotonic() > deadline:
+                        raise LrclibNetworkError("deadline exceeded")
+        except (requests.RequestException, urllib3.exceptions.HTTPError, OSError) as e:
             raise LrclibNetworkError(type(e).__name__) from None
         return bytes(buf)
 
+    # ---------------------------------------------------------------- politeness (SEC-05)
 
-def _check_url(url: str) -> None:
-    parts = urlsplit(url)
-    if parts.scheme != "https" or (parts.hostname or "").lower() != HOST or parts.port not in (None, 443):
-        raise LrclibResponseError("redirect to foreign host refused")
+    def acquire(self, cancelled: Callable[[], bool] = lambda: False, max_wait_s: float = RATE_MAX_WAIT_S) -> bool:
+        """Take one request token; waits (checking `cancelled`) when the bucket is empty.
+        Returns False if cancelled while waiting; raises LrclibNetworkError if the wait is too long."""
+        return self._bucket.acquire(cancelled, max_wait_s)
+
+
+class TokenBucket:
+    """Global request budget: RATE_CAPACITY requests per RATE_PERIOD_S, refilled continuously."""
+
+    def __init__(self, capacity: int = 6, period_s: float = 10.0, now: Callable[[], float] = time.monotonic,
+                 sleep: Callable[[float], None] = time.sleep):
+        self._cap = float(capacity)
+        self._rate = capacity / period_s
+        self._tokens = float(capacity)
+        self._now = now
+        self._sleep = sleep
+        self._t = now()
+        self._lock = threading.Lock()
+
+    def _take(self) -> float:
+        """Take a token if available (returns 0) else return seconds until one is available."""
+        with self._lock:
+            t = self._now()
+            self._tokens = min(self._cap, self._tokens + (t - self._t) * self._rate)
+            self._t = t
+            if self._tokens >= 1.0:
+                self._tokens -= 1.0
+                return 0.0
+            return (1.0 - self._tokens) / self._rate
+
+    def acquire(self, cancelled: Callable[[], bool] = lambda: False, max_wait_s: float = 12.0) -> bool:
+        waited = 0.0
+        while True:
+            if cancelled():
+                return False
+            need = self._take()
+            if need <= 0:
+                return True
+            if waited >= max_wait_s:
+                raise LrclibNetworkError("rate limited")
+            step = min(need, 0.1)
+            self._sleep(step)
+            waited += step
 
 
 def _opt_str(v, cap: int) -> str | None:
@@ -212,9 +273,20 @@ def parse_record(d) -> Candidate | None:
             hws = False
     except TypeError:
         return None
+    # SEC-01/SEC-04: names are truncated (not rejected, so long real titles still match) and sanitized
+    # before any regex or difflib work; lyric bodies only get lone surrogates replaced.
+    track = sanitize_text(track, MAX_NAME)
+    artist = sanitize_text(artist, MAX_NAME)
+    album = sanitize_text(album, MAX_NAME) if album else album
+    if not track:
+        return None
+    plain, synced, lf = (fix_surrogates(x) if x else x for x in (plain, synced, lf))
     return Candidate(
         id=rid, track_name=track, artist_name=artist, album_name=album,
         duration_s=float(dur) if dur is not None else None, instrumental=inst,
         plain_lyrics=plain or None, synced_lyrics=synced or None, lyricsfile=lf or None,
         has_word_sync=hws and bool(lf),
     )
+
+
+_GLOBAL_BUCKET = TokenBucket(RATE_CAPACITY, RATE_PERIOD_S)
