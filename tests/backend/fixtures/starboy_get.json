@@ -1,0 +1,13 @@
+{
+ "id": 1017820,
+ "name": "Starboy",
+ "trackName": "Starboy",
+ "artistName": "The Weeknd",
+ "albumName": "Starboy (Explicit Version)",
+ "duration": 230.0,
+ "instrumental": false,
+ "hasWordSync": false,
+ "plainLyrics": "placeholder line one\nplaceholder line two",
+ "syncedLyrics": "[00:01.00] placeholder line one\n[00:03.00]\n[00:04.50] placeholder line two",
+ "lyricsfile": "lines:\n- text: placeholder one\n  start_ms: 1000\n  end_ms: 2000\n"
+}

@@ -1,0 +1,608 @@
+"""LyricsService: the backend facade used by app/ (contracts/PROTOCOL.md "Python module interfaces").
+
+Threading model
+---------------
+* One daemon thread runs a private asyncio loop: GSMTC polling (250 ms), clock, event emission.
+* Blocking HTTP (LRCLIB) runs on a short-lived daemon thread per lookup, so an in-flight request can
+  never delay `stop()` or interpreter exit; results for a track that is no longer current are dropped.
+* SQLite runs on one dedicated daemon worker thread (the connection never crosses threads).
+* `command()` is thread-safe: `app.get_state` reads a lock-protected snapshot; player/lyrics commands are
+  marshalled onto the loop and waited for at most 3 s.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import hashlib
+import logging
+import queue
+import threading
+import time
+from pathlib import Path
+from typing import Any, Callable
+
+from .cache import LyricsCache
+from .clock import ClockTracker, TimelineSample
+from .gsmtc import GsmtcMedia, artwork_data_uri
+from .lookup import lookup as default_lookup
+from .lrclib import LrclibClient
+from .models import ERROR, LOADING, NOT_FOUND, SessionSnapshot, lyrics_payload
+from .normalize import build_plan, cache_key, norm
+
+log = logging.getLogger("starlyrics.backend.service")
+
+POLL_INTERVAL_S = 0.25
+COMMAND_TIMEOUT_S = 3.0
+MEDIA_CALL_TIMEOUT_S = 2.5
+JOIN_TIMEOUT_S = 2.0
+ARTWORK_RETRIES = 3
+ARTWORK_RETRY_DELAY_S = 1.5
+MAX_SEEK_MS = 24 * 3600 * 1000
+DURATION_SETTLE_MS = 1500
+RELOOKUP_DURATION_MS = 2000
+
+EVENT_KEYS = {
+    "track": "track.changed",
+    "lyrics": "lyrics.loaded",
+    "clock": "clock.sync",
+    "playback": "playback.state",
+    "app": "app.state",
+}
+
+# error codes (PROTOCOL)
+INVALID_ARGUMENT = "INVALID_ARGUMENT"
+UNKNOWN_COMMAND = "UNKNOWN_COMMAND"
+SESSION_NOT_FOUND = "SESSION_NOT_FOUND"
+NOT_SUPPORTED = "NOT_SUPPORTED"
+INTERNAL_ERROR = "INTERNAL_ERROR"
+
+
+def _ok(data: dict | None = None) -> dict:
+    return {"ok": True, "error": None, "data": data if data is not None else {}}
+
+
+def _err(code: str) -> dict:
+    return {"ok": False, "error": code, "data": None}
+
+
+def _wall_ms() -> int:
+    return int(time.time() * 1000)
+
+
+class _DbWorker:
+    """Single daemon thread owning the sqlite connection."""
+
+    def __init__(self, cache: LyricsCache):
+        self.cache = cache
+        self._q: queue.Queue = queue.Queue()
+        self._t = threading.Thread(target=self._run, name="starlyrics-cache", daemon=True)
+        self._t.start()
+
+    def _run(self) -> None:
+        while True:
+            item = self._q.get()
+            if item is None:
+                self.cache.close()
+                return
+            fn, args, done = item
+            try:
+                res = fn(*args)
+            except Exception as e:  # never kill the worker
+                log.warning("cache op failed: %s", type(e).__name__)
+                res = None
+            done(res)
+
+    def call(self, loop: asyncio.AbstractEventLoop, fn, *args) -> asyncio.Future:
+        fut = loop.create_future()
+
+        def done(res):
+            def _set():
+                if not fut.done():
+                    fut.set_result(res)
+            try:
+                loop.call_soon_threadsafe(_set)
+            except RuntimeError:  # loop closed
+                pass
+
+        self._q.put((fn, args, done))
+        return fut
+
+    def close(self) -> None:
+        self._q.put(None)
+
+
+def _run_in_daemon(loop: asyncio.AbstractEventLoop, fn, *args, **kwargs) -> asyncio.Future:
+    fut = loop.create_future()
+
+    def target():
+        try:
+            res, exc = fn(*args, **kwargs), None
+        except BaseException as e:  # delivered to the awaiting coroutine
+            res, exc = None, e
+
+        def _set():
+            if fut.done():
+                return
+            if exc is not None:
+                fut.set_exception(exc)
+            else:
+                fut.set_result(res)
+        try:
+            loop.call_soon_threadsafe(_set)
+        except RuntimeError:
+            pass
+
+    threading.Thread(target=target, name="starlyrics-http", daemon=True).start()
+    return fut
+
+
+class LyricsService:
+    def __init__(
+        self,
+        emit: Callable[[str, dict | None], None],
+        cache_dir: Path,
+        *,
+        media: Any = None,
+        client: LrclibClient | None = None,
+        lookup_fn: Callable[..., Any] | None = None,
+        now_ms: Callable[[], int] = _wall_ms,
+        poll_interval: float = POLL_INTERVAL_S,
+    ):
+        self._emit_cb = emit
+        self._cache_dir = Path(cache_dir)
+        self._media = media
+        self._client = client or LrclibClient()
+        self._lookup = lookup_fn or default_lookup
+        self._now = now_ms
+        self._interval = poll_interval
+
+        self._lock = threading.RLock()
+        self._latest: dict[str, Any] = {k: None for k in EVENT_KEYS.values()}
+        self._latest["app.state"] = {"status": "starting", "message": None}
+        self._started = False
+        self._stopped = False
+        self._thread: threading.Thread | None = None
+        self._loop: asyncio.AbstractEventLoop | None = None
+        self._stop_evt: asyncio.Event | None = None
+        self._wake: asyncio.Event | None = None
+        self._db: _DbWorker | None = None
+
+        # loop-thread state
+        self._clock = ClockTracker()
+        self._counter = 0
+        self._track: dict | None = None
+        self._track_key: tuple | None = None
+        self._snap: SessionSnapshot | None = None
+        self._lyrics_gen = 0
+        self._lyrics_status: str | None = None
+        self._lookup_duration: int | None = None
+        self._lyrics_task: asyncio.Task | None = None
+        self._art_task: asyncio.Task | None = None
+        self._none_announced = False
+        self._poll_failures = 0
+        self._media_ready = False
+        self._error_active = False  # an app.error is showing; cleared with app.error null
+
+    # ================================================================== public API
+
+    def start(self) -> None:
+        with self._lock:
+            if self._started:
+                return
+            self._started = True
+        self._thread = threading.Thread(target=self._thread_main, name="starlyrics-backend", daemon=True)
+        self._thread.start()
+
+    def stop(self) -> None:
+        with self._lock:
+            if self._stopped:
+                return
+            self._stopped = True
+        loop, evt = self._loop, self._stop_evt
+        if loop is not None and evt is not None:
+            try:
+                loop.call_soon_threadsafe(evt.set)
+            except RuntimeError:
+                pass
+        if self._thread is not None and self._thread is not threading.current_thread():
+            self._thread.join(JOIN_TIMEOUT_S)
+            if self._thread.is_alive():
+                log.warning("backend thread did not stop within %.1f s", JOIN_TIMEOUT_S)
+
+    def command(self, name: str, payload: dict | None) -> dict:
+        try:
+            return self._command(name, payload)
+        except Exception as e:
+            log.warning("command failed: %s", type(e).__name__)
+            log.debug("command failure detail", exc_info=True)
+            return _err(INTERNAL_ERROR)
+
+    # ================================================================== commands
+
+    def _command(self, name, payload) -> dict:
+        if not isinstance(name, str) or len(name) > 64:
+            return _err(INVALID_ARGUMENT)
+        if payload is None:
+            payload = {}
+        if not isinstance(payload, dict):
+            return _err(INVALID_ARGUMENT)
+
+        if name == "app.get_state":
+            if payload:
+                return _err(INVALID_ARGUMENT)
+            with self._lock:
+                data = {k: self._latest.get(ev) for k, ev in EVENT_KEYS.items()}
+            return _ok(data)
+
+        if name in ("player.toggle_play_pause", "player.next", "player.previous"):
+            if payload:
+                return _err(INVALID_ARGUMENT)
+            action = name.split(".", 1)[1]
+            return self._call(lambda: self._player(action))
+
+        if name == "player.seek":
+            if set(payload) != {"position_ms"}:
+                return _err(INVALID_ARGUMENT)
+            pos = payload["position_ms"]
+            if isinstance(pos, bool) or not isinstance(pos, int) or not 0 <= pos <= MAX_SEEK_MS:
+                return _err(INVALID_ARGUMENT)
+            return self._call(lambda: self._player("seek", pos))
+
+        if name == "lyrics.retry":
+            if set(payload) != {"track_id"}:
+                return _err(INVALID_ARGUMENT)
+            tid = payload["track_id"]
+            if not isinstance(tid, str) or not 0 < len(tid) <= 128:
+                return _err(INVALID_ARGUMENT)
+            return self._call(lambda: self._retry(tid))
+
+        return _err(UNKNOWN_COMMAND)
+
+    def _call(self, coro_factory) -> dict:
+        loop = self._loop
+        if self._stopped or loop is None or not loop.is_running():
+            return _err(SESSION_NOT_FOUND)
+        if threading.current_thread() is self._thread:
+            return _err(INTERNAL_ERROR)  # would deadlock
+        fut = asyncio.run_coroutine_threadsafe(coro_factory(), loop)
+        try:
+            return fut.result(COMMAND_TIMEOUT_S)
+        except TimeoutError:
+            fut.cancel()
+            return _err(INTERNAL_ERROR)
+
+    async def _player(self, action: str, pos: int | None = None) -> dict:
+        snap = self._snap
+        if snap is None or self._track is None or self._media is None:
+            return _err(SESSION_NOT_FOUND)
+        allowed = {
+            "toggle_play_pause": snap.can_play_pause,
+            "next": snap.can_next,
+            "previous": snap.can_previous,
+            "seek": snap.can_seek,
+        }[action]
+        if not allowed:
+            return _err(NOT_SUPPORTED)
+        if action == "seek" and snap.duration_ms is not None and pos > snap.duration_ms:
+            return _err(INVALID_ARGUMENT)
+        try:
+            ok = await asyncio.wait_for(self._media.command(action, pos), MEDIA_CALL_TIMEOUT_S)
+        except LookupError:
+            return _err(SESSION_NOT_FOUND)
+        except asyncio.TimeoutError:
+            return _err(INTERNAL_ERROR)
+        except Exception as e:
+            log.warning("media command %s failed: %s", action, type(e).__name__)
+            return _err(INTERNAL_ERROR)
+        if self._wake is not None:
+            self._wake.set()
+        return _ok({}) if ok else _err(NOT_SUPPORTED)
+
+    async def _retry(self, track_id: str) -> dict:
+        if self._track is None or track_id != self._track.get("track_id"):
+            return _ok({"ignored": True})
+        self._start_lyrics(force=True)
+        return _ok({"ignored": False})
+
+    # ================================================================== emission
+
+    def _emit(self, name: str, payload: dict | None) -> None:
+        if self._stopped:
+            return
+        with self._lock:
+            if name in self._latest:
+                self._latest[name] = payload
+        try:
+            self._emit_cb(name, payload)
+        except Exception as e:
+            log.warning("emit callback failed for %s: %s", name, type(e).__name__)
+            log.debug("emit failure detail", exc_info=True)
+
+    def _raise_error(self, payload: dict) -> None:
+        self._error_active = True
+        self._emit("app.error", payload)
+
+    def _clear_error(self) -> None:
+        if self._error_active:
+            self._error_active = False
+            self._emit("app.error", None)
+
+    def _set_app(self, status: str, message: str | None = None) -> None:
+        cur = self._latest.get("app.state") or {}
+        if cur.get("status") != status or cur.get("message") != message:
+            self._emit("app.state", {"status": status, "message": message})
+
+    # ================================================================== loop thread
+
+    def _thread_main(self) -> None:
+        loop = asyncio.new_event_loop()
+        self._loop = loop
+        asyncio.set_event_loop(loop)
+        try:
+            loop.run_until_complete(self._main())
+        except Exception as e:
+            log.error("backend loop crashed: %s", type(e).__name__)
+            log.debug("crash detail", exc_info=True)
+            self._set_app("error", "Backend stopped unexpectedly")
+        finally:
+            try:
+                pending = [t for t in asyncio.all_tasks(loop) if not t.done()]
+                for t in pending:
+                    t.cancel()
+                if pending:
+                    loop.run_until_complete(asyncio.wait(pending, timeout=0.5))
+            except Exception:
+                pass
+            if self._db is not None:
+                self._db.close()
+            self._client.close()
+            loop.close()
+
+    async def _main(self) -> None:
+        self._stop_evt = asyncio.Event()
+        self._wake = asyncio.Event()
+        if self._stopped:
+            return
+        self._emit("app.state", {"status": "starting", "message": None})
+        cache = LyricsCache(self._cache_dir)
+        self._db = _DbWorker(cache)
+        await self._db.call(asyncio.get_running_loop(), cache.open)
+        if self._media is None:
+            self._media = GsmtcMedia()
+
+        while not self._stop_evt.is_set():
+            t0 = time.monotonic()
+            await self._poll_once()
+            if self._stop_evt.is_set():
+                break
+            hb = self._clock.heartbeat(self._now())
+            if hb is not None:
+                self._emit("clock.sync", hb)
+            delay = max(0.02, self._interval - (time.monotonic() - t0))
+            self._wake.clear()
+            stop_w = asyncio.ensure_future(self._stop_evt.wait())
+            wake_w = asyncio.ensure_future(self._wake.wait())
+            await asyncio.wait({stop_w, wake_w}, timeout=delay, return_when=asyncio.FIRST_COMPLETED)
+            for f in (stop_w, wake_w):
+                f.cancel()
+        for t in (self._lyrics_task, self._art_task):
+            if t is not None:
+                t.cancel()
+
+    async def _poll_once(self) -> None:
+        now = self._now()
+        try:
+            if not self._media_ready and hasattr(self._media, "init"):
+                await asyncio.wait_for(self._media.init(), 5.0)
+            self._media_ready = True
+            snap = await asyncio.wait_for(self._media.poll(now), MEDIA_CALL_TIMEOUT_S)
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:
+            self._poll_failures += 1
+            if self._poll_failures in (1, 20) or self._poll_failures % 240 == 0:
+                log.warning("media poll failed (%d): %s", self._poll_failures, type(e).__name__)
+            if self._poll_failures >= 8:
+                self._media_ready = False  # re-initialise the session manager
+                self._set_app("error", "Cannot read media sessions")
+            return
+        self._poll_failures = 0
+        self._handle(snap, self._now())
+
+    # ------------------------------------------------------------------ snapshot handling
+
+    def _handle(self, snap: SessionSnapshot | None, now: int) -> None:
+        if snap is None or not snap.title:
+            self._snap = snap
+            if self._track is not None or not self._none_announced:
+                self._clear_track()
+            self._set_app("no_session")
+            return
+        self._snap = snap
+        key = (snap.session_key, norm(snap.artist), norm(snap.title))
+        if key != self._track_key:
+            self._new_track(snap, key, now)
+            return
+        self._set_app("ready")
+        self._maybe_update_duration(snap)
+        self._emit_playback(snap)
+        c = self._clock.update(self._sample(snap), now)
+        if c is not None:
+            self._emit("clock.sync", c)
+
+    def _clear_track(self) -> None:
+        self._cancel_jobs()
+        self._clear_error()
+        self._track = None
+        self._track_key = None
+        self._lyrics_status = None
+        self._clock.reset(None)
+        self._none_announced = True
+        self._emit("track.changed", None)
+        self._emit("playback.state", None)
+        with self._lock:
+            self._latest["lyrics.loaded"] = None
+            self._latest["clock.sync"] = None
+
+    def _cancel_jobs(self) -> None:
+        self._lyrics_gen += 1
+        for t in (self._lyrics_task, self._art_task):
+            if t is not None and not t.done():
+                t.cancel()
+        self._lyrics_task = self._art_task = None
+
+    def _new_track(self, snap: SessionSnapshot, key: tuple, now: int) -> None:
+        self._cancel_jobs()
+        self._counter += 1
+        h = hashlib.sha1(
+            f"{snap.source_app}|{snap.artist}|{snap.title}|{snap.duration_ms}|{self._counter}".encode("utf-8", "replace")
+        ).hexdigest()[:16]
+        tid = f"t-{h}"
+        self._clear_error()
+        self._track_key = key
+        self._none_announced = False
+        self._track = {
+            "track_id": tid,
+            "title": snap.title,
+            "artist": snap.artist,
+            "album": snap.album,
+            "duration_ms": snap.duration_ms,
+            "source_app": snap.source_app,
+            "artwork": None,
+        }
+        log.info("track changed (%s, duration=%s)", snap.source_app, snap.duration_ms)
+        log.debug("track: %r / %r", snap.artist, snap.title)
+        with self._lock:
+            self._latest["lyrics.loaded"] = None
+            self._latest["clock.sync"] = None
+        self._emit("track.changed", dict(self._track))
+        self._set_app("ready")
+        self._emit_playback(snap, force=True)
+        self._clock.reset(tid)
+        c = self._clock.update(self._sample(snap), now)
+        if c is not None:
+            self._emit("clock.sync", c)
+        self._start_lyrics()
+        self._art_task = asyncio.ensure_future(self._artwork_job(tid))
+
+    def _maybe_update_duration(self, snap: SessionSnapshot) -> None:
+        old = self._track.get("duration_ms")
+        new = snap.duration_ms
+        if new is None or old == new:
+            return
+        if old is not None and abs(new - old) <= DURATION_SETTLE_MS:
+            return
+        self._track = dict(self._track, duration_ms=new)
+        self._emit("track.changed", dict(self._track))
+        # metadata often arrives before the duration settles (e.g. previous video's end_time): any result
+        # computed with a materially different duration may be wrong, so look up again (same track_id)
+        if self._lookup_duration is None or abs(new - self._lookup_duration) > RELOOKUP_DURATION_MS:
+            self._start_lyrics()
+
+    def _emit_playback(self, snap: SessionSnapshot, force: bool = False) -> None:
+        p = {
+            "track_id": self._track["track_id"],
+            "status": snap.status,
+            "can_play_pause": bool(snap.can_play_pause),
+            "can_next": bool(snap.can_next),
+            "can_previous": bool(snap.can_previous),
+            "can_seek": bool(snap.can_seek),
+        }
+        if force or p != self._latest.get("playback.state"):
+            self._emit("playback.state", p)
+
+    @staticmethod
+    def _sample(snap: SessionSnapshot) -> TimelineSample:
+        return TimelineSample(snap.position_ms, snap.updated_unix_ms, snap.status, snap.rate, snap.duration_ms)
+
+    # ------------------------------------------------------------------ artwork
+
+    async def _artwork_job(self, tid: str) -> None:
+        for attempt in range(ARTWORK_RETRIES):
+            if attempt:
+                await asyncio.sleep(ARTWORK_RETRY_DELAY_S)
+            if self._track is None or self._track["track_id"] != tid:
+                return
+            ref = self._snap.thumbnail_ref if self._snap is not None else None
+            if ref is None:
+                continue
+            try:
+                data = await asyncio.wait_for(self._media.read_thumbnail(ref), 3.0)
+            except asyncio.CancelledError:
+                raise
+            except Exception as e:
+                log.debug("thumbnail read failed: %s", type(e).__name__)
+                continue
+            uri = artwork_data_uri(data)
+            if uri is None:
+                continue
+            if self._track is None or self._track["track_id"] != tid:
+                return
+            self._track = dict(self._track, artwork=uri)
+            self._emit("track.changed", dict(self._track))
+            return
+
+    # ------------------------------------------------------------------ lyrics
+
+    def _start_lyrics(self, force: bool = False) -> None:
+        if self._track is None:
+            return
+        self._lyrics_gen += 1
+        if self._lyrics_task is not None and not self._lyrics_task.done():
+            self._lyrics_task.cancel()
+        t = self._track
+        self._lookup_duration = t["duration_ms"]
+        self._lyrics_status = LOADING
+        self._emit("lyrics.loaded", lyrics_payload(t["track_id"], LOADING))
+        self._lyrics_task = asyncio.ensure_future(self._lyrics_job(
+            t["track_id"], self._lyrics_gen, t["artist"], t["title"], t["duration_ms"], t["source_app"], force))
+
+    def _current(self, tid: str, gen: int) -> bool:
+        return (not self._stopped and self._track is not None and self._track["track_id"] == tid
+                and self._lyrics_gen == gen)
+
+    async def _lyrics_job(self, tid, gen, artist, title, duration, source, force) -> None:
+        loop = asyncio.get_running_loop()
+        video = build_plan(artist, title, source).video_like
+        key = ("v|" if video else "a|") + cache_key(artist, title, duration)
+        if not force and self._db is not None:
+            cached = await self._db.call(loop, self._db.cache.get, key)
+            if not self._current(tid, gen):
+                return
+            if cached is not None:
+                payload = dict(cached, track_id=tid)
+                self._lyrics_status = payload["status"]
+                log.info("lyrics from cache: %s", payload["status"])
+                self._emit("lyrics.loaded", lyrics_payload(tid, payload["status"], payload.get("lines"), payload.get("match")))
+                self._clear_error()
+                return
+        try:
+            outcome = await _run_in_daemon(
+                loop, self._lookup, artist, title, duration, source, self._client,
+                cancelled=lambda: not self._current(tid, gen),
+            )
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:
+            log.warning("lookup crashed: %s", type(e).__name__)
+            outcome = None
+        if not self._current(tid, gen):
+            log.info("dropping stale lyrics result")
+            return
+        if outcome is None:
+            status, payload = ERROR, lyrics_payload(tid, ERROR)
+        else:
+            status, payload = outcome.status, outcome.payload(tid)
+        self._lyrics_status = status
+        log.info("lyrics: %s (%d requests)", status, getattr(outcome, "requests_made", 0))
+        self._emit("lyrics.loaded", payload)
+        if status != ERROR:
+            self._clear_error()
+        if status == ERROR:
+            if outcome is None:
+                err = {"code": "LYRICS_LOOKUP_FAILED", "message": "Lyrics lookup failed", "recoverable": True}
+            else:
+                err = {"code": "LRCLIB_NETWORK_ERROR", "message": "Could not reach lyrics server", "recoverable": True}
+            self._raise_error(err)
+        elif self._db is not None and not (status == NOT_FOUND and getattr(outcome, "degraded", False)):
+            await self._db.call(loop, self._db.cache.put, key, payload)

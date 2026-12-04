@@ -1,0 +1,50 @@
+// StarLyrics UI — inline SVG icons built with DOM calls from static path data only.
+const NS = 'http://www.w3.org/2000/svg';
+
+// Each icon: list of [d, mode] where mode is 'fill' or 'stroke'.
+const ICONS = {
+  play: [['M8 5.5v13l10.5-6.5z', 'fill']],
+  pause: [['M7 5h3.6v14H7z', 'fill'], ['M13.4 5H17v14h-3.6z', 'fill']],
+  prev: [['M6 5h2.2v14H6z', 'fill'], ['M19 5.5v13L9.5 12z', 'fill']],
+  next: [['M15.8 5H18v14h-2.2z', 'fill'], ['M5 5.5v13L14.5 12z', 'fill']],
+  mini: [['M3.5 5.5h17v13h-17z', 'stroke'], ['M12 12h6v4.5h-6z', 'fill']],
+  expand: [['M4 9.5V4h5.5', 'stroke'], ['M20 9.5V4h-5.5', 'stroke'], ['M4 14.5V20h5.5', 'stroke'], ['M20 14.5V20h-5.5', 'stroke']],
+  minimize: [['M5 12.5h14', 'stroke']],
+  close: [['M6.5 6.5l11 11', 'stroke'], ['M17.5 6.5l-11 11', 'stroke']],
+  retry: [['M19 12a7 7 0 1 1-2.05-4.95', 'stroke'], ['M19.5 4.5v4.6h-4.6', 'stroke']],
+  star: [['M12 2.5l1.9 7.6 7.6 1.9-7.6 1.9L12 21.5l-1.9-7.6L2.5 12l7.6-1.9z', 'fill']],
+};
+
+export function icon(name, size = 16) {
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('width', String(size));
+  svg.setAttribute('height', String(size));
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('focusable', 'false');
+  svg.classList.add('sl-icon');
+  for (const [d, mode] of ICONS[name] || []) {
+    const p = document.createElementNS(NS, 'path');
+    p.setAttribute('d', d);
+    if (mode === 'stroke') {
+      p.setAttribute('fill', 'none');
+      p.setAttribute('stroke', 'currentColor');
+      p.setAttribute('stroke-width', '1.6');
+      p.setAttribute('stroke-linecap', 'round');
+      p.setAttribute('stroke-linejoin', 'round');
+    } else {
+      p.setAttribute('fill', 'currentColor');
+    }
+    svg.appendChild(p);
+  }
+  return svg;
+}
+
+/** Replace the icon inside a button (keeps aria-label/title on the button). */
+export function setIcon(btn, name, size) {
+  if (btn.dataset.icon === name) return;
+  btn.dataset.icon = name;
+  const old = btn.querySelector('svg.sl-icon');
+  const svg = icon(name, size);
+  if (old) old.replaceWith(svg); else btn.prepend(svg);
+}

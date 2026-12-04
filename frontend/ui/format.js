@@ -1,0 +1,81 @@
+// StarLyrics UI — pure helpers (no DOM).
+
+export const OFFSET_STEP = 100;
+export const OFFSET_MAX = 2000;
+
+const ARTWORK_RE = /^data:image\/(?:jpeg|png);base64,[A-Za-z0-9+/]+={0,2}$/;
+
+export function safeArtwork(a) {
+  return typeof a === 'string' && a.length < 2_200_000 && ARTWORK_RE.test(a) ? a : null;
+}
+
+export function sourceLabel(s) {
+  if (typeof s !== 'string' || !s.trim()) return '';
+  const k = s.toLowerCase();
+  if (k.includes('spotify')) return 'Spotify';
+  if (k.includes('msedge')) return 'Edge';
+  if (k.includes('chrome')) return 'Chrome';
+  return s.replace(/\.exe$/i, '').slice(0, 40);
+}
+
+export function fmtTime(ms) {
+  if (ms == null || !Number.isFinite(ms) || ms < 0) return '0:00';
+  const total = Math.floor(ms / 1000);
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = String(total % 60).padStart(2, '0');
+  return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
+}
+
+export function fmtOffset(ms) {
+  const v = Math.round(ms || 0);
+  if (v === 0) return '0 ms';
+  return `${v > 0 ? '+' : '−'}${Math.abs(v)} ms`;
+}
+
+export function clampOffset(v) {
+  return Math.max(-OFFSET_MAX, Math.min(OFFSET_MAX, Math.round(v)));
+}
+
+const CHIP = {
+  word_synced: ['Word sync', 'ok'],
+  line_synced: ['Line sync', 'ok'],
+  unsynced: ['Not synced', 'dim'],
+  loading: ['Searching lyrics…', 'busy'],
+  not_found: ['No lyrics found', 'dim'],
+  instrumental: ['Instrumental', 'dim'],
+  error: ['Lyrics error', 'err'],
+};
+
+/** Status chip for the lyrics state: {label, tone, retry}. */
+export function chipFor(lyrics) {
+  const status = lyrics?.status ?? 'loading';
+  const [label, tone] = CHIP[status] || CHIP.loading;
+  return { label, tone, retry: status === 'error' };
+}
+
+// Friendly text for an app.error / app.state error. Never shows raw codes or traces.
+const ERROR_TEXT = [
+  [/LRCLIB|NETWORK|TIMEOUT|HTTP|CONNECT|OFFLINE|DNS|SSL|TLS/, 'Couldn’t reach the lyrics service. Check your connection.'],
+  [/GSMTC|MEDIA|SESSION|WINRT|PLAYER/, 'Couldn’t read what’s playing right now.'],
+  [/CACHE|DB|SQLITE|DISK|SETTINGS/, 'Couldn’t read local app data.'],
+  [/PARSE|YAML|LRC|MALFORMED|INVALID/, 'These lyrics couldn’t be read.'],
+];
+const TRACE_RE = /traceback|exception|error:|\.py\b|\.js\b|line \d+|[{}<>\\]|0x[0-9a-f]+|\b[A-Z][A-Z0-9]*_[A-Z0-9_]+\b/i;
+
+export function friendlyError(err) {
+  const code = typeof err?.code === 'string' ? err.code.toUpperCase() : '';
+  for (const [re, text] of ERROR_TEXT) if (re.test(code)) return text;
+  const msg = typeof err?.message === 'string' ? err.message.trim() : '';
+  if (msg && msg.length <= 120 && !msg.includes('\n') && !TRACE_RE.test(msg)) return msg;
+  return 'Something went wrong. StarLyrics will keep trying.';
+}
+
+const CMD_ERROR_TEXT = {
+  NOT_SUPPORTED: 'This player doesn’t support that',
+  SESSION_NOT_FOUND: 'No active player found',
+  WINDOW_OPERATION_FAILED: 'Window action failed',
+};
+export function commandErrorText(code) {
+  return CMD_ERROR_TEXT[code] || 'Couldn’t do that right now';
+}

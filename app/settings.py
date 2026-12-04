@@ -1,0 +1,151 @@
+"""Persistent user settings (validated, atomic writes, corrupt-file recovery).
+
+Public keys (sent to JS in `settings.changed`): offset_ms, mode, always_on_top.
+Anything else in the file is ignored. Values that fail validation fall back to defaults.
+"""
+from __future__ import annotations
+
+import json
+import logging
+import math
+import os
+import shutil
+import tempfile
+import threading
+from pathlib import Path
+from typing import Any
+
+log = logging.getLogger('starlyrics.settings')
+
+DEFAULTS: dict[str, Any] = {'offset_ms': 0, 'mode': 'full', 'always_on_top': False}
+OFFSET_MIN, OFFSET_MAX = -2000, 2000
+MODES = ('full', 'mini')
+MAX_FILE_BYTES = 64 * 1024
+
+
+class SettingsError(ValueError):
+    """A value failed validation."""
+
+
+def coerce_int(value: Any) -> int:
+    """Strict int: real ints, or finite floats (JS numbers) rounded. Never bool/str."""
+    if isinstance(value, bool):
+        raise SettingsError('bool is not an int')
+    if isinstance(value, int):
+        return value
+    if isinstance(value, float) and math.isfinite(value):
+        return int(round(value))
+    raise SettingsError('not an int')
+
+
+def validate_value(key: str, value: Any) -> Any:
+    if key == 'offset_ms':
+        v = coerce_int(value)
+        if not OFFSET_MIN <= v <= OFFSET_MAX:
+            raise SettingsError('offset_ms out of range')
+        return v
+    if key == 'mode':
+        if value not in MODES or not isinstance(value, str):
+            raise SettingsError('bad mode')
+        return value
+    if key == 'always_on_top':
+        if not isinstance(value, bool):
+            raise SettingsError('always_on_top must be bool')
+        return value
+    raise SettingsError('unknown key')
+
+
+class SettingsStore:
+    """Thread-safe settings with atomic persistence."""
+
+    def __init__(self, path: Path):
+        self._path = Path(path)
+        self._lock = threading.RLock()
+        self._values: dict[str, Any] = dict(DEFAULTS)
+        self._dirty = False
+
+    @property
+    def path(self) -> Path:
+        return self._path
+
+    def snapshot(self) -> dict[str, Any]:
+        with self._lock:
+            return dict(self._values)
+
+    def get(self, key: str) -> Any:
+        with self._lock:
+            return self._values[key]
+
+    def load(self) -> dict[str, Any]:
+        """Load from disk. Missing → defaults. Corrupt → defaults + keep a `.bad` copy."""
+        with self._lock:
+            self._values = dict(DEFAULTS)
+            try:
+                if not self._path.exists():
+                    return self.snapshot()
+                size = self._path.stat().st_size
+                if size > MAX_FILE_BYTES:
+                    raise ValueError('settings file too large')
+                raw = self._path.read_text(encoding='utf-8')
+                data = json.loads(raw)
+                if not isinstance(data, dict):
+                    raise ValueError('settings root is not an object')
+            except Exception as e:  # corrupt / unreadable
+                log.warning('settings file unreadable (%s); using defaults', type(e).__name__)
+                self._quarantine()
+                return self.snapshot()
+            for key in DEFAULTS:
+                if key in data:
+                    try:
+                        self._values[key] = validate_value(key, data[key])
+                    except SettingsError:
+                        log.warning('settings: invalid value for %s ignored', key)
+            return self.snapshot()
+
+    def _quarantine(self) -> None:
+        try:
+            bad = self._path.with_name(self._path.name + '.bad')
+            shutil.copyfile(self._path, bad)
+        except Exception:
+            log.exception('could not keep .bad copy of settings')
+
+    def update(self, key: str, value: Any) -> dict[str, Any]:
+        """Validate + set + persist. Raises SettingsError. Returns full snapshot."""
+        if key not in DEFAULTS:
+            raise SettingsError('unknown key')
+        v = validate_value(key, value)
+        with self._lock:
+            self._values[key] = v
+            self._dirty = True
+            self.save()
+            return self.snapshot()
+
+    def save(self) -> bool:
+        """Atomic write (temp file in same dir + os.replace)."""
+        with self._lock:
+            data = json.dumps(self._values, indent=2, sort_keys=True)
+            try:
+                self._path.parent.mkdir(parents=True, exist_ok=True)
+                fd, tmp = tempfile.mkstemp(prefix='.settings-', suffix='.tmp', dir=str(self._path.parent))
+                try:
+                    with os.fdopen(fd, 'w', encoding='utf-8') as f:
+                        f.write(data)
+                        f.flush()
+                        os.fsync(f.fileno())
+                    os.replace(tmp, self._path)
+                except BaseException:
+                    try:
+                        os.unlink(tmp)
+                    except OSError:
+                        pass
+                    raise
+                self._dirty = False
+                return True
+            except Exception:
+                log.exception('settings save failed')
+                return False
+
+    def flush(self) -> None:
+        with self._lock:
+            if self._dirty:
+                self.save()
