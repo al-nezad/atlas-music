@@ -395,8 +395,10 @@ export function mountUI(root, ctx) {
     const s = S();
     const err = activeError();
     let c = chipFor(s.lyrics);
-    if (err && (!s.lyrics || s.lyrics.status === 'loading' || s.lyrics.status === 'error')) c = { label: 'Lyrics error', tone: 'err', retry: true };
+    if (err && (!s.lyrics || s.lyrics.status === 'loading' || s.lyrics.status === 'error')) c = { label: 'Lyrics error', tone: 'err', hint: '', retry: true };
     setText(chipLabel, c.label);
+    chip.title = c.hint;
+    if (c.hint) chip.setAttribute('aria-label', `${c.label}. ${c.hint}`); else chip.removeAttribute('aria-label');
     chip.dataset.tone = c.tone;
     chipRetry.hidden = !c.retry;
     chip.hidden = !s.track;

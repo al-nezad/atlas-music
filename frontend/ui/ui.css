@@ -253,3 +253,6 @@ body[data-mode="fullscreen"]:has(.sl-root.is-idle),
 body[data-mode="fullscreen"]:has(.sl-root.is-idle) * { cursor: none !important; }
 body[data-mode="fullscreen"] .sl-root.is-idle .sl-center { opacity: .55; }
 body[data-mode="fullscreen"] .sl-toast { top: 40px; bottom: auto; }
+/* A3: longer "Line sync · words estimated" label must stay on one line */
+.sl-chip { white-space: nowrap; max-width: calc(100% - 32px); }
+.sl-chip-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }

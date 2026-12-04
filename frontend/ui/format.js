@@ -39,7 +39,7 @@ export function clampOffset(v) {
 
 const CHIP = {
   word_synced: ['Word sync', 'ok'],
-  line_synced: ['Line sync', 'ok'],
+  line_synced: ['Line sync · words estimated', 'ok', 'This song only has line timing; word moments are estimated'],
   unsynced: ['Not synced', 'dim'],
   loading: ['Searching lyrics…', 'busy'],
   not_found: ['No lyrics found', 'dim'],
@@ -50,8 +50,8 @@ const CHIP = {
 /** Status chip for the lyrics state: {label, tone, retry}. */
 export function chipFor(lyrics) {
   const status = lyrics?.status ?? 'loading';
-  const [label, tone] = CHIP[status] || CHIP.loading;
-  return { label, tone, retry: status === 'error' };
+  const [label, tone, hint = ''] = CHIP[status] || CHIP.loading;
+  return { label, tone, hint, retry: status === 'error' };
 }
 
 // Friendly text for an app.error / app.state error. Never shows raw codes or traces.
