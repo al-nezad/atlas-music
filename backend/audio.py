@@ -149,8 +149,7 @@ def default_render_endpoint_id() -> str | None:
         import uuid
         from ctypes import POINTER, WINFUNCTYPE, byref, c_int, c_long, c_void_p, c_wchar_p
 
-        ole32 = ctypes.windll.ole32
-        ole32.CoInitializeEx(None, 0)  # MTA; RPC_E_CHANGED_MODE is harmless
+        ole32 = ctypes.windll.ole32  # COM must already be initialised on this thread (see _ComApartment)
 
         def guid(s):
             return (ctypes.c_byte * 16).from_buffer_copy(uuid.UUID(s).bytes_le)
@@ -185,6 +184,31 @@ def default_render_endpoint_id() -> str | None:
 
 
 # ---------------------------------------------------------------- capture thread
+
+class _ComApartment:
+    """CoInitializeEx once for the capture thread, balanced by CoUninitialize on exit (SEC-18)."""
+
+    def __enter__(self):
+        self._ok = False
+        try:
+            import ctypes
+
+            hr = ctypes.windll.ole32.CoInitializeEx(None, 0)  # COINIT_MULTITHREADED
+            self._ok = hr in (0, 1)  # S_OK / S_FALSE need a matching CoUninitialize; RPC_E_CHANGED_MODE does not
+        except Exception:
+            self._ok = False
+        return self
+
+    def __exit__(self, *exc):
+        if self._ok:
+            try:
+                import ctypes
+
+                ctypes.windll.ole32.CoUninitialize()
+            except Exception:
+                pass
+        return False
+
 
 class AudioUnavailable(Exception):
     pass
@@ -236,6 +260,10 @@ class AudioPulse:
             log.warning("audio emit failed: %s", type(e).__name__)
 
     def _run(self, stop: threading.Event) -> None:
+        with _ComApartment():
+            self._run_inner(stop)
+
+    def _run_inner(self, stop: threading.Event) -> None:
         try:
             import pyaudiowpatch as pa
         except Exception:

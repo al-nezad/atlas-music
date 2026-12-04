@@ -211,6 +211,24 @@ class LyricsService:
             if self._thread.is_alive():
                 log.warning("backend thread did not stop within %.1f s", JOIN_TIMEOUT_S)
 
+    def clear_cache(self, timeout: float = 3.0) -> bool:
+        """Delete all cached lyrics (SEC-12). Thread-safe; returns True on success. Not a PROTOCOL command:
+        for the integration layer (e.g. a settings action)."""
+        db = self._db
+        if db is None or self._stopped:
+            return False
+        done = threading.Event()
+        result = [False]
+
+        def run():
+            try:
+                result[0] = bool(db.cache.clear())
+            finally:
+                done.set()
+
+        db._q.put((run, (), lambda _res: None))
+        return result[0] if done.wait(timeout) else False
+
     def command(self, name: str, payload: dict | None) -> dict:
         try:
             return self._command(name, payload)
@@ -617,4 +635,6 @@ class LyricsService:
                 err = {"code": "LRCLIB_NETWORK_ERROR", "message": "Could not reach lyrics server", "recoverable": True}
             self._raise_error(err)
         elif self._db is not None and not (status == NOT_FOUND and getattr(outcome, "degraded", False)):
-            await self._db.call(loop, self._db.cache.put, key, payload)
+            saved = await self._db.call(loop, self._db.cache.put, key, payload)
+            if not saved:  # SEC-14: a failed save is reported, not silently assumed
+                log.warning("lyrics result not cached (status %s)", status)

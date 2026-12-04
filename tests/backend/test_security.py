@@ -55,14 +55,19 @@ class Sec01RedosTests(unittest.TestCase):
         self.assertEqual(clean_title("Song (Official Video) [feat. X]")[:2], ("Song", ["X"]))
 
 
-POISON_YAML = "meta: 2001-13-45\nlines:\n- text: a\n  start_ms: 1\n  end_ms: 2\n  words:\n  - text: a\n    start_ms: 1\n"
+# v1.1: the lyricsfile is loaded with yaml.BaseLoader, so the old ValueError trigger (an out-of-range
+# timestamp scalar) is inert text; an oversized integer in a numeric field is still rejected.
+POISON_YAML = ("meta: 2001-13-45\nlines:\n- text: a\n  start_ms: " + "9" * 5000
+               + "\n  end_ms: 2\n  words:\n  - text: a\n    start_ms: 1\n")
 
 
 class Sec02YamlTests(unittest.TestCase):
     def test_value_errors_become_parse_errors(self):
-        for y in [POISON_YAML, "lines:\n- text: a\n  start_ms: " + "9" * 5000 + "\n"]:
+        for y in [POISON_YAML, "lines:\n- text: a\n  start_ms: 1e3\n"]:
             with self.assertRaises(ParseError):
                 parse_lyricsfile(y)
+        _, lines = parse_lyricsfile("meta: 2001-13-45\nlines:\n- text: a\n  start_ms: 1\n  end_ms: 2\n")
+        self.assertEqual(lines[0]["text"], "a")  # former ValueError trigger is now harmless metadata
 
     def test_build_falls_back_to_lrc(self):
         c = cand(word=True, lyricsfile=POISON_YAML)
@@ -257,3 +262,83 @@ class Sec05FloodTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class V11FollowUpTests(unittest.TestCase):
+    """v1.1: cache schema bump (YAML-coerced rows), SEC-12 size caps + clear, SEC-14 save report, SEC-18."""
+
+    def setUp(self):
+        self.dir = Path(tempfile.mkdtemp())
+
+    def tearDown(self):
+        shutil.rmtree(self.dir, ignore_errors=True)
+
+    def test_v1_cached_rows_discarded(self):
+        import json as _json
+        import sqlite3
+        from backend.cache import DB_NAME, SCHEMA_VERSION
+        conn = sqlite3.connect(str(self.dir / DB_NAME))
+        conn.execute("CREATE TABLE lyrics (key TEXT PRIMARY KEY, status TEXT NOT NULL, payload TEXT NOT NULL, "
+                     "created_at REAL NOT NULL, accessed_at REAL NOT NULL)")
+        bad = {"status": "word_synced", "source": "lrclib", "match": None,
+               "lines": [{"id": 0, "text": "be the one, False", "start_ms": 0, "end_ms": 1, "words": []}]}
+        conn.execute("INSERT INTO lyrics VALUES (?, ?, ?, ?, ?)", ("k", "word_synced", _json.dumps(bad), time.time(), time.time()))
+        conn.commit()
+        conn.close()  # user_version 0 = v1 database
+        c = LyricsCache(self.dir)
+        c.open()
+        self.assertIsNone(c.get("k"))
+        self.assertEqual(c.count(), 0)
+        self.assertEqual(c._conn.execute("PRAGMA user_version").fetchone()[0], SCHEMA_VERSION)
+        c.put("k2", {"status": "not_found", "source": "lrclib", "match": None, "lines": []})
+        c.close()
+        c = LyricsCache(self.dir)  # reopening a current-version DB keeps rows
+        c.open()
+        self.assertIsNotNone(c.get("k2"))
+        c.close()
+
+    def test_total_bytes_capped_and_clear(self):
+        c = LyricsCache(self.dir, max_total_bytes=200_000)
+        c.open()
+        line = {"id": 0, "text": "x" * 40_000, "start_ms": None, "end_ms": None, "words": []}
+        for i in range(20):
+            self.assertTrue(c.put(f"k{i}", {"status": "unsynced", "source": "lrclib", "match": None, "lines": [line]}))
+        self.assertLessEqual(c.total_bytes(), 200_000)
+        self.assertIsNotNone(c.get("k19"))  # newest kept, oldest evicted
+        self.assertIsNone(c.get("k0"))
+        huge = {"status": "unsynced", "source": "lrclib", "match": None,
+                "lines": [dict(line, text="y" * 600_000)]}
+        self.assertFalse(c.put("huge", huge))  # over MAX_PAYLOAD: reported as not saved
+        self.assertTrue(c.clear())
+        self.assertEqual(c.count(), 0)
+        c.close()
+
+    def test_service_clear_cache_and_failed_save_logged(self):
+        media = FakeMedia()
+        media.current = snap()
+        huge_lines = [{"id": i, "text": "z" * 900, "start_ms": i, "end_ms": i + 1, "words": []} for i in range(1000)]
+        with mock.patch.object(service_mod, "LOOKUP_DEBOUNCE_S", 0.0):
+            svc = service_mod.LyricsService(lambda n, p: None, self.dir, media=media,
+                                            lookup_fn=lambda *a, **k: LookupOutcome(LINE_SYNCED, huge_lines, None),
+                                            poll_interval=0.02)
+            with self.assertLogs("starlyrics.backend.service", level="WARNING") as logs:
+                svc.start()
+                time.sleep(0.5)  # ~900 KB payload exceeds MAX_PAYLOAD -> not saved -> logged
+            self.assertTrue(any("not cached" in m for m in logs.output))
+            self.assertTrue(svc.clear_cache())
+            svc.stop()
+            self.assertFalse(svc.clear_cache())
+
+    def test_com_apartment_balanced(self):
+        from backend.audio import _ComApartment
+        res = {}
+
+        def worker():
+            with _ComApartment() as a:
+                res["ok"] = a._ok
+                res["id"] = __import__("backend.audio", fromlist=["x"]).default_render_endpoint_id()
+
+        t = threading.Thread(target=worker)
+        t.start()
+        t.join(5)
+        self.assertTrue(res["ok"])  # fresh thread: S_OK, paired with CoUninitialize on exit

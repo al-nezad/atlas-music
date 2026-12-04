@@ -20,10 +20,14 @@ from .models import FOUND_STATUSES, LINE_SYNCED, NOT_FOUND, UNSYNCED, WORD_SYNCE
 log = logging.getLogger("starlyrics.backend.cache")
 
 DB_NAME = "cache.sqlite3"
+# Bump whenever cached payloads may be wrong: v2 = lyricsfile parsed with yaml.BaseLoader (v1 rows may
+# contain YAML 1.1 coercions such as "False" for the word "no"). Older databases are emptied on open.
+SCHEMA_VERSION = 2
 TTL_FOUND_S = 30 * 86400
 TTL_NOT_FOUND_S = 1 * 86400
 MAX_ROWS = 2000
-MAX_PAYLOAD = 2 * 1024 * 1024
+MAX_PAYLOAD = 512 * 1024  # one song's lines (real word-synced songs are ~60-150 KB)
+MAX_TOTAL_BYTES = 64 * 1024 * 1024  # SEC-12: whole-cache payload budget (rows x MAX_PAYLOAD was ~4 GiB)
 CACHEABLE = FOUND_STATUSES | {NOT_FOUND}
 
 _SCHEMA = """
@@ -38,7 +42,9 @@ CREATE TABLE IF NOT EXISTS lyrics (
 
 
 class LyricsCache:
-    def __init__(self, cache_dir: Path | str, *, max_rows: int = MAX_ROWS, now: Callable[[], float] = time.time):
+    def __init__(self, cache_dir: Path | str, *, max_rows: int = MAX_ROWS, now: Callable[[], float] = time.time,
+                 max_total_bytes: int = MAX_TOTAL_BYTES):
+        self._max_total = max_total_bytes
         self._dir = Path(cache_dir)
         self._path = self._dir / DB_NAME
         self._max_rows = max_rows
@@ -61,6 +67,13 @@ class LyricsCache:
             row = conn.execute("PRAGMA quick_check").fetchone()
             if not row or row[0] != "ok":
                 raise sqlite3.DatabaseError("quick_check failed")
+            ver = int(conn.execute("PRAGMA user_version").fetchone()[0])
+            if ver != SCHEMA_VERSION:
+                conn.execute("DROP TABLE IF EXISTS lyrics")
+                conn.execute(_SCHEMA)
+                conn.execute(f"PRAGMA user_version = {int(SCHEMA_VERSION)}")  # int constant, not input
+                conn.commit()
+                conn.execute("VACUUM")
             conn.execute(_SCHEMA)
             conn.commit()
         except Exception:
@@ -152,6 +165,7 @@ class LyricsCache:
                 "DELETE FROM lyrics WHERE key IN (SELECT key FROM lyrics ORDER BY accessed_at DESC LIMIT -1 OFFSET ?)",
                 (self._max_rows,),
             )
+            self._enforce_total_bytes()
             self._conn.commit()
             return True
         except sqlite3.OperationalError as e:
@@ -161,6 +175,40 @@ class LyricsCache:
             log.warning("cache write failed (%s); recreating", type(e).__name__)
             self._recreate()
             return False
+
+    def _enforce_total_bytes(self) -> None:
+        total = int(self._conn.execute("SELECT COALESCE(SUM(LENGTH(payload)), 0) FROM lyrics").fetchone()[0])
+        if total <= self._max_total:
+            return
+        rows = self._conn.execute("SELECT key, LENGTH(payload) FROM lyrics ORDER BY accessed_at ASC").fetchall()
+        victims = []
+        for key, size in rows:
+            if total <= self._max_total * 0.9:  # evict to 90 % to avoid churning on every write
+                break
+            victims.append((key,))
+            total -= int(size or 0)
+        self._conn.executemany("DELETE FROM lyrics WHERE key = ?", victims)
+
+    def total_bytes(self) -> int:
+        if self._conn is None:
+            return 0
+        return int(self._conn.execute("SELECT COALESCE(SUM(LENGTH(payload)), 0) FROM lyrics").fetchone()[0])
+
+    def clear(self) -> bool:
+        """Delete every cached row and compact the file (SEC-12: user-controlled clearing)."""
+        if self._conn is None:
+            return False
+        try:
+            self._conn.execute("DELETE FROM lyrics")
+            self._conn.commit()
+            self._conn.execute("VACUUM")
+            return True
+        except sqlite3.OperationalError as e:
+            log.warning("cache clear failed (%s)", type(e).__name__)
+            return False
+        except sqlite3.DatabaseError:
+            self._recreate()
+            return self._conn is not None
 
     def count(self) -> int:
         if self._conn is None:

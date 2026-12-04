@@ -33,21 +33,30 @@ class ParseError(ValueError):
     pass
 
 
+_DIGITS_RE = re.compile(r"[0-9]{1,9}")
+
+
 def _int_ms(v, what: str) -> int:
-    if isinstance(v, bool) or not isinstance(v, (int, float)):
-        raise ParseError(f"{what} not a number")
-    if v != v or v < 0 or v > MAX_MS:  # NaN / range
+    """Strict millisecond field. The lyricsfile is loaded with yaml.BaseLoader, so every scalar is the
+    original string: accept only plain ASCII digits (no sign, exponent, hex, sexagesimal, '.inf')."""
+    if not isinstance(v, str) or not _DIGITS_RE.fullmatch(v):
+        raise ParseError(f"{what} not an integer")
+    n = int(v)
+    if n > MAX_MS:
         raise ParseError(f"{what} out of range")
-    return int(round(v))
+    return n
+
+
+def _opt_int_ms(v, what: str) -> int | None:
+    if v is None or v == "" or v in ("null", "~", "Null", "NULL"):
+        return None
+    return _int_ms(v, what)
 
 
 def _text(v) -> str:
+    """Lyric text exactly as written (BaseLoader: never re-typed; '' for an empty scalar)."""
     if v is None:
         return ""
-    if isinstance(v, bool):
-        v = "true" if v else "false"
-    if isinstance(v, (int, float)):
-        v = str(v)  # YAML turns `text: 20` into an int
     if not isinstance(v, str):
         raise ParseError("text not a string")
     if len(v) > MAX_LINE_CHARS:
@@ -64,7 +73,10 @@ def parse_lyricsfile(src: str, duration_ms: int | None = None) -> tuple[str, lis
     if len(src.encode("utf-8", "ignore")) > MAX_TEXT_BYTES:
         raise ParseError("lyricsfile too large")
     try:
-        doc = yaml.safe_load(src)
+        # BaseLoader: no implicit typing (YAML 1.1 would turn the lyric word "no" into False, "12:30"
+        # into 750, "0x10" into 16 ...). It only constructs str / list / dict, so it is as safe as
+        # safe_load; numeric fields are converted explicitly by _int_ms.
+        doc = yaml.load(src, Loader=yaml.BaseLoader)  # noqa: S506 - BaseLoader constructs no objects
     except Exception as e:  # YAMLError, and ValueError/OverflowError raised by scalar construction (SEC-02)
         raise ParseError(f"yaml: {type(e).__name__}") from None
     if not isinstance(doc, dict):
@@ -82,7 +94,7 @@ def parse_lyricsfile(src: str, duration_ms: int | None = None) -> tuple[str, lis
         text = _text(ln.get("text")).strip()
         start = _int_ms(ln.get("start_ms"), "line start")
         end_raw = ln.get("end_ms")
-        end = _int_ms(end_raw, "line end") if end_raw is not None else None
+        end = _opt_int_ms(end_raw, "line end")
         words_raw = ln.get("words")
         words = None
         if words_raw is not None:

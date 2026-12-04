@@ -101,3 +101,51 @@ class BuildTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class YamlNoImplicitTypingTests(unittest.TestCase):
+    """v1.1 regression: YAML 1.1 implicit typing must never alter lyric text (live bug: "no" -> "false")."""
+
+    WORDS = ["no", "yes", "on", "off", "null", "~", "12:30", "0x10", "1e3", ".inf", "010", "True", "'quoted'",
+             "NO", "Off", "-.inf", ".nan", "2001-12-14", "+12", "<<", "=", "false"]
+
+    def _doc(self, words):
+        out = ["lines:", "- text: " + " ".join(w for w in words), "  start_ms: 1000", "  end_ms: 9000", "  words:"]
+        t = 1000
+        for w in words:
+            out += [f"  - text: {w}", f"    start_ms: {t}"]
+            t += 100
+        out += ["- text: no", "  start_ms: 9000", "  end_ms: 9500", "  words:", "  - text: no", "    start_ms: 9000"]
+        return "\n".join(out) + "\n"
+
+    def test_words_round_trip_exactly(self):
+        status, lines = parse_lyricsfile(self._doc(self.WORDS))
+        self.assertEqual(status, WORD_SYNCED)
+        expected = [("quoted" if w == "'quoted'" else w) for w in self.WORDS]  # YAML quoting removed, text kept
+        self.assertEqual([w["text"] for w in lines[0]["words"]], expected)
+        self.assertEqual(lines[0]["text"], " ".join(self.WORDS))
+        self.assertEqual(lines[1]["text"], "no")
+        self.assertEqual(lines[1]["words"][0]["text"], "no")
+
+    def test_quoted_and_empty_text(self):
+        status, lines = parse_lyricsfile(
+            "lines:\n- text: \"yes\"\n  start_ms: 0\n  end_ms: 10\n- text:\n  start_ms: 10\n  end_ms: 20\n"
+            "- text: ''\n  start_ms: 20\n  end_ms: 30\n- text: off\n  start_ms: 30\n  end_ms: 40\n")
+        self.assertEqual([(l["text"], l["start_ms"]) for l in lines], [("yes", 0), ("off", 30)])
+
+    def test_numeric_fields_strict(self):
+        ok = "lines:\n- text: a\n  start_ms: {v}\n  end_ms: 99999\n"
+        self.assertEqual(parse_lyricsfile(ok.format(v="0012"))[1][0]["start_ms"], 12)
+        for bad in ["-5", "1e3", "0x10", "12:30", ".inf", "1.5", "true", "''", "999999999999", "1_000", " 5"]:
+            with self.subTest(bad=bad):
+                with self.assertRaises(ParseError):
+                    parse_lyricsfile(ok.format(v=bad if bad != " 5" else "'  5'"))
+        # optional end_ms may be absent/empty -> next start / duration
+        _, lines = parse_lyricsfile("lines:\n- text: a\n  start_ms: 5\n  end_ms:\n", 1000)
+        self.assertEqual(lines[0]["end_ms"], 1000)
+
+    def test_no_python_objects(self):
+        with self.assertRaises(ParseError):
+            parse_lyricsfile("!!python/object/apply:os.system ['echo x']\n")
+        with self.assertRaises(ParseError):
+            parse_lyricsfile("lines: !!python/name:os.system\n")
