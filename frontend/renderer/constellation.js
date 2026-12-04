@@ -340,10 +340,11 @@ export function createConstellation(canvas) {
   // Drawing
   // ---------------------------------------------------------------------------------------------
 
-  /** Label alpha from birth: fades in after the spark (age in ms; <0 = fading out after a seek). */
+  /** Label alpha from birth: readable immediately with the spark (age in ms; <0 = fading out after a seek).
+   *  User feedback 2026-12-05: a delayed fade made words look ~0.3 s late — labels must land on the beat. */
   function labelBirth(m, idx) {
     const age = m.age[idx];
-    return m.words[idx].wv * (age < 0 ? 1 : clamp01((age - 50) / 220));
+    return m.words[idx].wv * (age < 0 ? 1 : clamp01(age / 40));
   }
 
   function drawConstellation(m, ox, oy, c, activeIdx, cur, pos, twAmp, dissLine = -1, dissT = 0) {

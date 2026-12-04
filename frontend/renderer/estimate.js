@@ -4,7 +4,7 @@
 
 const MS_PER_SYLLABLE = 600; // cap only: slow singing must not be overtaken
 const SPAN_OF_LINE = 0.95;
-const LEAD_IN_MS = 120;      // LRC stamps usually sit slightly before the vocal
+const LEAD_IN_MS = 0;        // was 120; removed: looked late on screen (auto-sync handles LRC bias)
 const MIN_GAP_MS = 120;
 const PAUSE_WEIGHT = 0.6; // extra weight after , . ? ! ; :
 const MAX_WORD_CHARS = 48;
