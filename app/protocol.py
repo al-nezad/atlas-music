@@ -34,6 +34,7 @@ EVENT_TO_STATE_KEY = {
     'playback.state': 'playback',
     'app.state': 'app',
     'settings.changed': 'settings',
+    'sync.auto': 'sync',            # PROTOCOL A5
 }
 KNOWN_EVENTS = frozenset(EVENT_TO_STATE_KEY) | {'app.error', 'audio.pulse'}
 LOSSY_EVENTS = frozenset({'audio.pulse'})   # latest-only slot, never queued, never in snapshots
@@ -146,7 +147,7 @@ def _settings_update(p: dict) -> dict:
     key, value = p['key'], p['value']
     if key == 'offset_ms':
         return {'key': key, 'value': _int(value, OFFSET_MIN, OFFSET_MAX)}
-    if key == 'always_on_top':
+    if key in ('always_on_top', 'auto_sync'):
         if not isinstance(value, bool):
             raise Invalid()
         return {'key': key, 'value': value}

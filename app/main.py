@@ -18,6 +18,7 @@ from typing import Any
 
 from . import APP_NAME, WINDOW_TITLE, __version__, winutil
 from .audio_ctl import AudioController
+from .autosync_ctl import AutoSyncSwitch
 from .bridge import Bridge
 from .hardening import HardeningError, TruncatingFilter, install_all, make_server_class
 from .delivery import EventHub
@@ -95,6 +96,9 @@ class App:
         self.bridge.set_window_ops(self.wctrl)
         self.audio = AudioController(self.hub.emit)
         self.wctrl.on_audio_state = self.audio.apply      # SEC-16/19 gate
+        self.autosync = AutoSyncSwitch(lambda: self.service, lambda: self.settings.get('auto_sync'),
+                                       winutil.session_locked)
+        self.bridge.on_setting_changed = lambda k, v: self.autosync.refresh() if k == 'auto_sync' else None
         self.settings.on_save_error = self._settings_save_failed
         self.wctrl.on_external_mode = self.bridge.mode_changed_externally
         self.window = None
@@ -115,6 +119,7 @@ class App:
             self.service = cls(self.hub.emit, self.paths.cache_dir)
             self.service.start()
             log.info('lyrics service started (%s)', cls.__name__)
+            self.autosync.start()
         except Exception as e:
             log.exception('lyrics service failed to start: %s', type(e).__name__)
             self.service = None
@@ -126,6 +131,7 @@ class App:
         self._shutdown_done = True
         log.info('shutting down')
         self.audio.stop('shutdown')
+        self.autosync.stop()
         self.hub.stop()
         svc, self.service = self.service, None
         if svc is not None:

@@ -163,7 +163,7 @@ class SelfTest:
         res = self.cmd('app.get_state')
         data = (res or {}).get('data') or {}
         self.check('app_get_state_ok', bool(res and res['ok']) and
-                   set(data) == {'track', 'lyrics', 'clock', 'playback', 'app', 'settings'},
+                   set(data) == {'track', 'lyrics', 'clock', 'playback', 'app', 'settings', 'sync'},
                    {'keys': sorted(data), 'app': data.get('app'),
                     'track_title': (data.get('track') or {}).get('title')})
 

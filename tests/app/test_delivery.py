@@ -6,7 +6,7 @@ import unittest
 from app.delivery import EventHub
 from app.window import is_allowed_navigation, origin_of
 
-SETTINGS = {'offset_ms': 0, 'mode': 'full', 'always_on_top': False}
+SETTINGS = {'offset_ms': 0, 'mode': 'full', 'always_on_top': False, 'auto_sync': True}
 
 
 class Recorder:
@@ -57,6 +57,22 @@ class DeliveryTest(unittest.TestCase):
         self.assertEqual(rec.scripts, [])  # snapshot carried them; nothing replayed
         hub.emit('playback.state', {'status': 'playing'})
         self.assertTrue(wait_for(lambda: rec.names() == ['playback.state']))
+
+    def test_sync_auto_latest_before_ready_then_live(self):
+        rec = Recorder()
+        hub = self.make(rec)
+        hub.emit('sync.auto', {'track_id': 't', 'offset_ms': 100, 'state': 'measuring'})
+        hub.emit('sync.auto', {'track_id': 't', 'offset_ms': 180, 'state': 'locked'})
+        time.sleep(0.1)
+        self.assertEqual(rec.scripts, [])
+        snap = hub.go_ready(None, SETTINGS)
+        self.assertEqual(snap['sync']['offset_ms'], 180)
+        hub.emit('sync.auto', {'track_id': 't', 'offset_ms': 220, 'state': 'locked'})
+        self.assertTrue(wait_for(lambda: rec.names() == ['sync.auto']))
+        self.assertIsNone(self.make(Recorder()).go_ready(None, SETTINGS)['sync'])   # default null
+        # backend snapshot key is honoured when nothing was emitted yet
+        self.assertEqual(self.make(Recorder()).go_ready({'sync': {'offset_ms': 5}}, SETTINGS)['sync'],
+                         {'offset_ms': 5})
 
     def test_snapshot_defaults(self):
         hub = self.make(Recorder())

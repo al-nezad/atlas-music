@@ -210,13 +210,13 @@ class EventHub:
         with self._cond:
             data: dict[str, Any] = {}
             if isinstance(base, dict):
-                for key in ('track', 'lyrics', 'clock', 'playback', 'app'):
+                for key in ('track', 'lyrics', 'clock', 'playback', 'app', 'sync'):
                     if key in base:
                         data[key] = base[key]
             for event, key in EVENT_TO_STATE_KEY.items():
                 if key != 'settings' and event in self._latest:
                     data[key] = self._latest[event]
-            for key in ('track', 'lyrics', 'clock', 'playback'):
+            for key in ('track', 'lyrics', 'clock', 'playback', 'sync'):
                 data.setdefault(key, None)
             if not isinstance(data.get('app'), dict):
                 data['app'] = dict(DEFAULT_APP_STATE)   # never null: the frozen store maps null -> ready

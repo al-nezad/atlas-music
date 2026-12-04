@@ -40,6 +40,7 @@ class Bridge:
         self._service_getter = service_getter or (lambda: None)
         self._window = window_ops
         self.on_ready: Callable[[], None] | None = None   # hook (self-test / diagnostics)
+        self.on_setting_changed: Callable[[str, Any], None] | None = None   # App (auto_sync -> service)
 
     def set_window_ops(self, ops: WindowOps) -> None:
         self._window = ops
@@ -156,6 +157,11 @@ class Bridge:
         if key == 'always_on_top' and self._window is not None:
             if not self._window.set_on_top(value):
                 return P.err('WINDOW_OPERATION_FAILED')
+        if self.on_setting_changed is not None:
+            try:
+                self.on_setting_changed(key, value)
+            except Exception as e:
+                log.error('setting hook failed: %s', type(e).__name__)
         return P.ok(self._emit_settings())
 
     def _set_mode(self, mode: str) -> dict:

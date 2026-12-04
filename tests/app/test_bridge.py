@@ -170,7 +170,7 @@ class BridgeTest(unittest.TestCase):
 
     def test_settings_update(self):
         res = self.call(env('settings.update', {'key': 'offset_ms', 'value': -300}))
-        self.assertEqual(res['payload']['data'], {'offset_ms': -300, 'mode': 'full', 'always_on_top': False})
+        self.assertEqual(res['payload']['data'], {'offset_ms': -300, 'mode': 'full', 'always_on_top': False, 'auto_sync': True})
         self.assertEqual(self.hub.latest('settings.changed')['offset_ms'], -300)
         self.settings.flush()
         self.assertEqual(json.loads(self.settings.path.read_text())['offset_ms'], -300)
@@ -185,6 +185,28 @@ class BridgeTest(unittest.TestCase):
         res = self.call(env('settings.update', {'key': 'always_on_top', 'value': True}))
         self.assertTrue(res['payload']['data']['always_on_top'])
         self.assertEqual(self.win.calls[-1], ('top', True))
+
+    def test_auto_sync_setting(self):
+        seen = []
+        self.bridge.on_setting_changed = lambda k, v: seen.append((k, v))
+        res = self.call(env('settings.update', {'key': 'auto_sync', 'value': False}))
+        self.assertTrue(res['payload']['ok'])
+        self.assertIs(res['payload']['data']['auto_sync'], False)
+        self.assertIs(self.hub.latest('settings.changed')['auto_sync'], False)
+        self.assertEqual(seen, [('auto_sync', False)])
+        self.settings.flush()
+        self.assertIs(json.loads(self.settings.path.read_text())['auto_sync'], False)
+        for bad in [0, 1, 'false', None, [True]]:
+            self.assertErr(env('settings.update', {'key': 'auto_sync', 'value': bad}))
+        self.assertEqual(seen, [('auto_sync', False)])           # hook not called for invalid input
+        self.bridge.on_setting_changed = lambda k, v: 1 / 0      # a failing hook never breaks the command
+        self.assertTrue(self.call(env('settings.update', {'key': 'auto_sync', 'value': True}))['payload']['ok'])
+
+    def test_sync_in_snapshot(self):
+        self.hub.emit('sync.auto', {'track_id': 't1', 'offset_ms': 180, 'confidence': 0.7, 'lines': 8,
+                                    'state': 'locked'})
+        data = self.call(env('app.get_state'))['payload']['data']
+        self.assertEqual(data['sync']['offset_ms'], 180)
 
     def test_window_commands(self):
         res = self.call(env('window.set_mode', {'mode': 'mini'}))
@@ -257,7 +279,7 @@ class BridgeTest(unittest.TestCase):
         self.hub.emit('clock.sync', {'track_id': 't2', 'seq': 3})
         res = self.call(env('app.get_state'))
         data = res['payload']['data']
-        self.assertEqual(set(data), {'track', 'lyrics', 'clock', 'playback', 'app', 'settings'})
+        self.assertEqual(set(data), {'track', 'lyrics', 'clock', 'playback', 'app', 'settings', 'sync'})
         self.assertEqual(data['track']['track_id'], 't2')      # emitted latest wins over backend snapshot
         self.assertEqual(data['clock']['seq'], 3)
         self.assertEqual(data['app'], {'status': 'ready', 'message': None})

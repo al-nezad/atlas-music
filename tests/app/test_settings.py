@@ -29,7 +29,7 @@ class SettingsTest(unittest.TestCase):
         s.update('always_on_top', True)
         s.flush()
         s2 = SettingsStore(self.path)
-        self.assertEqual(s2.load(), {'offset_ms': 250, 'mode': 'mini', 'always_on_top': True})
+        self.assertEqual(s2.load(), {'offset_ms': 250, 'mode': 'mini', 'always_on_top': True, 'auto_sync': True})
         leftovers = [p.name for p in self.path.parent.iterdir() if p.name != 'settings.json']
         self.assertEqual(leftovers, [])   # no temp files left behind
 
@@ -61,7 +61,7 @@ class SettingsTest(unittest.TestCase):
         self.path.write_text('[1,2]', encoding='utf-8')
         self.assertEqual(SettingsStore(self.path).load(), DEFAULTS)
         self.path.write_text(json.dumps({'offset_ms': 99999, 'mode': 'mini', 'always_on_top': 'yes', 'x': 1}))
-        self.assertEqual(SettingsStore(self.path).load(), {'offset_ms': 0, 'mode': 'mini', 'always_on_top': False})
+        self.assertEqual(SettingsStore(self.path).load(), {'offset_ms': 0, 'mode': 'mini', 'always_on_top': False, 'auto_sync': True})
 
     def test_oversize_file_rejected(self):
         self.path.parent.mkdir(parents=True)
@@ -106,6 +106,17 @@ class SettingsTest(unittest.TestCase):
             s.set_runtime_mode('mini')
         s.set_runtime_mode(None)
         self.assertEqual(s.snapshot()['mode'], 'mini')
+
+    def test_auto_sync_default_and_persist(self):
+        s = SettingsStore(self.path, debounce=0)
+        self.assertIs(s.load()['auto_sync'], True)
+        s.update('auto_sync', False)
+        self.assertIs(SettingsStore(self.path).load()['auto_sync'], False)
+        for bad in [0, 'no', None]:
+            with self.assertRaises(SettingsError):
+                s.update('auto_sync', bad)
+        self.path.write_text(json.dumps({'auto_sync': 'off'}))
+        self.assertIs(SettingsStore(self.path).load()['auto_sync'], True)   # invalid -> default
 
     def test_save_failure_reported_once(self):
         self.path.mkdir(parents=True)          # settings.json is a directory -> os.replace fails
