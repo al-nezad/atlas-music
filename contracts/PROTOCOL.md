@@ -269,3 +269,17 @@ MMS_FA) were unreliable on sung vocals (confidence 0.1–0.3) → not used for w
   `auto_offset_ms` = 0.
 - Cache: store the final per-track auto offset (+ per-line deltas for replays) in the lyrics cache.
 - Privacy: UI shows a small "Auto-sync" indicator while listening; toggle in settings/offset panel.
+
+## A6. Version-safe matching + wide auto-sync (bug: Pitbull "Rain Over Me" video, lyrics ~5–10 s early)
+Cause: best identity match was the video-timed LRC (#9084870, 234 s, first line 10.33 s, line sync); the
+word-sync tie preference (±0.03) switched to an album-timed entry (#29667344, 233 s, first line 0.31 s).
+1. A candidate may only replace the best-identity candidate for word sync if its **timing agrees**: match
+   lines by normalized text, median Δ of line starts ≤ 250 ms with MAD ≤ 150 ms. If Δ is consistent but
+   larger, **re-time** its words onto the best candidate's lines (word offsets relative to their line start,
+   clipped to the target line span) → `word_synced` with the best candidate's timing. Otherwise keep the best
+   candidate (line_synced, estimated words). Never mix timings silently.
+2. AutoSync wide search: if the LRC duration differs from the media duration by > 1.5 s, or LRCLIB candidates
+   disagree on timing, or fine matching stays at conf 0 for 3 runs → coarse search: normalized cross-correlation
+   of the separated-vocal activity envelope vs the LRC singing mask over lag −3 s … +max(15 s, |Δduration|+5 s);
+   accept peak if it beats the best non-adjacent peak by ≥ 15 %; then fine onset matching around it. Clamp
+   for this case ±20 s (normal ±1.5 s).
