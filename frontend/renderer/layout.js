@@ -158,7 +158,7 @@ export function buildModel(lyrics, opt) {
         fq: rng.range(0.7, 1.9),
         ph2: rng.range(0, Math.PI * 2),
         fq2: rng.range(1.3, 3.1),
-        st: 0, act: 0, popT: 9,
+        st: 0, act: 0, popT: 9, wv: 0,
       });
     });
     const line = {
@@ -236,6 +236,7 @@ export function buildModel(lyrics, opt) {
     // per-frame scratch
     px: new Float32Array(n), py: new Float32Array(n), sx: new Float32Array(n), sy: new Float32Array(n),
     sc: new Float32Array(n), vis: new Uint8Array(n),
+    age: new Float32Array(n), wa: new Float32Array(n), // ms since birth; visible alpha (birth × fade)
     lineL: new Float32Array(lines.length), lineS: new Float32Array(lines.length),
     lineLT: new Float32Array(lines.length), lineST: new Float32Array(lines.length),
   };

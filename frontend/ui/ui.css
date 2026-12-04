@@ -222,3 +222,34 @@ body[data-mode="mini"] .sl-toast { top: 10px; bottom: auto; }
 @media (prefers-reduced-motion: reduce) {
   .sl-root *, .sl-root *::before, .sl-root *::after { animation: none !important; transition-duration: .01ms !important; }
 }
+
+/* ---------- fullscreen (v1.1 §B): pure black, no frame, chrome only on mouse move ---------- */
+.sl-fs { display: none; }
+body[data-mode="fullscreen"] .sl-frame,
+body[data-mode="fullscreen"] .sl-drag,
+body[data-mode="fullscreen"] .sl-topbar,
+body[data-mode="fullscreen"] .sl-chip,
+body[data-mode="fullscreen"] .sl-card,
+body[data-mode="fullscreen"] .sl-offset,
+body[data-mode="fullscreen"] .sl-mini { display: none; }
+body[data-mode="fullscreen"] { background: #000; }
+body[data-mode="fullscreen"] .sl-fs {
+  position: absolute; left: 50%; bottom: 44px; transform: translateX(-50%);
+  max-width: min(640px, calc(100% - 120px)); height: 44px; padding: 0 6px 0 16px;
+  display: flex; align-items: center; gap: 4px; pointer-events: auto;
+  background: rgba(6, 4, 8, .72); border: 1px solid rgba(255, 36, 79, .2); border-radius: 22px;
+  backdrop-filter: blur(12px);
+  transition: opacity .3s var(--sl-ease), transform .3s var(--sl-ease);
+}
+.sl-fs-text { min-width: 0; max-width: 380px; margin-right: 8px; font-size: 13px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sl-fs-div { width: 1px; height: 20px; margin: 0 4px; background: var(--sl-sand-ghost); }
+.sl-fs-exit { width: 34px; height: 30px; border-radius: 15px; }
+.sl-fs.no-track .sl-fs-text, .sl-fs.no-track .sl-ctl, .sl-fs.no-track .sl-fs-div { display: none; }
+body[data-mode="fullscreen"] .sl-root.is-idle .sl-fs {
+  opacity: 0; transform: translate(-50%, 8px); pointer-events: none; transition: opacity .9s var(--sl-ease), transform .9s var(--sl-ease);
+}
+body[data-mode="fullscreen"]:has(.sl-root.is-idle),
+body[data-mode="fullscreen"]:has(.sl-root.is-idle) * { cursor: none !important; }
+body[data-mode="fullscreen"] .sl-root.is-idle .sl-center { opacity: .55; }
+body[data-mode="fullscreen"] .sl-toast { top: 40px; bottom: auto; }

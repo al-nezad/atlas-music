@@ -8,6 +8,7 @@ import {
 
 const IDLE_FULL_MS = 3000;
 const IDLE_MINI_MS = 1800;
+const IDLE_FS_MS = 2000;
 const TICK_MS = 250;
 const USABLE = new Set(['word_synced', 'line_synced', 'unsynced']);
 
@@ -69,9 +70,10 @@ export function mountUI(root, ctx) {
   brand.append(brandStar, brandName);
   const winBtns = el('div', 'sl-winbtns');
   const bMini = button('sl-win', 'Mini player (M)', 'mini', 15);
+  const bFs = button('sl-win', 'Fullscreen (F11)', 'fullscreen', 15);
   const bMin = button('sl-win', 'Minimize', 'minimize', 15);
   const bClose = button('sl-win sl-win-close', 'Close', 'close', 15);
-  winBtns.append(bMini, bMin, bClose);
+  winBtns.append(bFs, bMini, bMin, bClose);
   topbar.append(brand, winBtns);
 
   /* ---------- lyrics status chip (top-right) ---------- */
@@ -154,13 +156,29 @@ export function mountUI(root, ctx) {
   const miniProgFill = el('div', 'sl-mini-prog-fill');
   miniProg.append(miniProgFill);
   const bMiniPlay = button('sl-ctl sl-ctl-play', 'Play (Space)', 'play', 15);
-  const bExpand = button('sl-win', 'Full window (M)', 'expand', 15);
-  mini.append(miniText, bMiniPlay, bExpand, miniProg);
+  const bMiniFs = button('sl-win', 'Fullscreen (F11)', 'fullscreen', 15);
+  const bExpand = button('sl-win', 'Full window (M)', 'window', 15);
+  mini.append(miniText, bMiniPlay, bMiniFs, bExpand, miniProg);
+
+  /* ---------- fullscreen floating strip (shown on mouse move) ---------- */
+  const fs = el('section', 'sl-fs', { 'aria-label': 'Fullscreen controls' });
+  const fsText = el('div', 'sl-fs-text');
+  const fsTitle = el('span', 'sl-mini-title');
+  const fsSep = el('span', 'sl-mini-sep', { 'aria-hidden': 'true' });
+  fsSep.textContent = ' \u2014 ';
+  const fsArtist = el('span', 'sl-mini-artist');
+  fsText.append(fsTitle, fsSep, fsArtist);
+  const fsPrev = button('sl-ctl', 'Previous (\u2190)', 'prev', 14);
+  const fsPlay = button('sl-ctl sl-ctl-play', 'Play (Space)', 'play', 15);
+  const fsNext = button('sl-ctl', 'Next (\u2192)', 'next', 14);
+  const fsExit = button('sl-win sl-fs-exit', 'Exit fullscreen (Esc)', 'exitfs', 15);
+  const fsDiv = el('span', 'sl-fs-div', { 'aria-hidden': 'true' });
+  fs.append(fsText, fsPrev, fsPlay, fsNext, fsDiv, fsExit);
 
   /* ---------- toast ---------- */
   const toast = el('div', 'sl-toast', { role: 'status', 'aria-live': 'polite' });
 
-  root.append(frame, drag, center, topbar, chip, card, offset, mini, toast);
+  root.append(frame, drag, center, topbar, chip, card, offset, mini, fs, toast);
 
   /* ---------- local state ---------- */
   let dismissedError = null;     // app.error object the user/flow has moved past
@@ -170,11 +188,13 @@ export function mountUI(root, ctx) {
   let overInteractive = false;
   let toastTimer = 0;
   let view = { kind: 'starting' };
+  let windowedMode = 'full';     // last non-fullscreen mode, restored on Esc / exit
+  let audioToastShown = false;
 
   const S = () => store.get();
   const activeError = () => {
     const e = S().error;
-    return e && e !== dismissedError ? e : null;
+    return e && e !== dismissedError && e.code !== 'AUDIO_UNAVAILABLE' ? e : null;
   };
 
   /* ---------- commands ---------- */
@@ -198,7 +218,12 @@ export function mountUI(root, ctx) {
   function togglePlay() { if (can('can_play_pause')) cmd('player.toggle_play_pause'); }
   function prev() { if (can('can_previous')) cmd('player.previous'); }
   function next() { if (can('can_next')) cmd('player.next'); }
-  function toggleMode() { cmd('window.set_mode', { mode: S().settings?.mode === 'mini' ? 'full' : 'mini' }); }
+  const mode = () => S().settings?.mode || 'full';
+  // M: mini <-> full; from fullscreen it goes straight to mini.
+  function toggleMode() { cmd('window.set_mode', { mode: mode() === 'mini' ? 'full' : 'mini' }); }
+  function enterFullscreen() { if (mode() !== 'fullscreen') { windowedMode = mode(); cmd('window.set_mode', { mode: 'fullscreen' }); } }
+  function exitFullscreen() { if (mode() === 'fullscreen') cmd('window.set_mode', { mode: windowedMode }); }
+  function toggleFullscreen() { if (mode() === 'fullscreen') exitFullscreen(); else enterFullscreen(); }
   function setOffset(v) {
     const value = clampOffset(v);
     const cur = pendingOffset ?? (S().settings?.offset_ms || 0);
@@ -218,7 +243,13 @@ export function mountUI(root, ctx) {
   }
 
   bMini.addEventListener('click', toggleMode);
-  bExpand.addEventListener('click', toggleMode);
+  bExpand.addEventListener('click', () => cmd('window.set_mode', { mode: 'full' }));
+  bFs.addEventListener('click', enterFullscreen);
+  bMiniFs.addEventListener('click', enterFullscreen);
+  fsExit.addEventListener('click', exitFullscreen);
+  fsPlay.addEventListener('click', togglePlay);
+  fsPrev.addEventListener('click', prev);
+  fsNext.addEventListener('click', next);
   bMin.addEventListener('click', () => cmd('window.minimize'));
   bClose.addEventListener('click', () => cmd('window.close'));
   bPlay.addEventListener('click', togglePlay);
@@ -251,6 +282,8 @@ export function mountUI(root, ctx) {
   window.addEventListener('keydown', (e) => {
     wake();
     if (e.ctrlKey || e.altKey || e.metaKey) return;
+    if (e.key === 'F11') { e.preventDefault(); if (!e.repeat) toggleFullscreen(); return; }
+    if (e.key === 'Escape') { if (mode() === 'fullscreen') { e.preventDefault(); exitFullscreen(); } return; }
     const t = e.target;
     if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
     const onButton = t && t.closest && t.closest('button');
@@ -282,7 +315,8 @@ export function mountUI(root, ctx) {
     const miniMode = s.settings?.mode === 'mini';
     const quiet = performance.now() - lastMove;
     let idle;
-    if (miniMode) idle = !overInteractive && (!pointerInside || quiet > IDLE_MINI_MS);
+    if (s.settings?.mode === 'fullscreen') idle = !overInteractive && (!pointerInside || quiet > IDLE_FS_MS);
+    else if (miniMode) idle = !overInteractive && (!pointerInside || quiet > IDLE_MINI_MS);
     else idle = isPlaying() && !overInteractive && quiet > IDLE_FULL_MS;
     root.classList.toggle('is-idle', idle);
   }
@@ -308,6 +342,9 @@ export function mountUI(root, ctx) {
     setText(miniTitle, track?.title || 'Unknown title');
     setText(miniArtist, track?.artist || '');
     miniSep.hidden = !track?.artist;
+    setText(fsTitle, track?.title || 'Unknown title');
+    setText(fsArtist, track?.artist || '');
+    fsSep.hidden = !track?.artist;
     miniText.title = track ? [track.title, track.artist].filter(Boolean).join(' — ') : '';
 
     const artSrc = safeArtwork(track?.artwork);
@@ -322,13 +359,13 @@ export function mountUI(root, ctx) {
 
   function renderPlayback() {
     const playing = isPlaying();
-    for (const b of [bPlay, bMiniPlay]) {
+    for (const b of [bPlay, bMiniPlay, fsPlay]) {
       setIcon(b, playing ? 'pause' : 'play', 15);
       setLabel(b, playing ? 'Pause (Space)' : 'Play (Space)');
       b.disabled = !can('can_play_pause');
     }
-    bPrev.disabled = !can('can_previous');
-    bNext.disabled = !can('can_next');
+    bPrev.disabled = fsPrev.disabled = !can('can_previous');
+    bNext.disabled = fsNext.disabled = !can('can_next');
     const seekable = can('can_seek') && !!S().track?.duration_ms;
     bar.classList.toggle('is-seekable', seekable);
     bar.setAttribute('aria-disabled', seekable ? 'false' : 'true');
@@ -385,7 +422,8 @@ export function mountUI(root, ctx) {
     card.hidden = !hasTrack;
     offset.hidden = !hasTrack;
     mini.classList.toggle('no-track', !hasTrack);
-    if (!hasTrack) { setText(miniTitle, ''); setText(miniArtist, ''); miniSep.hidden = true; } // center message covers it
+    fs.classList.toggle('no-track', !hasTrack);
+    if (!hasTrack) { setText(miniTitle, ''); setText(miniArtist, ''); miniSep.hidden = true; setText(fsTitle, ''); setText(fsArtist, ''); fsSep.hidden = true; } // center message covers it
     else renderTrack(s.track);
     renderPlayback();
     renderProgress();
@@ -406,6 +444,9 @@ export function mountUI(root, ctx) {
       dismissedError = s.error; // lyrics resolved after the error
     } else if (key === 'settings') {
       pendingOffset = null;
+      if (s.settings?.mode && s.settings.mode !== 'fullscreen') windowedMode = s.settings.mode;
+    } else if (key === 'error' && s.error?.code === 'AUDIO_UNAVAILABLE') {
+      if (!audioToastShown) { audioToastShown = true; showToast('Beat glow unavailable \u2014 couldn\u2019t access system audio'); }
     } else if (key === 'error' && s.error) {
       const ls = s.lyrics?.status;
       if (USABLE.has(ls) || ls === 'not_found' || ls === 'instrumental') showToast(friendlyError(s.error));

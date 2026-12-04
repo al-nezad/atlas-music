@@ -88,7 +88,7 @@ export function createBackground() {
   setSeed('none');
 
   /** Draw in device space. camX/camY = camera world position (for parallax). */
-  function drawSky(ctx, camX, camY, time, sprites, twinkleAmp) {
+  function drawSky(ctx, camX, camY, time, sprites, twinkleAmp, dustMul = 1) {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     const cw = W * DPR, ch = H * DPR, tile = TILE * DPR;
     // dust tiles blitted unscaled at integer device offsets (cheapest possible path)
@@ -96,7 +96,7 @@ export function createBackground() {
     for (const l of layers) {
       let ox = -Math.round(camX * l.par * DPR) % ts; if (ox > 0) ox -= ts;
       let oy = -Math.round(camY * l.par * DPR) % ts; if (oy > 0) oy -= ts;
-      ctx.globalAlpha = l.alpha;
+      ctx.globalAlpha = l.alpha * dustMul;
       for (let x = ox; x < cw; x += ts) for (let y = oy; y < ch; y += ts) ctx.drawImage(l.tile, x, y);
     }
     // twinkling specks (screen-wrapped, with parallax)
@@ -106,7 +106,7 @@ export function createBackground() {
       let x = (t.x - camX * t.par) % spanX; if (x < 0) x += spanX;
       let y = (t.y - camY * t.par) % spanY; if (y < 0) y += spanY;
       const k = 0.5 + 0.5 * Math.sin(time * t.fq + t.ph);
-      ctx.globalAlpha = t.a * (1 - twinkleAmp + twinkleAmp * k);
+      ctx.globalAlpha = t.a * dustMul * (1 - twinkleAmp + twinkleAmp * k);
       const s = t.s * (0.85 + 0.3 * k * twinkleAmp);
       ctx.drawImage(sprites.tiny, x - 40 - s / 2, y - 40 - s / 2, s, s);
     }

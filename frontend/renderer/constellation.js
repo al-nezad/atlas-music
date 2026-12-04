@@ -5,6 +5,7 @@ import { buildModel, LINK_SEQ, LINK_SEC, LINK_BRIDGE } from './layout.js';
 import { createSprites } from './sprites.js';
 import { createBackground } from './background.js';
 import { createPerf, synthBenchLyrics } from './perf.js';
+import { createBorder } from './border.js';
 import { BG, FONT_FAMILY, LABEL, LINK } from './theme.js';
 
 const CFG = {
@@ -22,7 +23,19 @@ const CFG = {
     star: 10, redDot: 24, activeScale: 1.8, litScale: 1.22, anchorY: 0.42, // compact bar sits at the bottom
     wrapFrac: 1, wrapMin: 180, wrapMax: 400, staticView: 0.3,
   },
+  // tuned for 1920×1080; pixel values are scaled by screen size (fullscreenCfg)
+  fullscreen: {
+    font: 24, weight: 500, gapMin: 36, gapMax: 56, amp: 40, jit: 24, rowDy: 92,
+    lineGap: 90, lineMin: 190, meander: 300, meanderMax: 420,
+    maxSec: 2, secSameLineOnly: false, maxDist: 210,
+    star: 18, redDot: 46, activeScale: 2.0, litScale: 1.3, anchorY: 0.5,
+    wrapFrac: 0.6, wrapMin: 420, wrapMax: 1400, staticView: 0.5,
+  },
 };
+const FS_SCALED = ['font', 'gapMin', 'gapMax', 'amp', 'jit', 'rowDy', 'lineGap', 'lineMin', 'meander', 'meanderMax', 'maxDist', 'star', 'redDot', 'wrapMin', 'wrapMax'];
+const BIRTH_MS = 250;     // spark flash duration
+const LINK_DRAW_MS = 230; // link from the previous star draws itself
+const BG_FULLSCREEN = '#000000';
 
 const ST_UP = 0, ST_ACTIVE = 1, ST_PAST = 2, ST_LIT = 3;
 const DISPLAYABLE = new Set(['word_synced', 'line_synced', 'unsynced']);
@@ -47,7 +60,7 @@ export function createConstellation(canvas) {
 
   let W = 0, H = 0, DPR = 1;
   let mode = 'full';
-  let track = null, lyricsSrc = null, model = null, wrapUsed = 0;
+  let track = null, lyricsSrc = null, model = null, wrapUsed = 0, fontUsed = 0;
   let destroyed = false, errCount = 0;
   let time = 0, driftT = 0, panPhase = 0;
   let G = 0, ambientAmt = 1;
@@ -80,7 +93,20 @@ export function createConstellation(canvas) {
   onMq();
   if (mq?.addEventListener) mq.addEventListener('change', onMq);
 
-  const cfg = () => CFG[mode] || CFG.full;
+  const border = createBorder();
+  let borderAmt = 0;
+  let fsCfg = null, fsK = 0;
+  const fullscreenCfg = () => {
+    const k = Math.max(0.6, Math.min(1.8, Math.min(W / 1920, H / 1080)));
+    if (!fsCfg || Math.abs(k - fsK) > 0.04) {
+      fsK = k;
+      fsCfg = { ...CFG.fullscreen };
+      for (const key of FS_SCALED) fsCfg[key] = Math.round(CFG.fullscreen[key] * k * 10) / 10;
+      fsCfg.font = Math.max(16, fsCfg.font);
+    }
+    return fsCfg;
+  };
+  const cfg = () => (mode === 'fullscreen' ? fullscreenCfg() : CFG[mode] || CFG.full);
   const wrapWidth = () => {
     const c = cfg();
     // leave room for the active word's growth (neighbours are pushed sideways)
@@ -94,6 +120,7 @@ export function createConstellation(canvas) {
     const c = { ...cfg() };
     if (params.bench) { c.maxSec = 4; c.secSameLineOnly = false; }
     wrapUsed = wrapWidth();
+    fontUsed = c.font;
     try {
       model = buildModel(lyricsSrc, { seed: lyricsSrc.track_id ?? '', cfg: c, wrapW: wrapUsed, measure });
       if (!model.lines.length) model = null;
@@ -130,25 +157,25 @@ export function createConstellation(canvas) {
       gf = gapMs < 5000 ? 1 : gapMs < 10000 ? 1 - (0.65 * (gapMs - 5000)) / 5000 : Math.max(0, 0.35 - (0.35 * (gapMs - 10000)) / 2000);
     }
     const nxt = cur + 1 < n ? cur + 1 : -1;
-    const p = nxt >= 0 ? clamp01((pos - (L[nxt].start - 600)) / 600) : 0; // next-line preview
+    // camera eases a little toward the next line in its last 600 ms (nothing of it is drawn yet)
+    const p = nxt >= 0 ? clamp01((pos - (L[nxt].start - 600)) / 600) : 0;
     const preRoll = cur < 0 ? L[0].start - pos : 0;
     const ambientT = (cur >= 0 && gapMs >= 10000) || (cur < 0 && preRoll > 1500) ? 1 : 0;
-    const dim = ambientT ? 0.45 : 1;
 
+    // Line visibility. Words themselves only exist once born (v1.1 §A), so future lines can be "on":
+    // their unborn words are invisible anyway and a new line's first star appears without lag.
     for (let i = 0; i < n; i++) {
       const d = i - cur;
-      let la = 0, sa = 0;
-      if (cur < 0) {
-        if (i === 0) { la = p; sa = Math.max(0.3, p); } else if (!mini && i < 4) sa = 0.14 * dim;
-      } else if (d === 0) { la = gf; sa = 0.22 + 0.78 * gf; }
-      else if (d === -1) { la = 0.55 * gf; sa = (0.15 + 0.4 * gf) * dim; }
-      else if (d === -2) { la = mini ? 0 : 0.22 * gf; sa = mini ? 0 : 0.28 * dim; }
-      else if (d < -2) { sa = mini ? 0 : 0.12 * dim; }
-      else if (d === 1) { la = p; sa = Math.max(mini ? 0.22 : 0.3, p); }
-      else { sa = mini ? 0 : (d <= 4 ? 0.15 : 0.08) * dim; }
-      if (params.bench) { la = Math.max(la, 0.5); sa = Math.max(sa, 0.6); }
+      let la = 0;
+      if (cur < 0) la = i === 0 ? 1 : 0;
+      else if (d === 0) la = gf;
+      else if (d === -1) la = 0.55 * gf;
+      else if (d === -2) la = mini ? 0 : 0.28 * gf;
+      else if (d < -2) la = mini ? 0 : Math.max(0.06, 0.16 - 0.02 * (-d - 3)) * gf; // dims with age
+      else if (d === 1) la = 1;
+      if (params.bench) la = Math.max(la, 0.5);
       m.lineL[i] = approach(m.lineL[i], la, 10, dt);
-      m.lineS[i] = approach(m.lineS[i], sa, 5, dt);
+      m.lineS[i] = approach(m.lineS[i], Math.min(1, la * 1.15 + (d < 0 && !mini ? 0.06 * gf : 0)), 6, dt);
     }
 
     // word states — colours/red dot switch on the exact frame; only scale & glow ease
@@ -156,6 +183,21 @@ export function createConstellation(canvas) {
     const W_ = m.words, curEnd = cur >= 0 ? L[cur].end : 0;
     for (let i = 0; i < W_.length; i++) {
       const w = W_[i];
+      // birth time: word start (word_synced) or a fast ≤60 ms cascade from line start (line_synced)
+      let age;
+      if (params.bench) age = 1e9;
+      else if (m.wordTimed && w.start != null) age = pos - w.start;
+      else {
+        const l = L[w.li];
+        const j = i - l.w0;
+        age = pos - (l.start + j * Math.min(60, 400 / Math.max(1, l.n)));
+      }
+      m.age[i] = age;
+      const born = age >= 0;
+      // fresh births are animated by age; catch-up after a seek / late load fades in quickly
+      if (born && age < BIRTH_MS) w.wv = 1;
+      else w.wv = approach(w.wv, born ? 1 : 0, born ? 9 : 18, dt);
+
       let st;
       if (m.wordTimed && w.start != null && w.end != null) {
         st = pos >= w.end ? ST_PAST : pos >= w.start ? ST_ACTIVE : ST_UP;
@@ -209,13 +251,23 @@ export function createConstellation(canvas) {
       m.lineL[i] = approach(m.lineL[i], la, 6, dt);
       m.lineS[i] = approach(m.lineS[i], sa, 6, dt);
     }
-    for (const w of m.words) { w.st = ST_UP; w.act = approach(w.act, 0, 7, dt); w.popT += dt; }
+    for (let i = 0; i < m.words.length; i++) {
+      const w = m.words[i];
+      w.st = ST_UP; w.act = approach(w.act, 0, 7, dt); w.popT += dt;
+      m.age[i] = 1e9; w.wv = approach(w.wv, 1, 6, dt); // unsynced: whole constellation, gentle fade-in
+    }
     return { tx, ty, k: 3.5, ambientT: 0, activeIdx: -1, cur: -1 };
   }
 
   // ---------------------------------------------------------------------------------------------
   // Drawing
   // ---------------------------------------------------------------------------------------------
+
+  /** Label alpha from birth: fades in after the spark (age in ms; <0 = fading out after a seek). */
+  function labelBirth(m, idx) {
+    const age = m.age[idx];
+    return m.words[idx].wv * (age < 0 ? 1 : clamp01((age - 50) / 220));
+  }
 
   function drawConstellation(m, ox, oy, c, activeIdx, cur, pos, twAmp) {
     const words = m.words, lines = m.lines;
@@ -250,7 +302,9 @@ export function createConstellation(canvas) {
           m.px[idx] = x; m.py[idx] = y;
           m.sx[idx] = x + w.ox * ((w.w * s) / 2) + w.ox2 * (1 + 0.4 * (s - 1));
           m.sy[idx] = y + w.oy * ((w.h * s) / 2) + w.oy2 * (1 + 0.4 * (s - 1));
-          m.vis[idx] = 1;
+          const age = m.age[idx];
+          m.wa[idx] = w.wv * (age < 0 ? 1 : Math.min(1, age / 60)); // star: quick appear at birth
+          m.vis[idx] = m.wa[idx] > 0.004 ? 1 : 0;
         }
       }
     }
@@ -259,7 +313,7 @@ export function createConstellation(canvas) {
 
     // crimson nebula behind the focus line
     const focus = cur >= 0 ? lines[cur] : null;
-    const nebA = focus ? 0.42 * m.lineL[cur] * G : m.lineTimed ? 0.15 * G : 0.28 * G;
+    const nebA = mode === 'fullscreen' ? 0 : focus ? 0.42 * m.lineL[cur] * G : m.lineTimed ? 0.15 * G : 0.28 * G;
     if (nebA > 0.01) {
       const nx = focus ? focus.cx : -ox + W / 2, ny = focus ? focus.cy : -oy + H * c.anchorY;
       const nw = Math.min(1100, W * 1.05), nh = nw * 0.5;
@@ -273,7 +327,7 @@ export function createConstellation(canvas) {
     for (let k = 0; k < LA.length; k++) {
       const ia = LA[k], ib = LB[k];
       if (!m.vis[ia] || !m.vis[ib]) continue;
-      const al = Math.min(m.lineS[words[ia].li], m.lineS[words[ib].li]) * G;
+      const al = Math.min(m.lineS[words[ia].li], m.lineS[words[ib].li]) * G * Math.min(m.wa[ia], m.wa[ib]);
       if (al < 0.02) continue;
       buckets[LT[k] * 8 + Math.min(7, (al * 8) | 0)].push(k);
     }
@@ -291,8 +345,13 @@ export function createConstellation(canvas) {
         ctx.globalAlpha = (q + 0.5) / 8;
         ctx.beginPath();
         for (const k of list) {
-          ctx.moveTo(m.sx[LA[k]], m.sy[LA[k]]);
-          ctx.lineTo(m.sx[LB[k]], m.sy[LB[k]]);
+          // the later-born end grows out of the earlier star during its first LINK_DRAW_MS
+          let a = LA[k], b = LB[k];
+          if (m.age[a] < m.age[b]) { const t = a; a = b; b = t; }
+          const f = m.age[b] < 0 ? 1 : Math.min(1, m.age[b] / LINK_DRAW_MS);
+          const x0 = m.sx[a], y0 = m.sy[a];
+          ctx.moveTo(x0, y0);
+          ctx.lineTo(x0 + (m.sx[b] - x0) * f, y0 + (m.sy[b] - y0) * f);
         }
         ctx.stroke();
         counts.links += list.length;
@@ -308,36 +367,34 @@ export function createConstellation(canvas) {
       ctx.beginPath();
       for (let j = 1; j < l.n; j++) {
         const i0 = l.w0 + j - 1, i1 = l.w0 + j;
-        ctx.moveTo(m.sx[i0], m.sy[i0]); ctx.lineTo(m.sx[i1], m.sy[i1]);
+        if (m.age[i1] < 0 || !m.vis[i0] || !m.vis[i1]) continue;
+        const f = Math.min(1, m.age[i1] / LINK_DRAW_MS);
+        ctx.moveTo(m.sx[i0], m.sy[i0]);
+        ctx.lineTo(m.sx[i0] + (m.sx[i1] - m.sx[i0]) * f, m.sy[i0] + (m.sy[i1] - m.sy[i0]) * f);
       }
       ctx.stroke();
     }
 
-    // word_synced: glowing link into the active word + a thin trace toward the next word
+    // word_synced: glowing link into the active word (draws itself from the previous star)
     if (activeIdx >= 0 && m.vis[activeIdx]) {
       const w = words[activeIdx];
       const la = m.lineL[w.li] * G;
       const prev = activeIdx - 1;
       if (prev >= 0 && words[prev].li === w.li && m.vis[prev]) {
+        const age = m.age[activeIdx];
+        const f = age < 0 ? 1 : Math.min(1, age / LINK_DRAW_MS);
+        const x0 = m.sx[prev], y0 = m.sy[prev];
+        const x1 = x0 + (m.sx[activeIdx] - x0) * f, y1 = y0 + (m.sy[activeIdx] - y0) * f;
         ctx.lineCap = 'round';
-        ctx.globalAlpha = la * 0.9;
+        ctx.globalAlpha = la * 0.9 * Math.min(m.wa[prev], m.wa[activeIdx]);
         ctx.strokeStyle = LINK.activeGlow;
         ctx.lineWidth = 4;
-        ctx.beginPath(); ctx.moveTo(m.sx[prev], m.sy[prev]); ctx.lineTo(m.sx[activeIdx], m.sy[activeIdx]); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
         ctx.strokeStyle = LINK.activeCore;
         ctx.lineWidth = 1.2;
-        ctx.beginPath(); ctx.moveTo(m.sx[prev], m.sy[prev]); ctx.lineTo(m.sx[activeIdx], m.sy[activeIdx]); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+        ctx.lineCap = 'butt';
       }
-      const next = activeIdx + 1;
-      if (next < words.length && words[next].li === w.li && m.vis[next] && w.end > w.start) {
-        const f = clamp01((pos - w.start) / (w.end - w.start));
-        const x0 = m.sx[activeIdx], y0 = m.sy[activeIdx];
-        ctx.globalAlpha = la * 0.55;
-        ctx.strokeStyle = LINK.activeCore;
-        ctx.lineWidth = 0.9;
-        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + (m.sx[next] - x0) * f, y0 + (m.sy[next] - y0) * f); ctx.stroke();
-      }
-      ctx.lineCap = 'butt';
     }
 
     // stars
@@ -347,13 +404,22 @@ export function createConstellation(canvas) {
       if (Sa < 0.01) continue;
       const l = lines[i];
       for (let idx = l.w0; idx < l.w0 + l.n; idx++) {
+        const wa = m.wa[idx];
+        if (wa < 0.004) continue;
         const w = words[idx];
         const tw = 0.5 + 0.5 * Math.sin(time * w.fq + w.ph);
         const size = baseStar * w.starScale * (1 - twAmp * 0.3 + twAmp * 0.6 * tw) * (1 + 0.35 * w.act);
-        const alpha = Sa * (w.st === ST_PAST ? 0.6 : 0.95) * (1 - twAmp * 0.8 * (1 - tw));
+        const alpha = Sa * wa * (w.st === ST_PAST ? 0.6 : 0.95) * (1 - twAmp * 0.8 * (1 - tw));
         ctx.globalAlpha = alpha > 1 ? 1 : alpha;
         ctx.drawImage(w.st === ST_PAST ? sprites.past : sprites.gold, m.sx[idx] - size / 2, m.sy[idx] - size / 2, size, size);
         counts.stars++;
+        const age = m.age[idx];
+        if (age >= 0 && age < BIRTH_MS) { // spark flash at birth
+          const t = age / BIRTH_MS;
+          const fs = baseStar * (1.4 + 2.6 * Math.sqrt(t)) * (reduced ? 0.6 : 1);
+          ctx.globalAlpha = Math.min(1, Sa) * (1 - t) * (1 - t) * 0.95;
+          ctx.drawImage(sprites.gold, m.sx[idx] - fs / 2, m.sy[idx] - fs / 2, fs, fs);
+        }
       }
     }
 
@@ -368,10 +434,13 @@ export function createConstellation(canvas) {
       const La = m.lineL[i] * G;
       if (La < 0.01) continue;
       const l = lines[i];
-      ctx.globalAlpha = La > 1 ? 1 : La;
       for (let idx = l.w0; idx < l.w0 + l.n; idx++) {
+        const lb = labelBirth(m, idx);
+        if (lb < 0.004) continue;
         if (m.sc[idx] > 1.01) { deferred.push(idx); continue; }
         const w = words[idx];
+        const a = La * lb;
+        ctx.globalAlpha = a > 1 ? 1 : a;
         const st = w.st === ST_PAST ? LABEL.past : w.st === ST_ACTIVE ? LABEL.active : w.st === ST_LIT ? LABEL.lit : upStyle;
         if (st !== lastStyle) { ctx.fillStyle = st; lastStyle = st; }
         ctx.fillText(w.text, m.px[idx], m.py[idx]);
@@ -379,7 +448,7 @@ export function createConstellation(canvas) {
       }
     }
     for (const idx of deferred) {
-      const w = words[idx], s = m.sc[idx], La = m.lineL[w.li] * G;
+      const w = words[idx], s = m.sc[idx], La = m.lineL[w.li] * G * labelBirth(m, idx);
       const x = m.px[idx], y = m.py[idx], fsz = m.fs * s;
       const glowA = La * (w.st === ST_ACTIVE ? 0.55 : w.st === ST_LIT ? 0.32 : 0.25) * w.act;
       if (glowA > 0.01) {
@@ -397,7 +466,7 @@ export function createConstellation(canvas) {
     // crimson markers: active word (word_synced) or the lit line (line_synced, independent shimmer)
     for (const idx of deferred) {
       const w = words[idx];
-      const Sa = m.lineS[w.li] * G;
+      const Sa = m.lineS[w.li] * G * m.wa[idx];
       let a = 0, size = c.redDot;
       if (w.st === ST_ACTIVE) { a = 1; size *= 1 + (w.popT < 0.16 && !reduced ? 0.5 * Math.sin((Math.PI * w.popT) / 0.16) : 0); }
       else if (w.st === ST_LIT) {
@@ -451,9 +520,10 @@ export function createConstellation(canvas) {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
-    ctx.fillStyle = BG;
+    const fsMode = mode === 'fullscreen';
+    ctx.fillStyle = fsMode ? BG_FULLSCREEN : BG;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    bg.drawSky(ctx, camX, camY, time, sprites, twAmp);
+    bg.drawSky(ctx, camX, camY, time, sprites, twAmp, fsMode ? 0.45 : 1);
     bg.drawAmbient(ctx, ambientAmt, time, drift, sprites, twAmp);
     if (m && G > 0.002) {
       const ox = W / 2 - camX, oy = H * c.anchorY - camY;
@@ -461,7 +531,10 @@ export function createConstellation(canvas) {
     } else {
       counts.stars = counts.links = counts.labels = 0;
     }
-    bg.drawVignette(ctx);
+    if (!fsMode) bg.drawVignette(ctx);
+    // beat-reactive edge glow: fullscreen only (full mode has the UI's own crimson frame; mini: off)
+    borderAmt = approach(borderAmt, fsMode ? 1 : 0, 4, dt);
+    border.draw(ctx, dt, time, reduced, borderAmt);
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -533,12 +606,17 @@ export function createConstellation(canvas) {
         canvas.height = Math.max(1, Math.round(H * DPR));
         if (sprites.dpr !== Math.min(3, DPR)) sprites = createSprites(DPR);
         bg.resize(ctx, W, H, DPR);
-        if (lyricsSrc && (!model || Math.abs(wrapWidth() - wrapUsed) > 24)) rebuild();
+        border.resize(W, H, DPR);
+        if (lyricsSrc && (!model || Math.abs(wrapWidth() - wrapUsed) > 24 || cfg().font !== fontUsed)) rebuild();
       } catch (e) { console.error('[constellation.resize]', e); }
     },
 
+    pulse(p) {
+      try { border.pulse(p); } catch { /* never throw */ }
+    },
+
     setMode(m) {
-      const next = m === 'mini' ? 'mini' : 'full';
+      const next = m === 'mini' || m === 'fullscreen' ? m : 'full';
       if (next === mode) return;
       mode = next;
       try { rebuild(); } catch (e) { console.error('[constellation.setMode]', e); }
