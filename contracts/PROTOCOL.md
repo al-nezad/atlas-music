@@ -10,6 +10,8 @@ LRCLIB, and draws them as an animated **constellation** (each word = glowing sta
 stars, current word/line lights up). English songs only in v1.
 
 Hard rules (non-negotiable):
+0. **Lyrics follow the exact media the user is playing** (that video/recording, with its intro/outro/edits), never
+   the album version's timing. Timing correctness beats word-sync richness. (User rule, 2026-12-05.)
 1. **Never fabricate timing.** No evenly-spread words. `line_synced` → highlight whole line only.
    `unsynced` → show text, no highlight.
 2. **Never show the wrong song's lyrics.** Uncertain match → `not_found`.
