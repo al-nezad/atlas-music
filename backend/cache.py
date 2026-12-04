@@ -22,7 +22,7 @@ log = logging.getLogger("starlyrics.backend.cache")
 DB_NAME = "cache.sqlite3"
 # Bump whenever cached payloads may be wrong: v2 = lyricsfile parsed with yaml.BaseLoader (v1 rows may
 # contain YAML 1.1 coercions such as "False" for the word "no"). Older databases are emptied on open.
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3  # v3 (A6): candidate choice is timing-safe; drop rows/offsets chosen by word-sync preference
 TTL_FOUND_S = 30 * 86400
 TTL_NOT_FOUND_S = 1 * 86400
 MAX_ROWS = 2000
@@ -155,7 +155,7 @@ class LyricsCache:
         key = fix_surrogates(key)
         body = json.dumps(
             {"status": status, "source": payload.get("source"), "match": payload.get("match"),
-             "lines": payload.get("lines") or []},
+             "lines": payload.get("lines") or [], "hints": payload.get("hints") or {}},
             ensure_ascii=True, separators=(",", ":"),  # ASCII: lone surrogates can never break the bind
         )
         if len(body) > MAX_PAYLOAD:

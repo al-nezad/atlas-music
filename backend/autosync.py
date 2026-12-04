@@ -34,14 +34,33 @@ MATCH_LO_S = -1.0
 MATCH_HI_S = 1.5
 MIN_DELTAS = 4
 MAX_MAD_S = 0.35
+LOCK_MIN_CONF = 0.6
+LOCK_MIN_LINES = 5
+LOCK_MAX_MAD_S = 0.15
+CONF_MAD_S = 0.30  # confidence falls linearly to 0 at this MAD
+MOVE_MIN_MS = 60  # once locked: move only for a confident estimate >= 60 ms away ...
+MOVE_RUNS = 2  # ... seen on 2 consecutive runs
 MIN_MATCHED_FRAC = 0.5
 CLAMP_MS = 1500
 EMIT_MIN_CHANGE_MS = 40
 FPS = 100  # envelope frames per second
-FALLBACK_CONFIDENCE = 0.5
+FALLBACK_CONFIDENCE = 0.75  # band-energy fallback can lock only on very clean data
 GAP_RESET_S = 0.25  # a capture gap (silence / device hiccup) longer than this restarts the ring
 POLL_S = 0.25
 IDLE_CLOSE_S = 3.0
+
+# A6 wide (coarse) search
+WIDE_CLAMP_MS = 20_000
+WIDE_LAG_LO_S = -3.0
+WIDE_LAG_HI_MIN_S = 15.0
+WIDE_PEAK_MARGIN = 1.15  # peak NCC must beat the best non-adjacent peak by >= 15 %
+WIDE_MIN_NCC = 0.2
+WIDE_NONADJ_S = 1.0
+WIDE_MIN_COVER_S = 12.0
+WIDE_DURATION_TRIGGER_MS = 1500
+WIDE_ZERO_RUNS = 3
+ACT_FPS = 20
+MAX_ACT_FRAMES = ACT_FPS * 300
 
 MEASURING, LOCKED, UNAVAILABLE = "measuring", "locked", "unavailable"
 
@@ -77,9 +96,27 @@ def band_envelope_db(mono: np.ndarray, sr: int, lo: float = 300.0, hi: float = 3
     return np.concatenate([np.full(pad, out[0] if out.size else -120.0), out])
 
 
+REFINE_FRAC = 0.2  # onset refined back to where the amplitude first exceeds 20 % of the local peak
+REFINE_BACK_S = 0.06  # caps the correction: larger walks catch breaths and spread the deltas
+REFINE_PEAK_S = 0.3
+
+
+def refine_onset(lin: np.ndarray, i: int, fps: int = FPS) -> int:
+    """Move a threshold-crossing onset back to the start of the energy rise (removes the late bias of a
+    50 %-of-range crossing): earliest frame within REFINE_BACK_S whose amplitude is >= 20 % of the peak in
+    the following REFINE_PEAK_S."""
+    peak = float(lin[i:i + int(REFINE_PEAK_S * fps) + 1].max())
+    j, lim = i, max(0, i - int(REFINE_BACK_S * fps))
+    # walk back only along the rising edge (amplitude keeps falling as we go back); a plateau or bump
+    # before it is a breath / bleed, not this phrase
+    while j > lim and lin[j - 1] >= REFINE_FRAC * peak and lin[j - 1] <= lin[j] * 1.02:
+        j -= 1
+    return j
+
+
 def detect_onsets(db: np.ndarray, fps: int = FPS, *, on_frac: float = 0.5, off_frac: float = 0.3,
                   min_range_db: float = 6.0, min_gap_s: float = 0.25, min_len_s: float = 0.12,
-                  hang_s: float = 0.15) -> np.ndarray:
+                  hang_s: float = 0.15, refine: bool = True) -> np.ndarray:
     """Vocal *phrase* onsets (seconds from the start of `db`).
 
     Adaptive thresholds from the window's own level distribution (floor = 20th, top = 95th percentile);
@@ -117,6 +154,9 @@ def detect_onsets(db: np.ndarray, fps: int = FPS, *, on_frac: float = 0.5, off_f
             below = 0
     if active and cand >= 0 and db.size - act_start >= min_len:
         onsets.append(cand)
+    if refine and onsets:
+        lin = 10.0 ** (db / 20.0)
+        onsets = [refine_onset(lin, i, fps) for i in onsets]
     return np.asarray(onsets, dtype=np.float64) / fps
 
 
@@ -137,10 +177,11 @@ def match_lines(starts_s: np.ndarray, onsets_s: np.ndarray, lo: float = MATCH_LO
 class OffsetEstimator:
     """Per-track accumulation of line deltas with robust (median / MAD) gating."""
 
-    def __init__(self, method_factor: float = 1.0):
+    def __init__(self, method_factor: float = 1.0, clamp_ms: int = CLAMP_MS):
         self.deltas: dict[int, float] = {}
         self.eligible: set[int] = set()
         self.method_factor = method_factor
+        self.clamp_ms = clamp_ms
 
     def seed(self, deltas: dict[int, float], eligible: int | None = None) -> None:
         for k, v in deltas.items():
@@ -167,9 +208,14 @@ class OffsetEstimator:
             mad = float(np.median(np.abs(keep - med)))
         n = int(keep.size)
         frac = len(self.deltas) / max(1, len(self.eligible))
-        offset = int(max(-CLAMP_MS, min(CLAMP_MS, round(med * 1000))))
-        conf = self.method_factor * min(1.0, n / 8.0) * max(0.0, 1.0 - mad / MAX_MAD_S) * min(1.0, frac)
-        locked = n >= MIN_DELTAS and mad <= MAX_MAD_S and frac >= MIN_MATCHED_FRAC
+        offset = int(max(-self.clamp_ms, min(self.clamp_ms, round(med * 1000))))
+        conf = (self.method_factor * min(1.0, n / 8.0) * max(0.0, 1.0 - mad / CONF_MAD_S)
+                * min(1.0, frac / 0.75))
+        self.last_mad = mad
+        # lockable only when the estimate is clearly trustworthy (user report: noisy locks moved lyrics
+        # 0.7 s around): conf >= 0.6, n >= 5, MAD <= 150 ms, >= 50 % of elapsed lines matched
+        locked = (conf >= LOCK_MIN_CONF and n >= LOCK_MIN_LINES and mad <= LOCK_MAX_MAD_S
+                  and frac >= MIN_MATCHED_FRAC)
         return (LOCKED if locked else MEASURING), offset, round(float(conf), 3), n
 
 
@@ -245,18 +291,66 @@ class VocalEnvelope:
         return envelope_db(vocals, model.samplerate)
 
 
+def activity(db: np.ndarray) -> np.ndarray:
+    """Soft vocal activity 0..1 from a dB envelope (window-adaptive, same thresholds as detect_onsets)."""
+    db = np.asarray(db, dtype=np.float64)
+    if db.size == 0:
+        return db
+    floor, top = np.percentile(db, 20), np.percentile(db, 95)
+    if not np.isfinite(floor) or top - floor < 6.0:
+        return np.zeros_like(db)
+    lo, hi = floor + 0.3 * (top - floor), floor + 0.5 * (top - floor)
+    return np.clip((db - lo) / max(hi - lo, 1e-6), 0.0, 1.0)
+
+
+def singing_mask(starts_s, ends_s, t: np.ndarray) -> np.ndarray:
+    """1 where an LRC line is being sung (start .. start + 85 % of its span, at most 8 s), else 0."""
+    m = np.zeros(t.size)
+    for s, e in zip(starts_s, ends_s):
+        e = s + min(max(0.3, 0.85 * (e - s)), 8.0)
+        m[(t >= s) & (t < e)] = 1.0
+    return m
+
+
+def coarse_lag(act_t: np.ndarray, act_v: np.ndarray, starts_s, ends_s, lag_hi_s: float,
+               lag_lo_s: float = WIDE_LAG_LO_S) -> tuple[float | None, float, float]:
+    """NCC of vocal activity vs the LRC singing mask over lags; returns (lag s or None, peak, runner-up).
+    Positive lag = vocals later than the LRC (lyrics must be shown later)."""
+    if act_t.size < WIDE_MIN_COVER_S * ACT_FPS or np.std(act_v) < 1e-3:
+        return None, 0.0, 0.0
+    a = act_v - act_v.mean()
+    na = np.sqrt(np.sum(a * a))
+    lags = np.arange(lag_lo_s, lag_hi_s + 1e-9, 1.0 / ACT_FPS)
+    ncc = np.full(lags.size, -1.0)
+    for k, lag in enumerate(lags):
+        m = singing_mask(starts_s, ends_s, act_t - lag)
+        mm = m - m.mean()
+        nm = np.sqrt(np.sum(mm * mm))
+        if nm > 1e-6 and na > 1e-6:
+            ncc[k] = float(np.sum(a * mm) / (na * nm))
+    best = int(np.argmax(ncc))
+    peak = float(ncc[best])
+    far = np.abs(lags - lags[best]) >= WIDE_NONADJ_S
+    runner = float(ncc[far].max()) if far.any() else -1.0
+    ok = peak >= WIDE_MIN_NCC and (runner <= 0 or peak >= WIDE_PEAK_MARGIN * runner)
+    return (float(lags[best]) if ok else None), peak, runner
+
+
 def analyze(x: np.ndarray, sr: int, media_start_s: float, starts_s: list[float],
-            separator: VocalEnvelope) -> tuple[set[int], dict[int, float], str]:
-    """One analysis window. Returns (eligible line indexes, matches, mode)."""
+            separator: VocalEnvelope, shift_s: float = 0.0) -> tuple[set[int], dict[int, float], str, np.ndarray]:
+    """One analysis window. Lines are expected at start + shift_s. Returns (eligible line indexes,
+    matches as total deltas incl. the shift, mode, dB envelope)."""
     dur = x.shape[-1] / sr
     env, mode = separator.envelope(x, sr)
     if mode == "unavailable" or env.size == 0:
-        return set(), {}, mode
+        return set(), {}, mode, np.zeros(0)
     onsets = detect_onsets(env) + media_start_s
     lo, hi = media_start_s - MATCH_LO_S, media_start_s + dur - MATCH_HI_S  # whole search range inside window
-    eligible = {i for i, s in enumerate(starts_s) if lo <= s <= hi}
-    sub = np.array([starts_s[i] if i in eligible else np.nan for i in range(len(starts_s))])
-    return eligible, match_lines(sub, onsets), mode
+    shifted = [s + shift_s for s in starts_s]
+    eligible = {i for i, s in enumerate(shifted) if lo <= s <= hi}
+    sub = np.array([shifted[i] if i in eligible else np.nan for i in range(len(shifted))])
+    matches = {i: d + shift_s for i, d in match_lines(sub, onsets).items()}
+    return eligible, matches, mode, env
 
 
 # ====================================================================== capture ring
@@ -343,6 +437,15 @@ class AutoSync:
         self._last_emit: dict | None = None
         self._last_run = 0.0
         self.runs: list[dict] = []  # timings for diagnostics (numbers only)
+        self.coarse: list[dict] = []
+        self._act: dict[int, float] = {}  # media frame (ACT_FPS) -> vocal activity, current track only
+        self._lag_s: float | None = None
+        self._wide = False
+        self._lag_hi_s = WIDE_LAG_HI_MIN_S
+        self._zero_runs = 0
+        self._locked_ms: int | None = None
+        self._stored_ms: int | None = None
+        self._pending = 0
 
     # ------------------------------------------------------------------ public hooks (thread-safe)
 
@@ -408,30 +511,92 @@ class AutoSync:
 
     # ------------------------------------------------------------------ analysis step (also used by tests)
 
-    def process_window(self, x: np.ndarray, sr: int, media_start_s: float, starts_ms: list[int]) -> dict | None:
+    def _accumulate(self, env: np.ndarray, media_start_s: float) -> None:
+        act = activity(env)
+        step = FPS // ACT_FPS
+        k = act.size // step
+        if k == 0:
+            return
+        act = act[: k * step].reshape(k, step).mean(axis=1)
+        base = int(round(media_start_s * ACT_FPS))
+        for i, v in enumerate(act):
+            self._act[base + i] = float(v)
+        if len(self._act) > MAX_ACT_FRAMES:
+            for key in sorted(self._act)[: len(self._act) - MAX_ACT_FRAMES]:
+                del self._act[key]
+
+    def _try_coarse(self, starts_s: list[float], ends_s: list[float]) -> None:
+        keys = np.array(sorted(self._act))
+        t = keys / ACT_FPS
+        v = np.array([self._act[k] for k in keys])
+        lag, peak, runner = coarse_lag(t, v, starts_s, ends_s, self._lag_hi_s)
+        log.info("autosync wide search: lag=%s peak=%.2f runner-up=%.2f (%.0f s of audio)",
+                 "none" if lag is None else f"{lag:+.2f}s", peak, runner, t.size / ACT_FPS)
+        self.coarse.append({"lag_s": lag, "peak": round(peak, 3), "runner_up": round(runner, 3)})
+        if lag is not None:
+            self._lag_s = lag
+            self._est = OffsetEstimator(clamp_ms=WIDE_CLAMP_MS)  # fine deltas around the new lag
+
+    def process_window(self, x: np.ndarray, sr: int, media_start_s: float, starts_ms: list[int],
+                       ends_ms: list[int] | None = None) -> dict | None:
         starts_s = [s / 1000.0 for s in starts_ms]
+        ends_s = [e / 1000.0 for e in ends_ms] if ends_ms else starts_s[1:] + [starts_s[-1] + 5.0]
         t0 = time.perf_counter()
-        eligible, matches, mode = analyze(x, sr, media_start_s, starts_s, self._sep)
+        eligible, matches, mode, env = analyze(x, sr, media_start_s, starts_s, self._sep, self._lag_s or 0.0)
         if mode == "unavailable":
             return self._publish(UNAVAILABLE, 0, 0.0, 0)
+        self._accumulate(env, media_start_s)
+        if self._wide and self._lag_s is None:
+            self._try_coarse(starts_s, ends_s)
+            if self._lag_s is not None:  # re-match this window around the coarse lag
+                onsets = detect_onsets(env) + media_start_s
+                lo, hi = media_start_s - MATCH_LO_S, media_start_s + x.shape[-1] / sr - MATCH_HI_S
+                shifted = [s + self._lag_s for s in starts_s]
+                eligible = {i for i, s in enumerate(shifted) if lo <= s <= hi}
+                sub = np.array([shifted[i] if i in eligible else np.nan for i in range(len(shifted))])
+                matches = {i: d + self._lag_s for i, d in match_lines(sub, onsets).items()}
         self._est.method_factor = 1.0 if mode == "cuda" else FALLBACK_CONFIDENCE
         if len(eligible) >= 2:
             self._est.add(eligible, matches)
         state, off, conf, n = self._est.estimate()
+        state, off = self._gate(state, off, conf)
+        if not self._wide and state == MEASURING and conf < 0.2 and len(eligible) >= 2:
+            self._zero_runs += 1
+            if self._zero_runs >= WIDE_ZERO_RUNS:
+                log.info("autosync: fine matching found nothing for %d runs -> wide search", self._zero_runs)
+                self._wide = True
         self.runs.append({"mode": mode, "sep_ms": round(self._sep.last_ms), "total_ms":
                           round((time.perf_counter() - t0) * 1000), "eligible": len(eligible),
                           "matched": len(matches), "state": state, "offset_ms": off, "mad_gpu_mib":
                           round(self._sep.peak_mib)})
         log.info("autosync run: %s sep=%d ms eligible=%d matched=%d -> %s %+d ms conf=%.2f n=%d",
                  mode, self._sep.last_ms, len(eligible), len(matches), state, off, conf, n)
+        changed = self._locked_ms is not None and (self._stored_ms != self._locked_ms)
         out = self._publish(state, off, conf, n)
-        if state == LOCKED and self._store and self._key:
+        if state == LOCKED and changed and self._store and self._key:
+            self._stored_ms = self._locked_ms
             try:
                 self._store(self._key, {"offset_ms": off, "confidence": conf, "lines": n,
                                         "deltas": {str(k): round(v, 4) for k, v in self._est.deltas.items()}})
             except Exception as e:
                 log.warning("autosync store failed: %s", type(e).__name__)
         return out
+
+    def _gate(self, state: str, off: int, conf: float) -> tuple[str, int]:
+        """Lock / hysteresis: unlocked -> (measuring, 0), never a noisy value; locked -> the locked offset,
+        which moves only after MOVE_RUNS consecutive confident estimates >= MOVE_MIN_MS away."""
+        if self._locked_ms is None:
+            if state == LOCKED:
+                self._locked_ms, self._pending = off, 0
+                return LOCKED, off
+            return MEASURING, 0
+        if state == LOCKED and abs(off - self._locked_ms) >= MOVE_MIN_MS:
+            self._pending += 1
+            if self._pending >= MOVE_RUNS:
+                self._locked_ms, self._pending = off, 0
+        else:
+            self._pending = 0
+        return LOCKED, self._locked_ms
 
     def _publish(self, state: str, offset: int, conf: float, n: int, force: bool = False) -> dict | None:
         if self._tid is None:
@@ -455,6 +620,21 @@ class AutoSync:
         self._tid = info.get("track_id") if info else None
         self._key = info.get("key") if info else None
         self._est = OffsetEstimator()
+        self._locked_ms = None
+        self._stored_ms = None
+        self._pending = 0
+        self._act = {}
+        self._lag_s = None
+        self._zero_runs = 0
+        hints = (info or {}).get("hints") or {}
+        lrc_d, media_d = hints.get("lrc_duration_ms"), (info or {}).get("media_duration_ms")
+        dgap = abs(lrc_d - media_d) if lrc_d and media_d else 0
+        # Hard rule 0 / A6: timing that cannot be trusted -> wide search from the first run
+        self._wide = bool(dgap > WIDE_DURATION_TRIGGER_MS or hints.get("timing_disagree"))
+        self._lag_hi_s = max(WIDE_LAG_HI_MIN_S, dgap / 1000 + 5.0)
+        if self._wide:
+            log.info("autosync: wide search armed (duration gap %d ms, disagree=%s)", dgap,
+                     bool(hints.get("timing_disagree")))
         if not same_track:
             self._last_emit = None
         self._last_run = time.monotonic()
@@ -466,7 +646,11 @@ class AutoSync:
         if not self._enabled:
             self._publish(UNAVAILABLE, 0, 0.0, 0, force=True)
         elif cached and isinstance(cached.get("deltas"), dict):
+            off_c = int(cached.get("offset_ms", 0))
+            if abs(off_c) > CLAMP_MS:  # a wide-search result: keep matching around it
+                self._est.clamp_ms, self._lag_s = WIDE_CLAMP_MS, off_c / 1000.0
             self._est.seed({int(k): float(v) for k, v in cached["deltas"].items()})
+            self._locked_ms = self._stored_ms = off_c
             self._publish(LOCKED, int(cached.get("offset_ms", 0)), float(cached.get("confidence", 0.5)),
                           int(cached.get("lines", 0)), force=True)
         elif not same_track:  # lyrics just arrived for the same track: state already announced
@@ -543,7 +727,7 @@ class AutoSync:
         media_start = self.media_time_s(start_wall)
         if media_start is None:
             return
-        self.process_window(x, ring.sr, media_start, list(info["starts_ms"]))
+        self.process_window(x, ring.sr, media_start, list(info["starts_ms"]), info.get("ends_ms"))
 
     def _open_stream(self):
         try:

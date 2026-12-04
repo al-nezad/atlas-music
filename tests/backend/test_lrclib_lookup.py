@@ -56,6 +56,21 @@ def jbody(obj):
     return json.dumps(obj).encode()
 
 
+_LRC4 = ("[00:11.00]alpha one two\n[00:15.00]bravo three four\n[00:19.00]charlie five six\n"
+         "[00:23.00]delta seven eight\n")
+
+
+def _word_yaml(shift, jitter=False):
+    out = ["lines:"]
+    for k, (t, s) in enumerate([("alpha one two", 11000), ("bravo three four", 15000),
+                                ("charlie five six", 19000), ("delta seven eight", 23000)]):
+        s = s + shift + ((-900 if k % 2 else 700) if jitter else 0)
+        out += [f"- text: {t}", f"  start_ms: {s}", f"  end_ms: {s + 3000}", "  words:"]
+        for i, w in enumerate(t.split()):
+            out += [f"  - text: '{w} '", f"    start_ms: {s + 400 * i}"]
+    return "\n".join(out) + "\n"
+
+
 class ClientTests(unittest.TestCase):
     def test_request_hardening(self):
         s = FakeSession([FakeResp(200, jbody([rec()]))])
@@ -140,12 +155,30 @@ class FakeClient:
 
 class LookupTests(unittest.TestCase):
     def test_spotify_get_hit_with_upgrade_search(self):
-        word = rec(id=2, duration=231.0, lyricsfile=WORD_YAML, hasWordSync=True)
-        c = FakeClient([[rec()], [rec(), word]])
+        # word-synced upload whose line timing agrees with the duration-closest record -> word sync used
+        word = rec(id=2, duration=231.0, lyricsfile=_word_yaml(0), hasWordSync=True)
+        base = rec(syncedLyrics=_LRC4)
+        c = FakeClient([[base], [base, word]])
         out = lookup("The Weeknd", "Starboy", 230000, "Spotify.exe", c)
         self.assertEqual(out.status, WORD_SYNCED)
         self.assertEqual(out.match["lrclib_id"], 2)
         self.assertEqual([k for k, _ in c.calls], ["get", "search"])
+
+    def test_word_sync_with_disagreeing_timing_not_used(self):
+        # Hard rule 0: the word-synced record is timed 3 s off with jitter -> keep the base timing
+        word = rec(id=2, duration=231.0, lyricsfile=_word_yaml(3000, jitter=True), hasWordSync=True)
+        base = rec(syncedLyrics=_LRC4)
+        out = lookup("The Weeknd", "Starboy", 230000, "Spotify.exe", FakeClient([[base], [base, word]]))
+        self.assertEqual((out.status, out.match["lrclib_id"]), (LINE_SYNCED, 1))
+        self.assertTrue(out.hints["timing_disagree"])
+
+    def test_consistently_shifted_words_are_retimed(self):
+        word = rec(id=2, duration=231.0, lyricsfile=_word_yaml(-10000), hasWordSync=True)
+        base = rec(syncedLyrics=_LRC4)
+        out = lookup("The Weeknd", "Starboy", 230000, "Spotify.exe", FakeClient([[base], [base, word]]))
+        self.assertEqual((out.status, out.match["lrclib_id"]), (WORD_SYNCED, 1))  # base timing, re-timed words
+        self.assertEqual([l["start_ms"] for l in out.lines], [11000, 15000, 19000, 23000])
+        self.assertEqual(out.lines[0]["words"][1]["start_ms"], 11400)  # +400 ms inside its line, as measured
 
     def test_word_synced_get_hit_stops_immediately(self):
         c = FakeClient([[rec(lyricsfile=WORD_YAML, hasWordSync=True)]])

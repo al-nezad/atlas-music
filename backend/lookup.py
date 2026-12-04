@@ -24,6 +24,7 @@ from .models import (
 )
 from .normalize import build_plan, norm
 from .parser import build_lyrics
+from .timing import agrees, consistent, retime_words, timing_agreement
 
 log = logging.getLogger("starlyrics.backend.lookup")
 
@@ -115,6 +116,13 @@ def lookup(
         dbg.append(f"decision: {decision.path} ({decision.reason})")
     if decision.accepted is None:
         return LookupOutcome(NOT_FOUND, [], None, requests_made=made, debug=dbg, degraded=degraded)
+    if decision.timed:
+        chosen = _choose_timed(decision, duration_ms, dbg if verbose else None)
+        if chosen is not None:
+            status, lines, c, hints = chosen
+            match = {"lrclib_id": c.id, "artist": c.artist_name, "title": c.track_name,
+                     "score": round(decision.score, 3)}
+            return LookupOutcome(status, lines, match, requests_made=made, debug=dbg, hints=hints)
     # Build from the preferred record; if it under-delivers (e.g. its lyricsfile is malformed), try the
     # next same-song records and keep the richest usable result (at most MAX_ALTERNATIVES parses).
     best = None
@@ -133,6 +141,69 @@ def lookup(
 
 
 MAX_ALTERNATIVES = 5
+DISAGREE_MS = 1000
+
+
+def _dur_gap(c: Candidate, duration_ms: int | None) -> float:
+    if not duration_ms or c.duration_s is None:
+        return 0.0
+    return abs(c.duration_s * 1000 - duration_ms)
+
+
+def _choose_timed(decision, duration_ms, dbg):
+    """Hard rule 0 / A6: timing correctness beats word-sync richness.
+
+    1. Timing base = the synced same-song record whose duration is closest to the playing media.
+    2. A word-synced record may replace it only if its line timing agrees (median |delta| <= 250 ms,
+       MAD <= 150 ms); if its delta is consistent but larger, its words are re-timed onto the base lines.
+    3. Otherwise the base stays (line_synced). Records that disagree by > 1 s are flagged for AutoSync's
+       wide search. Returns (status, lines, record whose timing is shown, hints) or None."""
+    pool, seen = [], set()
+    for c in (decision.alternatives or []) + [decision.accepted]:
+        if c.id not in seen:
+            seen.add(c.id)
+            pool.append(c)
+    pool = pool[: MAX_ALTERNATIVES + 1]
+    synced = [c for c in pool if not c.instrumental and (c.synced_lyrics or c.lyricsfile)]
+    if not synced:
+        return None
+    parsed = {}
+    for c in sorted(synced, key=lambda c: _dur_gap(c, duration_ms)):
+        st, ln = build_lyrics(c, duration_ms, True)
+        if st in (WORD_SYNCED, LINE_SYNCED):
+            parsed[c.id] = (c, st, ln)
+    if not parsed:
+        return None
+    base, st_b, ln_b = min(parsed.values(), key=lambda t: _dur_gap(t[0], duration_ms))
+    disagree = False
+    word_pick = None
+    for c, st, ln in parsed.values():
+        if c.id == base.id:
+            continue
+        ag = timing_agreement(ln_b, ln)
+        if ag is None:
+            continue
+        pairs, med, mad = ag
+        if dbg is not None:
+            dbg.append(f"timing #{c.id} vs base #{base.id}: median {med:+.0f} ms MAD {mad:.0f} ms "
+                       f"({len(pairs)}/{len(ln_b)} lines)")
+        if abs(med) > DISAGREE_MS:
+            disagree = True
+        if st_b == WORD_SYNCED or st != WORD_SYNCED or word_pick is not None:
+            continue
+        if agrees(med, mad):
+            word_pick = (WORD_SYNCED, ln, c)
+        elif consistent(mad):
+            rt = retime_words(ln_b, ln, pairs)
+            if rt is not None:
+                word_pick = (WORD_SYNCED, rt, base)
+                if dbg is not None:
+                    dbg.append(f"re-timed words of #{c.id} onto #{base.id} lines")
+    hints = {"lrc_duration_ms": int(base.duration_s * 1000) if base.duration_s else None,
+             "timing_disagree": disagree}
+    if word_pick is not None:
+        return (*word_pick, hints)
+    return st_b, ln_b, base, hints
 _RANK = {WORD_SYNCED: 5, LINE_SYNCED: 4, UNSYNCED: 3, INSTRUMENTAL: 2, NOT_FOUND: 0}
 
 

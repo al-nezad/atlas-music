@@ -623,7 +623,7 @@ class LyricsService:
         self._lyrics_task = asyncio.ensure_future(self._lyrics_job(
             t["track_id"], self._lyrics_gen, t["artist"], t["title"], t["duration_ms"], t["source_app"], force))
 
-    async def _arm_autosync(self, tid, gen, status, lines, match, duration) -> None:
+    async def _arm_autosync(self, tid, gen, status, lines, match, duration, hints=None) -> None:
         """Hand the timed line starts (+ any cached offset for this LRCLIB record) to AutoSync."""
         if self._autosync is None:
             return
@@ -637,8 +637,10 @@ class LyricsService:
             cached = await self._db.call(asyncio.get_running_loop(), self._db.cache.get_sync, key)
         if not self._current(tid, gen):
             return
-        starts = [int(l["start_ms"]) for l in lines if isinstance(l.get("start_ms"), int)]
-        self._sync_info = {"track_id": tid, "starts_ms": starts, "key": key, "cached": cached}
+        timed = [l for l in lines if isinstance(l.get("start_ms"), int) and isinstance(l.get("end_ms"), int)]
+        self._sync_info = {"track_id": tid, "starts_ms": [int(l["start_ms"]) for l in timed],
+                           "ends_ms": [int(l["end_ms"]) for l in timed], "key": key, "cached": cached,
+                           "hints": hints or {}, "media_duration_ms": duration}
 
     def _current(self, tid: str, gen: int) -> bool:
         return (not self._stopped and self._track is not None and self._track["track_id"] == tid
@@ -658,7 +660,8 @@ class LyricsService:
                 log.info("lyrics from cache: %s", payload["status"])
                 self._emit("lyrics.loaded", lyrics_payload(tid, payload["status"], payload.get("lines"), payload.get("match")))
                 self._clear_error()
-                await self._arm_autosync(tid, gen, payload["status"], payload.get("lines"), payload.get("match"), duration)
+                await self._arm_autosync(tid, gen, payload["status"], payload.get("lines"), payload.get("match"),
+                                         duration, cached.get("hints"))
                 return
         if not force:
             # SEC-05: page-driven metadata can change every poll; only spend network requests once the
@@ -692,7 +695,8 @@ class LyricsService:
         self._emit("lyrics.loaded", payload)
         if status != ERROR:
             self._clear_error()
-            await self._arm_autosync(tid, gen, status, payload.get("lines"), payload.get("match"), duration)
+            await self._arm_autosync(tid, gen, status, payload.get("lines"), payload.get("match"), duration,
+                                     getattr(outcome, "hints", None))
         if status == ERROR:
             if outcome is None:
                 err = {"code": "LYRICS_LOOKUP_FAILED", "message": "Lyrics lookup failed", "recoverable": True}
@@ -700,6 +704,7 @@ class LyricsService:
                 err = {"code": "LRCLIB_NETWORK_ERROR", "message": "Could not reach lyrics server", "recoverable": True}
             self._raise_error(err)
         elif self._db is not None and not (status == NOT_FOUND and getattr(outcome, "degraded", False)):
-            saved = await self._db.call(loop, self._db.cache.put, key, payload)
+            saved = await self._db.call(loop, self._db.cache.put, key,
+                                        dict(payload, hints=getattr(outcome, "hints", None) or {}))
             if not saved:  # SEC-14: a failed save is reported, not silently assumed
                 log.warning("lyrics result not cached (status %s)", status)

@@ -91,6 +91,7 @@ class LookupOutcome:
     network_error: bool = False
     requests_made: int = 0
     degraded: bool = False  # some response was unusable: a not_found must not be cached
+    hints: dict = field(default_factory=dict)  # A6 timing hints for AutoSync (not part of the payload)
     debug: list[str] = field(default_factory=list)
 
     def payload(self, track_id: str) -> dict:
