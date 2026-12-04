@@ -234,6 +234,7 @@ class CommandPool:
 
 
 # ---- SEC-08: local HTTP server -------------------------------------------------------------------
+MAX_DRAIN_BYTES = 1024 * 1024
 SECURITY_HEADERS = {
     'X-Content-Type-Options': 'nosniff',
     'Cache-Control': 'no-cache, no-store, must-revalidate',
@@ -279,6 +280,26 @@ def make_server_class():
                 for k, v in SECURITY_HEADERS.items():   # static_file returns its own HTTPResponse
                     resp.set_header(k, v)
                 return resp
+
+            @app.route('/', method=['POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'])
+            @app.route('/<file:path>', method=['POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'])
+            def refuse(file=''):
+                # Drain (and discard) a bounded request body before answering, so Windows doesn't
+                # turn "close with unread data" into a TCP RST. Nothing is stored or logged.
+                try:
+                    n = int(bottle.request.environ.get('CONTENT_LENGTH') or 0)
+                except ValueError:
+                    n = 0
+                if n > MAX_DRAIN_BYTES:
+                    bottle.response.set_header('Connection', 'close')
+                    return deny(413)
+                stream = bottle.request.environ['wsgi.input']
+                while n > 0:
+                    chunk = stream.read(min(n, 65536))
+                    if not chunk:
+                        break
+                    n -= len(chunk)
+                return deny(405)
 
             def plain_error(err):
                 bottle.response.content_type = 'text/plain'

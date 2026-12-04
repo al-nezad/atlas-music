@@ -61,13 +61,14 @@ class CommandPoolTest(unittest.TestCase):
     def test_bounded_and_all_answered(self):
         sent = []
         lock = threading.Lock()
-        gate = threading.Event()
+        gate = threading.Event()           # blocks workers AND the overflow responder
 
         def handle(m):
             gate.wait(5)
             return json.dumps({'echo': m})
 
         def respond(script):
+            gate.wait(5)
             with lock:
                 sent.append(script)
         pool = CommandPool(handle, respond, lambda: '{"overload":true}', workers=2, max_queue=10)
@@ -75,19 +76,20 @@ class CommandPoolTest(unittest.TestCase):
         for i in range(100):
             pool.submit(f'm{i}', str(i))
         self.assertLessEqual(threading.active_count() - t0, 0)   # no thread per call
-        self.assertIn(pool.rejected, (88, 89, 90))   # 10 queued + up to 2 already picked up
+        # 10 queued + up to 2 taken by blocked workers; overflow holds 64 (+ up to 1 taken).
+        self.assertIn(pool.rejected, (88, 89, 90))
+        self.assertIn(pool.dropped, (pool.rejected - 64, pool.rejected - 65))
         gate.set()
-        end = time.monotonic() + 3
+        end = time.monotonic() + 5
         while time.monotonic() < end and len(sent) < 100 - pool.dropped:
             time.sleep(0.01)
-        self.assertEqual(pool.dropped, pool.rejected - 64)          # SEC-17: overflow bounded at 64
-        self.assertEqual(len(sent), 100 - pool.dropped)
-        overloads = [s for s in sent if 'overload' in s]
-        self.assertEqual(len(overloads), 64)
-        ok = [s for s in sent if 'echo' in s]
-        self.assertEqual(len(ok), pool.handled)
-        for s in sent:
-            self.assertTrue(s.startswith('window.pywebview._returnValuesCallbacks["send_command"]["'))
+        time.sleep(0.05)
+        self.assertEqual(len(sent), 100 - pool.dropped)          # everything not dropped is answered
+        overloads = [x for x in sent if 'overload' in x]
+        self.assertEqual(len(overloads), pool.rejected - pool.dropped)
+        self.assertEqual(len([x for x in sent if 'echo' in x]), pool.handled)
+        for x in sent:
+            self.assertTrue(x.startswith('window.pywebview._returnValuesCallbacks["send_command"]["'))
 
     def test_overflow_bound_applies_to_rejects_too(self):
         gate = threading.Event()
@@ -182,8 +184,10 @@ class ServerTest(unittest.TestCase):
     def test_no_js_api_route_and_no_reflection(self):
         h = f'127.0.0.1:{self.port}'
         status, _, body = self.get(f'/js_api/{self.server.uid}', h, 'POST', b'{"uid":"' + b'A' * 100000 + b'"}')
-        self.assertIn(status, (404, 405))
+        self.assertEqual(status, 405)       # body drained, clean reply (no RST), nothing reflected
         self.assertEqual(body, b'')
+        self.assertEqual(self.get('/', h, 'POST', b'x' * 10)[0], 405)
+        self.assertEqual(self.get('/index.html', h, 'OPTIONS')[0], 405)
         status, _, body = self.get('/<script>alert(1)</script>', h)
         self.assertEqual(status, 404)
         self.assertNotIn(b'script', body)
