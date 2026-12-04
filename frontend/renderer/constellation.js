@@ -32,6 +32,14 @@ const CFG = {
     wrapFrac: 0.62, wrapMin: 420, wrapMax: 1400, staticView: 0.5,
   },
 };
+// Screen-filling scatter layout for timed lyrics (one line on screen). Sizes are given at a reference
+// viewport and scaled with the window: newborn word ~44 px at 1100×700 (full), ~72 px at 1080p
+// (fullscreen), ~26 px in mini; past words ~22/39/15 px.
+const SCATTER = {
+  full: { refW: 1100, refH: 700, font: 22, activeScale: 2.0, star: 22, redDot: 42, labelGap: 8 },
+  fullscreen: { refW: 1920, refH: 1080, font: 39, activeScale: 1.85, star: 30, redDot: 62, labelGap: 12 },
+  mini: { refW: 460, refH: 260, font: 15, activeScale: 1.73, star: 15, redDot: 28, labelGap: 6 },
+};
 const FS_SCALED = ['font', 'gapMin', 'gapMax', 'amp', 'jit', 'rowDy', 'lineGap', 'lineMin', 'meander', 'meanderMax', 'maxDist', 'star', 'redDot', 'wrapMin', 'wrapMax'];
 const BIRTH_MS = 250;     // spark flash duration
 const LINK_DRAW_MS = 230; // link from the previous star draws itself
@@ -61,7 +69,7 @@ export function createConstellation(canvas) {
 
   let W = 0, H = 0, DPR = 1;
   let mode = 'full';
-  let track = null, lyricsSrc = null, model = null, wrapUsed = 0, fontUsed = 0;
+  let track = null, lyricsSrc = null, model = null, wrapUsed = 0, fontUsed = 0, builtW = 0, builtH = 0;
   let destroyed = false, errCount = 0;
   let time = 0, driftT = 0, panPhase = 0;
   let G = 0, ambientAmt = 1;
@@ -115,9 +123,44 @@ export function createConstellation(canvas) {
     return Math.round(Math.max(c.wrapMin, Math.min(c.wrapMax, raw)));
   };
 
+  /** Safe area for scatter placement, in screen-centre coordinates (UI overlays avoided). */
+  function scatterView() {
+    const mx = W * 0.06;
+    let top, bottom;
+    const avoid = [];
+    const R = (x1, y1, x2, y2) => ({ x1: x1 - W / 2, y1: y1 - H / 2, x2: x2 - W / 2, y2: y2 - H / 2 });
+    if (mode === 'mini') { top = Math.max(12, H * 0.07); bottom = H - 62; }
+    else if (mode === 'fullscreen') { top = H * 0.07; bottom = H * 0.9; }
+    else {
+      top = Math.max(84, H * 0.06); bottom = H * 0.94;
+      avoid.push(R(0, H - 128, 372, H));          // player card (bottom-left)
+      avoid.push(R(W - 240, H - 118, W, H));      // offset control (bottom-right)
+    }
+    return { W, H, safe: { x1: mx - W / 2, y1: top - H / 2, x2: W / 2 - mx, y2: bottom - H / 2 }, avoid };
+  }
+
   function rebuild() {
     model = null;
     if (!lyricsSrc || W < 10 || H < 10) return;
+    builtW = W; builtH = H;
+    const timed = lyricsSrc.status === 'word_synced' || lyricsSrc.status === 'line_synced';
+    if (timed) {
+      const sc = SCATTER[mode] || SCATTER.full;
+      const k = Math.max(0.7, Math.min(1.6, Math.min(W / sc.refW, H / sc.refH)));
+      const c = { ...cfg(), ...sc, anchorY: 0.5 };
+      for (const key of ['font', 'star', 'redDot', 'labelGap']) c[key] = Math.round(sc[key] * k * 10) / 10;
+      c.font = Math.max(13, c.font);
+      fontUsed = cfg().font; wrapUsed = wrapWidth();
+      try {
+        model = buildModel(lyricsSrc, { seed: lyricsSrc.track_id ?? '', cfg: c, wrapW: wrapUsed, measure, view: scatterView() });
+        if (!model.lines.length) model = null;
+        else if (!model.scatter) model = null; // missing timestamps → fall through to static layout
+      } catch (e) {
+        console.error('[constellation] scatter layout failed', e);
+        model = null;
+      }
+      if (model) { cam.snap = true; return; }
+    }
     const c = { ...cfg() };
     if (params.bench) { c.maxSec = 4; c.secSameLineOnly = false; }
     wrapUsed = wrapWidth();
@@ -214,6 +257,11 @@ export function createConstellation(canvas) {
     if (cur >= 0 && gf === 0 && nxt >= 0) { base = nxt; k = 1.2; }
     let tx = L[base].cx, ty = L[base].cy;
     if (k === 3.5) k = 2.8; // gentle glide to each new line's centre
+    if (m.scatter) {
+      // words fill the screen: camera stays home, leaning ≤ 4 % toward the newest star
+      const nb = activeIdx >= 0 ? m.words[activeIdx] : null;
+      tx = nb ? nb.sx0 * 0.04 : 0; ty = nb ? nb.sy0 * 0.04 : 0; k = 1.5;
+    }
     return { tx, ty, k, ambientT, activeIdx, cur, dissolveLine: dissolving ? cur - 1 : -1, dissolveT };
   }
 
@@ -279,6 +327,28 @@ export function createConstellation(canvas) {
       visLines.push(i);
       // dissolving line: stars/labels drift outward from the line centre and slightly upward
       const sc = i === dissLine ? 1 - (1 - clamp01(dissT / DISSOLVE_MS)) ** 2 : 0;
+      if (m.scatter) {
+        // star fixed where it was born; label sits on its side and grows away from the star
+        for (let idx = l.w0; idx < l.w0 + l.n; idx++) {
+          const w = words[idx];
+          const s = w.act > 0.001 ? scaleOf(m, w, c) : 1;
+          m.sc[idx] = s;
+          const hw = (w.w * s) / 2, hh = (w.h * s) / 2;
+          let sx = w.sx0, sy = w.sy0;
+          if (sc > 0) {
+            const jit = reduced ? 3 : 18;
+            sx += sx * (reduced ? 0.03 : 0.12) * sc + Math.cos(w.ph) * jit * sc;
+            sy += sy * (reduced ? 0.03 : 0.12) * sc + Math.sin(w.ph) * jit * sc - (reduced ? 2 : 12) * sc;
+          }
+          m.sx[idx] = sx; m.sy[idx] = sy;
+          m.px[idx] = sx + w.lx * hw + w.lgx + (w.ly ? w.shift * hw : 0);
+          m.py[idx] = sy + w.ly * hh + w.lgy;
+          const age = m.age[idx];
+          m.wa[idx] = w.wv * (age < 0 ? 1 : Math.min(1, age / 60));
+          m.vis[idx] = m.wa[idx] > 0.004 ? 1 : 0;
+        }
+        continue;
+      }
       for (const row of l.rows) {
         let tot = 0;
         for (const idx of row) {
@@ -410,7 +480,7 @@ export function createConstellation(canvas) {
         const w = words[idx];
         const tw = 0.5 + 0.5 * Math.sin(time * w.fq + w.ph);
         const size = baseStar * w.starScale * (1 - twAmp * 0.2 + twAmp * 0.4 * tw) * (1 + 0.6 * w.act);
-        const alpha = Sa * wa * (w.st === ST_PAST ? 0.85 : 1) * (1 - twAmp * 0.4 * (1 - tw));
+        const alpha = Sa * wa * (w.st === ST_PAST ? 0.9 : 1) * (1 - twAmp * 0.4 * (1 - tw));
         ctx.globalAlpha = alpha > 1 ? 1 : alpha;
         ctx.drawImage(w.st === ST_PAST ? sprites.past : sprites.gold, m.sx[idx] - size / 2, m.sy[idx] - size / 2, size, size);
         counts.stars++;
@@ -483,7 +553,7 @@ export function createConstellation(canvas) {
   }
 
   function render(pos, playing, dt) {
-    const c = cfg();
+    const c = model?.cfg ?? cfg();
     const twAmp = reduced ? 0.12 : 0.45;
     time += dt;
     driftT += dt * (reduced ? 0 : playing ? 1 : 0.4);
@@ -500,7 +570,10 @@ export function createConstellation(canvas) {
     let st = { tx: cam.x, ty: cam.y, k: 3.5, ambientT: 1, activeIdx: -1, cur: -1 };
     if (m) {
       G = approach(G, 1, 3, dt);
-      st = m.lineTimed && pos != null ? updateTimed(m, pos, dt) : updateStatic(m, dt);
+      if (m.scatter && pos == null) { // no clock yet: nothing is "sung" → ambient sky only
+        for (let i = 0; i < m.lines.length; i++) m.lineL[i] = m.lineS[i] = approach(m.lineL[i], 0, 8, dt);
+        st = { tx: 0, ty: 0, k: 2, ambientT: 1, activeIdx: -1, cur: -1 };
+      } else st = m.lineTimed && pos != null ? updateTimed(m, pos, dt) : updateStatic(m, dt);
     } else {
       G = 0;
     }
@@ -608,7 +681,7 @@ export function createConstellation(canvas) {
         if (sprites.dpr !== Math.min(3, DPR)) sprites = createSprites(DPR);
         bg.resize(ctx, W, H, DPR);
         border.resize(W, H, DPR);
-        if (lyricsSrc && (!model || Math.abs(wrapWidth() - wrapUsed) > 24 || cfg().font !== fontUsed)) rebuild();
+        if (lyricsSrc && (!model || (model.scatter && (Math.abs(W - builtW) > 2 || Math.abs(H - builtH) > 2)) || Math.abs(wrapWidth() - wrapUsed) > 24 || cfg().font !== fontUsed)) rebuild();
       } catch (e) { console.error('[constellation.resize]', e); }
     },
 

@@ -9,13 +9,13 @@ function makeCanvas(w, h) {
 }
 
 /** 4-point sparkle with a soft halo. `S` is the sprite size in device px. */
-function sparkle(S, core, glow, { halo = 0.75, waist = 0.055, spike = 0.46, dot = 0.1 } = {}) {
+function sparkle(S, core, glow, { halo = 0.95, waist = 0.06, spike = 0.46, dot = 0.12 } = {}) {
   const c = makeCanvas(S, S), g = c.getContext('2d');
   const m = S / 2;
   const rg = g.createRadialGradient(m, m, 0, m, m, m);
   rg.addColorStop(0, rgba(glow, halo));
-  rg.addColorStop(0.12, rgba(glow, halo * 0.6));  // tight bright bloom
-  rg.addColorStop(0.3, rgba(glow, halo * 0.22));
+  rg.addColorStop(0.12, rgba(glow, halo * 0.7));  // tight bright bloom
+  rg.addColorStop(0.3, rgba(glow, halo * 0.26));
   rg.addColorStop(0.6, rgba(glow, halo * 0.05));
   rg.addColorStop(1, rgba(glow, 0));
   g.fillStyle = rg;
@@ -101,8 +101,8 @@ export function createSprites(dpr = 1) {
   return {
     dpr: d,
     // star sprite is drawn at ~10–20 css px; keep source ≈ 2× device size for clean downsampling
-    gold: sparkle(Math.round(40 * d), RGB.goldCore, RGB.goldGlow),
-    past: sparkle(Math.round(40 * d), RGB.pastCore, RGB.pastGlow, { halo: 0.55 }),
+    gold: sparkle(Math.round(52 * d), RGB.goldCore, RGB.goldGlow),
+    past: sparkle(Math.round(52 * d), RGB.pastCore, RGB.pastGlow, { halo: 0.7 }),
     tiny: sparkle(Math.round(16 * d), RGB.dustWarm, RGB.goldGlow, { halo: 0.3, waist: 0.07, dot: 0.07 }),
     red: redDot(Math.round(64 * d)),
     glow: labelGlow(Math.round(64 * d)),

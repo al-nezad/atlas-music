@@ -8,7 +8,7 @@ export const CRIMSON_GLOW = '#B00035';
 // Label fill styles (alpha is part of the style; line visibility multiplies via globalAlpha).
 export const LABEL = {
   upcoming: 'rgba(226, 196, 152, 0.92)', // sand
-  past: 'rgba(222, 186, 146, 0.76)',     // sung words of the current line: still clearly visible
+  past: 'rgba(226, 192, 152, 0.8)',      // sung words of the current line: still clearly visible
   active: 'rgb(255, 238, 208)',          // bright gold-cream
   lit: 'rgba(242, 216, 172, 0.96)',      // line_synced current line
   static: 'rgba(226, 196, 152, 0.9)',    // unsynced

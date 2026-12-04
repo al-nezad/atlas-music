@@ -3,6 +3,7 @@
 import { rngFor } from './rng.js';
 import { FONT_FAMILY } from './theme.js';
 import { estimateWordTimes } from './estimate.js';
+import { scatterLine } from './scatter.js';
 
 export const MAX_LINES = 1500;
 export const MAX_WORDS = 6000;
@@ -39,6 +40,7 @@ export function buildModel(lyrics, opt) {
   const wordTimed = status === 'word_synced';
   let lineTimed = status === 'word_synced' || status === 'line_synced';
   let estimated = false;
+  const scatter = !!opt.view && lineTimed;
   const font = `${cfg.weight} ${cfg.font}px ${FONT_FAMILY}`;
   const fs = cfg.font;
   const src = Array.isArray(lyrics.lines) ? lyrics.lines : [];
@@ -70,6 +72,35 @@ export function buildModel(lyrics, opt) {
     if (!toks.length) continue;
 
     const rng = rngFor(seed, 'line', lineId);
+
+    // --- scatter layout (timed lyrics, one line on screen): stars spread over the whole screen ----
+    if (scatter) {
+      const items = toks.map((t) => ({ text: t.text, start: t.start, end: t.end, w: Math.max(4, measure(t.text, font)), h: fs }));
+      const pos = scatterLine(items, opt.view, { seed, lineId, activeScale: cfg.activeScale, gap: cfg.labelGap, star: cfg.star });
+      const w0 = words.length;
+      let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
+      items.forEach((it, i) => {
+        const p = pos[i], next = items[i + 1];
+        x1 = Math.min(x1, p.sx - it.w); x2 = Math.max(x2, p.sx + it.w);
+        y1 = Math.min(y1, p.sy - it.h * 2); y2 = Math.max(y2, p.sy + it.h * 2);
+        words.push({
+          text: it.text, li: lines.length, row: 0,
+          x: p.sx, y: p.sy, w: it.w, h: it.h,
+          sx0: p.sx, sy0: p.sy, lx: p.lx, ly: p.ly, lgx: p.lgx, lgy: p.lgy, shift: p.shift,
+          ox: 0, ox2: 0, oy: 0, oy2: 0,
+          start: it.start ?? (wordTimed ? lStart : null),
+          end: it.end ?? (next?.start ?? (wordTimed ? lEnd : null)),
+          starScale: rng.range(0.85, 1.15),
+          ph: rng.range(0, Math.PI * 2), fq: rng.range(0.7, 1.9),
+          ph2: rng.range(0, Math.PI * 2), fq2: rng.range(1.3, 3.1),
+          st: 0, act: 0, popT: 9, wv: 0,
+        });
+      });
+      const line = { id: lineId, start: lStart, end: lEnd, cx: 0, cy: 0, hh: 0, x1, y1, x2, y2, w0, n: items.length, rows: [items.map((_, i) => w0 + i)] };
+      lines.push(line);
+      prev = line;
+      continue;
+    }
 
     // --- items: measure + star placement variant ------------------------------------------
     const items = toks.map((t) => {
@@ -190,8 +221,8 @@ export function buildModel(lyrics, opt) {
   const sx0 = new Float32Array(n), sy0 = new Float32Array(n);
   for (let i = 0; i < n; i++) {
     const w = words[i];
-    sx0[i] = w.x + w.ox * (w.w / 2) + w.ox2;
-    sy0[i] = w.y + w.oy * (w.h / 2) + w.oy2;
+    sx0[i] = scatter ? w.sx0 : w.x + w.ox * (w.w / 2) + w.ox2;
+    sy0[i] = scatter ? w.sy0 : w.y + w.oy * (w.h / 2) + w.oy2;
   }
 
   // --- links ------------------------------------------------------------------------------
@@ -205,10 +236,10 @@ export function buildModel(lyrics, opt) {
   lines.forEach((l, i) => {
     for (let j = 1; j < l.n; j++) add(l.w0 + j - 1, l.w0 + j, LINK_SEQ);
     const nx = lines[i + 1];
-    if (nx) add(l.w0 + l.n - 1, nx.w0, LINK_BRIDGE);
+    if (nx && !scatter) add(l.w0 + l.n - 1, nx.w0, LINK_BRIDGE);
   });
   const deg = new Uint8Array(n);
-  const maxD2 = cfg.maxDist * cfg.maxDist;
+  const maxD2 = scatter ? 0 : cfg.maxDist * cfg.maxDist; // scatter: only the sung-order chain (criss-cross)
   lines.forEach((l, i) => {
     const cand = [];
     const nx = cfg.secSameLineOnly ? null : lines[i + 1];
@@ -241,6 +272,7 @@ export function buildModel(lyrics, opt) {
 
   return {
     // estimated line_synced words behave like word_synced in the renderer (birth + red-dot active word)
+    scatter: scatter && lineTimed, cfg,
     status, wordTimed: (wordTimed || estimated) && lineTimed, estimated: estimated && lineTimed, lineTimed, font, fs,
     lines, words, starts,
     links: { a: Int32Array.from(la), b: Int32Array.from(lb), t: Uint8Array.from(lt) },
