@@ -178,3 +178,48 @@ Window chrome: thin glowing crimson frame (1px, outer glow), rounded 10 px.
 
 Serve repo root: `python -m http.server 5178` → `http://localhost:5178/frontend/index.html?mock=word|line|unsynced|none|nosession`.
 Without `window.pywebview`, `core/mock.js` replays `contracts/fixtures/*.json` with a fake clock and answers commands.
+
+---
+
+# v1.1 amendments (2026-12-05, user feedback) — these override v1.0 where they conflict
+
+## A. Stars are born one by one (all modes)
+User feedback from the reference reel: **nothing is pre-drawn.** A word's star + label does not exist on screen
+until its moment; the constellation *builds up* as the song plays.
+- `word_synced`: word `i` appears at its `start_ms` (birth animation ~250 ms: spark flash, then label fades in;
+  the link from the previous word's star draws itself toward the new star). Upcoming words are **invisible**
+  (the v1.0 "next line fades in 600 ms early" preview is removed). Past words stay, dimming with age; old
+  lines drift out of frame as the camera follows. On seek backwards, words after the new position disappear.
+- `line_synced`: at the line's `start_ms` its words are born in a quick cascade (≤ 60 ms apart, whole line
+  visible within 400 ms) — a draw-in effect, deliberately much faster than singing so it does not pretend
+  to be word timing.
+- `unsynced`: unchanged (static readable constellation, no highlight).
+
+## B. Fullscreen mode
+`window.set_mode {"mode":"fullscreen"}` → true OS fullscreen (pywebview `toggle_fullscreen`). Exit via
+`window.set_mode {"mode":"full"|"mini"}` (back to the mode before fullscreen). Keys: **F11** toggles,
+**Esc** exits. `settings.changed.mode` reports `"fullscreen"` while active; the **persisted** mode is never
+`fullscreen` (restart opens in the last windowed mode). `body[data-mode="fullscreen"]`.
+Look: background pure **`#000000`**, no tint/vignette colour (sparse faint dust allowed), stars born one by one,
+no window frame; UI chrome hidden, shown briefly on mouse move (auto-hide after 2 s).
+**Screen border glows with the beat** (see C).
+
+## C. `audio.pulse` event (Python → JS, ~30 Hz, only while mode == "fullscreen")
+```json
+{"level":0.42,"bass":0.61,"beat":true,"strength":0.8,"seq":1234}
+```
+`level` = smoothed loudness 0..1 (auto-gain normalised), `bass` = smoothed 40–150 Hz energy 0..1,
+`beat` = true on the frame a bass onset is detected (refractory ≥ 150 ms), `strength` 0..1.
+Source: WASAPI loopback of the default output device via **PyAudioWPatch** (installed in .venv; `soundcard`
+crashes on Py 3.13 — do not use). Analysis in memory only: **no audio is stored, logged or sent anywhere.**
+Capture runs only while fullscreen is active; stops within 1 s after leaving. If capture fails → no pulses
+(renderer falls back to a slow steady breathing glow) + one `app.error` `{code:"AUDIO_UNAVAILABLE",recoverable:true}`.
+Delivery is lossy: only the latest pulse matters; never queue a backlog. JS: store does **not** keep pulses
+(no subscriber notifications at 30 Hz); `bus.emit('audio.pulse', p)` → `main.js` → `renderer.pulse(p)`.
+
+## D. Interface additions
+- Renderer: `setMode("full"|"mini"|"fullscreen")`, new `pulse(p /* audio.pulse payload */)`.
+- Backend: `backend/audio.py` → `class AudioPulse: __init__(emit); start(); stop()` (own thread; idempotent;
+  stop joins ≤ 1 s; reopens the device if the default output changes; never raises into caller).
+- Integration starts/stops `AudioPulse` on entering/leaving fullscreen.
+- Mock: `?mock=word&mode=fullscreen` starts in fullscreen-look with synthetic 120 BPM pulses.

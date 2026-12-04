@@ -1,0 +1,3 @@
+gzip bomb: 2087282 compressed bytes -> ~2048 MiB inflated
+bomb : {'r': 'LrclibResponseError: response too large', 't': 0.008166100014932454}; compressed bytes written by server before client aborted: 311296
+drip : {'r': 'STILL BLOCKED after 45 s (TOTAL_DEADLINE_S=15.0)'}; bytes dripped so far 45

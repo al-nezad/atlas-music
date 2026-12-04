@@ -1,0 +1,76 @@
+
+== 1. normalize/matcher cost on hostile titles
+  [      0.6 ms] build_plan GSMTC title (open bracket + promo words, no close, 504 ch)
+  [      6.7 ms] build_plan GSMTC title (many open brackets, 512 ch)
+  [      0.0 ms] build_plan GSMTC title (brackets + spaces, 512 ch)
+  [      0.4 ms] build_plan GSMTC title (dash splits, 512 ch)
+  [      0.1 ms] build_plan GSMTC title (feat chain, 512 ch)
+  [      0.1 ms] build_plan GSMTC title (trailing promo near miss, 512 ch)
+  [    100.1 ms] clean_title LRCLIB trackName "([" * 1024 (2048 ch)
+  [    406.9 ms] clean_title LRCLIB trackName "([" * 2048 (4096 ch)
+  [   1604.9 ms] clean_title LRCLIB trackName "([" * 4096 (8192 ch)
+  [   7179.4 ms] clean_title LRCLIB trackName "([" * 8192 (16384 ch)
+  [    268.3 ms] clean_title LRCLIB trackName "(official " no close (16384 ch)
+  [   3921.1 ms] clean_title LRCLIB trackName "(official " no close (65536 ch)
+  [     16.5 ms] clean_title LRCLIB trackName dash splits (64K)
+  [   7860.2 ms] matcher.decide ONE poisoned candidate "Starboy ([([..." (8 KiB)
+  [   4063.7 ms] clean_title "([" * 6144 (12 KiB) on worker while ticker runs
+     -> worst gap of a 10 ms ticker thread: 2288 ms (GIL held by re engine)
+  [    246.5 ms] matcher.decide one candidate (64K random-ish title+artist)
+
+== 2. YAML lyricsfile
+  [      3.8 ms] billion-laughs alias bomb (9^9 refs) in text field  -> RAISED backend.parser.ParseError: text not a string
+  [    345.1 ms] alias bomb as words list x2000 lines  -> RAISED backend.parser.ParseError: word not a mapping
+  [    939.3 ms] nesting depth 20000  -> RAISED backend.parser.ParseError: yaml too deep
+  [      2.5 ms] int literal 5000 digits (int_max_str_digits)  -> RAISED builtins.ValueError: Exceeds the limit (4300 digits) for integer string conversion: value has 5000 digits; use sys.set_in
+  [      0.3 ms] out-of-range timestamp scalar 9999-99-99  -> RAISED builtins.ValueError: month must be in 1..12
+  [      0.3 ms] out-of-range timestamp in text  -> RAISED builtins.ValueError: month must be in 1..12
+  [      0.6 ms] YAML 1.1 coercion of text (yes/null/0x1F)
+     -> ['true', '31']
+  [   1108.1 ms] 1 MB YAML (999001 B), 1999 lines
+  [   1672.9 ms] ~1 MB flow YAML, 300 words/line (277328 B)
+  [      2.7 ms] build_lyrics with lyricsfile=5000-digit int (falls back to LRC?)  -> RAISED builtins.ValueError: Exceeds the limit (4300 digits) for integer string conversion: value has 5000 digits; use sys.set_in
+  [      0.4 ms] build_lyrics with lyricsfile containing bad timestamp  -> RAISED builtins.ValueError: month must be in 1..12
+
+== 3. LRC worst cases
+  [    258.9 ms] LRC 3999 lines same timestamp (O(n^2) end search)
+  [      0.1 ms] LRC 1 line with 100k stamps (1 MB)  -> RAISED backend.parser.ParseError: LRC too large
+
+== 4. redirect Location parser differential (urlsplit vs urllib3/requests)
+  Location='https://evil.example\\@lrclib.net/api/get'   _check_url=ALLOWED                urlsplit.host='lrclib.net'           requests.host='evil.example'
+  Location='https://lrclib.net\\@evil.example/'          _check_url=refused                urlsplit.host='evil.example'         requests.host='lrclib.net'
+  Location='https://evil.example%5C@lrclib.net/'         _check_url=ALLOWED                urlsplit.host='lrclib.net'           requests.host='lrclib.net'
+  Location='https://lrclib.net:443@evil.example/'        _check_url=refused                urlsplit.host='evil.example'         requests.host='evil.example'
+  Location='https://lrclib.net:abc/'                     _check_url=UNCAUGHT ValueError    urlsplit.host='lrclib.net'           requests.host='<InvalidURL>'
+  Location='//evil.example/x'                            _check_url=refused                urlsplit.host='evil.example'         requests.host='evil.example'
+  Location='https:evil.example/x'                        _check_url=ALLOWED                urlsplit.host='lrclib.net'           requests.host='lrclib.net'
+  Location='https://LRCLIB.NET./api'                     _check_url=refused                urlsplit.host='lrclib.net.'          requests.host='lrclib.net.'
+  Location='https://lrclib.net%2eevil.example/'          _check_url=refused                urlsplit.host='lrclib.net%2eevil.example' requests.host='lrclib.net.evil.example'
+
+== 5. LrclibClient transport with a fake session (no network)
+  [      3.6 ms] 200 without Content-Length streaming 655 MB  -> RAISED backend.lrclib.LrclibResponseError: response too large
+     -> bytes consumed before abort: 2162688
+  [      0.0 ms] Content-Length 1 GB  -> RAISED backend.lrclib.LrclibResponseError: response too large
+  [      0.0 ms] 302 -> http:// downgrade  -> RAISED backend.lrclib.LrclibResponseError: redirect to foreign host refused
+  [      0.0 ms] 302 -> https://lrclib.net:abc/ (bad port)  -> RAISED builtins.ValueError: Port could not be cast to integer value as 'abc'
+  [      0.1 ms] 302 -> https://evil.example\@lrclib.net/ (differential)
+     -> session.get URLs: [('https://lrclib.net/api/search', {'q': 'a'}), ('https://evil.example\\@lrclib.net/api/search', None)]
+  [      0.8 ms] 200 KB nested JSON  -> RAISED backend.lrclib.LrclibResponseError: invalid json
+  [      0.0 ms] query param > 500 chars  -> RAISED backend.lrclib.LrclibResponseError: bad query parameter
+
+== 6. GSMTC metadata strings
+  _s(): len 651 -> 512; contains NUL=False, BEL=True, ESC=True, CRLF=True, RLO=True, lone surrogate=True
+  build_plan primary title (repr, 80 ch): '\u202eevil\u202c <img src=x onerror=alert(1)> \x07\x1b[31m INJ \ud800 AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'
+  cache_key (repr, 80 ch): 'artist|evil img src x onerror alert 1 31m inj aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+  requests encodes lone surrogate: RAISED UnicodeEncodeError (caught as LrclibNetworkError? False)
+  track_id hash of lone surrogate uses errors=replace: OK (service.py:458)
+  artwork: non-image bytes -> None ; 1.6 MB jpeg -> None
+  artwork: JPEG magic + HTML payload -> data:image/jpeg;base64,/9j/PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0P
+
+== 7. SQLite cache
+  put() with lone surrogate key RAISED UnicodeEncodeError: 'utf-8' codec can't encode character '\ud800' in position 26: surrogates not allowed
+  put(evil key) -> None ; table still exists, rows = 0
+cache unusable (DatabaseError); recreating
+  corrupt DB -> recreated, rows = 0
+
+DONE

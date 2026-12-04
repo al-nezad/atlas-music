@@ -45,6 +45,8 @@ async function boot() {
     if (key === 'settings') document.body.dataset.mode = s.settings.mode;
   });
 
+  bus.on('audio.pulse', (p) => { if (renderer?.pulse && p) safe(() => renderer.pulse(p)); });
+
   const resize = () => safe(() => renderer?.resize(window.innerWidth, window.innerHeight, window.devicePixelRatio || 1));
   window.addEventListener('resize', resize);
   resize();

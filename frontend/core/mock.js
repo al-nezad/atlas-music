@@ -13,6 +13,19 @@ export async function startMock(bridge, store, kind) {
   let pos = startMs;
   let anchor = Date.now();
   let settings = { offset_ms: 0, mode: 'full', always_on_top: false };
+  let prevMode = 'full';
+  // Synthetic 120 BPM audio pulses while in fullscreen (real app: WASAPI loopback in Python).
+  let pulseTimer = null, pulseSeq = 0;
+  const setPulses = (on) => {
+    if (on && !pulseTimer) {
+      const t0 = performance.now();
+      pulseTimer = setInterval(() => {
+        const t = (performance.now() - t0) / 1000, ph = (t * 2) % 1; // 2 beats/s
+        const env = Math.exp(-ph * 6);
+        emit('audio.pulse', { level: 0.35 + 0.3 * env, bass: env, beat: ph < 1 / 30 * 2, strength: 0.8, seq: ++pulseSeq });
+      }, 33);
+    } else if (!on && pulseTimer) { clearInterval(pulseTimer); pulseTimer = null; }
+  };
   const track = kind === 'nosession' ? null : await fx('track');
   let lyrics = null;
   if (track) {
@@ -43,9 +56,11 @@ export async function startMock(bridge, store, kind) {
       emit('settings.changed', settings);
     },
     'window.set_mode': (p) => {
-      if (p.mode !== 'full' && p.mode !== 'mini') throw 'INVALID_ARGUMENT';
+      if (!['full', 'mini', 'fullscreen'].includes(p.mode)) throw 'INVALID_ARGUMENT';
+      if (p.mode === 'fullscreen' && settings.mode !== 'fullscreen') prevMode = settings.mode;
       settings = { ...settings, mode: p.mode, always_on_top: p.mode === 'mini' ? true : settings.always_on_top };
       emit('settings.changed', settings);
+      setPulses(p.mode === 'fullscreen');
     },
     'window.minimize': () => {},
     'window.close': () => {},
@@ -67,6 +82,7 @@ export async function startMock(bridge, store, kind) {
   });
 
   // Simulate backend start-up: state first, lyrics arrive a bit later, heartbeats every 2 s.
+  if (params.get('mode') === 'fullscreen') { settings = { ...settings, mode: 'fullscreen' }; setPulses(true); }
   emit('settings.changed', settings);
   emit('app.state', { status: track ? 'ready' : 'no_session', message: null });
   emit('track.changed', track);

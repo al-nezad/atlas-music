@@ -1,0 +1,2 @@
+legit record only                    -> status=line_synced match={'lrclib_id': 1, 'artist': 'The Weeknd', 'title': 'Starboy', 'score': 1.0}
+legit + poisoned word-sync record    -> lookup() RAISED ValueError: month must be in 1..12  (service._lyrics_job turns this into status=error + app.error LYRICS_LOOKUP_FAILED; not cached, so every retry fails the same way)

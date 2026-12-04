@@ -1,0 +1,18 @@
+ORIGINAL regexes:
+  [  103662.8 ms] "([" * 32768 (64 KiB)
+PATCHED regexes, no cap:
+  [      15.7 ms] "([" * 32768 (64 KiB)
+  [    3849.9 ms] "(official " no close (64 KiB)
+  [      27.7 ms] "(" + "a " * 32767 (64 KiB, single open bracket)
+PATCHED regexes + 512-char cap:
+  [       0.1 ms] "([" * 256 (512)
+  [       0.4 ms] "(official " no close (512)
+  [       0.2 ms] "(" + "a " * 255 (512)
+tests/backend with patched regexes:
+cache unusable (DatabaseError); recreating
+lookup crashed: RuntimeError
+----------------------------------------------------------------------
+Ran 98 tests in 1.647s
+
+OK
+  OK

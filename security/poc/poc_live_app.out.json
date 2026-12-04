@@ -1,0 +1,233 @@
+{
+  "data_dir": "C:\\Users\\Nezad\\AppData\\Local\\Temp\\starlyrics-secpoc-csychk_5",
+  "pid": 36708,
+  "server": {
+    "address": "http://127.0.0.1:14392/",
+    "port": 14392,
+    "root_path": "C:\\PC\\starlyrics\\frontend",
+    "uid": "9e16f3d6-f026-11f1-9ec4-9074ae46d4d9",
+    "uid_version": 1,
+    "uid_node_is_mac": "0x9074ae46d4d9",
+    "uid_clock_seq_bits": 14,
+    "uid_time_utc": "2026-12-04 21:06:47",
+    "js_callback_registered": []
+  },
+  "page_origin": "http://127.0.0.1:14392",
+  "pywebview_keys": "[\"token\",\"platform\",\"api\",\"_eventHandlers\",\"_returnValuesCallbacks\",\"_createApi\",\"_jsApiCallback\",\"_checkValue\",\"_asyncCallback\",\"_isPromise\",\"stringify\",\"_getNodeId\",\"_insertNode\",\"_loadCss\",\"_processElements\",\"_debounce\",\"state\",\"domJSON\"]",
+  "pywebview_api_keys": "[\"send_command\"]",
+  "listening_sockets_of_app_pid": [
+    "TCP 127.0.0.1:14392 0.0.0.0:0 LISTENING 36708"
+  ],
+  "external_process": {
+    "index": {
+      "status": "HTTP/1.0 200 OK",
+      "len": 773,
+      "head": "<!doctype html>\n<!-- FROZEN (lead). Agents: do not edit. -->"
+    },
+    "root": {
+      "status": "HTTP/1.0 500 Internal Server Error",
+      "len": 748,
+      "head": "\n    <!DOCTYPE HTML PUBLIC \"-//IETF//DTD HTML 2.0//EN\">\n    "
+    },
+    "host_spoof_rebinding": {
+      "status": "HTTP/1.0 200 OK",
+      "len": 773,
+      "head": "<!doctype html>\n<!-- FROZEN (lead). Agents: do not edit. -->"
+    },
+    "traversal": {
+      "/../app/main.py": {
+        "status": "HTTP/1.0 403 Forbidden",
+        "len": 728,
+        "head": "\n    <!DOCTYPE HTML PUBLIC \"-//IETF//DTD HTML 2.0//EN\">\n    "
+      },
+      "/..%2fapp%2fmain.py": {
+        "status": "HTTP/1.0 403 Forbidden",
+        "len": 728,
+        "head": "\n    <!DOCTYPE HTML PUBLIC \"-//IETF//DTD HTML 2.0//EN\">\n    "
+      },
+      "/%2e%2e/app/main.py": {
+        "status": "HTTP/1.0 403 Forbidden",
+        "len": 728,
+        "head": "\n    <!DOCTYPE HTML PUBLIC \"-//IETF//DTD HTML 2.0//EN\">\n    "
+      },
+      "/..%5capp%5cmain.py": {
+        "status": "HTTP/1.0 403 Forbidden",
+        "len": 735,
+        "head": "\n    <!DOCTYPE HTML PUBLIC \"-//IETF//DTD HTML 2.0//EN\">\n    "
+      },
+      "/..\\app\\main.py": {
+        "status": "HTTP/1.0 403 Forbidden",
+        "len": 735,
+        "head": "\n    <!DOCTYPE HTML PUBLIC \"-//IETF//DTD HTML 2.0//EN\">\n    "
+      },
+      "/%2e%2e%5c%2e%2e%5cWindows%5cwin.ini": {
+        "status": "HTTP/1.0 403 Forbidden",
+        "len": 744,
+        "head": "\n    <!DOCTYPE HTML PUBLIC \"-//IETF//DTD HTML 2.0//EN\">\n    "
+      },
+      "/C:/Windows/win.ini": {
+        "status": "HTTP/1.0 403 Forbidden",
+        "len": 737,
+        "head": "\n    <!DOCTYPE HTML PUBLIC \"-//IETF//DTD HTML 2.0//EN\">\n    "
+      },
+      "/C:%5cWindows%5cwin.ini": {
+        "status": "HTTP/1.0 403 Forbidden",
+        "len": 741,
+        "head": "\n    <!DOCTYPE HTML PUBLIC \"-//IETF//DTD HTML 2.0//EN\">\n    "
+      },
+      "//?/C:/Windows/win.ini": {
+        "status": "HTTP/1.0 500 Internal Server Error",
+        "len": 768,
+        "head": "\n    <!DOCTYPE HTML PUBLIC \"-//IETF//DTD HTML 2.0//EN\">\n    "
+      },
+      "/%5c%5c?%5cC:%5cWindows%5cwin.ini": {
+        "status": "HTTP/1.0 403 Forbidden",
+        "len": 749,
+        "head": "\n    <!DOCTYPE HTML PUBLIC \"-//IETF//DTD HTML 2.0//EN\">\n    "
+      },
+      "/index.html::$DATA": {
+        "status": "HTTP/1.0 200 OK",
+        "len": 773,
+        "head": "<!doctype html>\n<!-- FROZEN (lead). Agents: do not edit. -->"
+      },
+      "/index.html.": {
+        "status": "HTTP/1.0 200 OK",
+        "len": 773,
+        "head": "<!doctype html>\n<!-- FROZEN (lead). Agents: do not edit. -->"
+      },
+      "/INDEX.HTML": {
+        "status": "HTTP/1.0 200 OK",
+        "len": 773,
+        "head": "<!doctype html>\n<!-- FROZEN (lead). Agents: do not edit. -->"
+      },
+      "/../contracts/PROTOCOL.md": {
+        "status": "HTTP/1.0 403 Forbidden",
+        "len": 738,
+        "head": "\n    <!DOCTYPE HTML PUBLIC \"-//IETF//DTD HTML 2.0//EN\">\n    "
+      },
+      "/..%c0%afapp/main.py": {
+        "status": "HTTP/1.0 404 Not Found",
+        "len": 736,
+        "head": "\n    <!DOCTYPE HTML PUBLIC \"-//IETF//DTD HTML 2.0//EN\">\n    "
+      },
+      "/....//app/main.py": {
+        "status": "HTTP/1.0 404 Not Found",
+        "len": 739,
+        "head": "\n    <!DOCTYPE HTML PUBLIC \"-//IETF//DTD HTML 2.0//EN\">\n    "
+      },
+      "/core/../../app/main.py": {
+        "status": "HTTP/1.0 403 Forbidden",
+        "len": 728,
+        "head": "\n    <!DOCTYPE HTML PUBLIC \"-//IETF//DTD HTML 2.0//EN\">\n    "
+      },
+      "/js_api/9e16f3d6-f026-11f1-9ec4-9074ae46d4d9": {
+        "status": "HTTP/1.0 404 Not Found",
+        "len": 766,
+        "head": "\n    <!DOCTYPE HTML PUBLIC \"-//IETF//DTD HTML 2.0//EN\">\n    "
+      }
+    },
+    "js_api_correct_uid": {
+      "status": "HTTP/1.0 200 OK",
+      "acao": "*",
+      "body": ""
+    },
+    "js_api_correct_uid_window_uid_guess": {
+      "status": "HTTP/1.0 200 OK",
+      "acao": "*",
+      "body": ""
+    },
+    "js_api_wrong_uid": {
+      "status": "HTTP/1.0 405 Method Not Allowed",
+      "acao": null,
+      "body": "\n    <!DOCTYPE HTML PUBLIC \"-//IETF//DTD HTML 2.0//EN\">\n    <html>\n        <head>\n            <title>Error: 405 Method Not Allowed</title>\n            <style type=\"text/css\">\n              html {backg"
+    },
+    "js_api_non_json": {
+      "status": "HTTP/1.0 500 Internal Server Error",
+      "acao": null,
+      "body": "\n    <!DOCTYPE HTML PUBLIC \"-//IETF//DTD HTML 2.0//EN\">\n    <html>\n        <head>\n            <title>Error: 500 Internal Server Error</title>\n            <style type=\"text/css\">\n              html {ba"
+    },
+    "js_api_5mb": {
+      "status": "HTTP/1.0 200 OK",
+      "acao": "*",
+      "body": ""
+    },
+    "options_preflight": "HTTP/1.0 405 Method Not Allowed",
+    "cobind": {
+      "none": "bind failed: [WinError 10048] Only one usage of each socket address (protocol/network address/port) is normally permitted",
+      "SO_REUSEADDR": "BOUND (attacker accepted 0/10 connections)"
+    }
+  },
+  "minimized_after_js_api_post": false,
+  "csp": "{\"inline\":null,\"onerror\":null,\"string_timeout\":null,\"eval\":\"EvalError: Evaluating a string as JavaScript violates the following Content Security Policy directive because 'unsafe-eval' is not an allowed source of script: script-src 'self'\\\".\\n\",\"new_function\":\"EvalError: Evaluating a string as JavaScript violates the following Content Security Policy directive because 'unsafe-eval' is not an allowed source of script: script-src 'self'\\\".\\n\",\"fetch\":\"TypeError: Failed to fetch\",\"violations\":[\"script-src-elem inline\",\"script-src-attr inline\",\"script-src eval\",\"connect-src http://127.0.0.2:9/x\",\"script-src eval\",\"script-src eval\",\"frame-src http://127.0.0.2:9\"]}",
+  "pywebviewMoveWindow_from_page": {
+    "before": [
+      87,
+      72,
+      1375,
+      875
+    ],
+    "after": [
+      6,
+      6,
+      1375,
+      875
+    ]
+  },
+  "dunder_walk_from_None:__class__": {
+    "value": "null"
+  },
+  "dunder_walk_from_None:__class__.__base__.__subclasses__": {
+    "isError": true,
+    "name": "TypeError",
+    "message": "Object of type type is not JSON serializable",
+    "stack_leaks_paths": true,
+    "stack_head": "ram Files\\WindowsApps\\PythonSoftwareFoundation.Python.3.13_3.13.3824.0_x64__qbz5n2kfra8p0\\Lib\\json\\encoder.py\", line 182, in default\n    raise TypeError(f'Object of type {o.__class__.__name__} '\n                    f'is not JSON serializable')\nTypeError: Object of type type is not JSON serializable\n"
+  },
+  "dunder_walk_from_None:__class__.__class__.__call__": {
+    "isError": true,
+    "name": "TypeError",
+    "message": "descriptor '__call__' of 'type' object needs an argument",
+    "stack_leaks_paths": true,
+    "stack_head": "Traceback (most recent call last):\n  File \"C:\\PC\\starlyrics\\.venv\\Lib\\site-packages\\webview\\util.py\", line 255, in _call\n    result = func(*func_params)\nTypeError: descriptor '__call__' of 'type' object needs an argument\n"
+  },
+  "dunder_walk_from_None:__init_subclass__": {
+    "value": "null"
+  },
+  "dunder_walk_from_None:__getattribute__": {
+    "isError": true,
+    "name": "TypeError",
+    "message": "Object of type type is not JSON serializable",
+    "stack_leaks_paths": true,
+    "stack_head": "ram Files\\WindowsApps\\PythonSoftwareFoundation.Python.3.13_3.13.3824.0_x64__qbz5n2kfra8p0\\Lib\\json\\encoder.py\", line 182, in default\n    raise TypeError(f'Object of type {o.__class__.__name__} '\n                    f'is not JSON serializable')\nTypeError: Object of type type is not JSON serializable\n"
+  },
+  "send_command_with_dict_params": {
+    "value": "\"{\\\"protocol\\\":\\\"1.0\\\",\\\"type\\\":\\\"response\\\",\\\"name\\\":\\\"\\\",\\\"request_id\\\":null,\\\"timestamp\\\":1796418416368,\\\"payload\\\":{\\\"ok\\\":false,\\\"error\\\":\\\"INVALID_ARGUMENT\\\",\\\"data\\\":null}}\""
+  },
+  "value_id_injection_into_pywebview_fstring_evaluate_js": 1,
+  "flood_2000_settings_update": {
+    "ok_count": 2000,
+    "seconds": 6.86,
+    "python_threads_before": 7,
+    "python_threads_peak": 2008
+  },
+  "bridge_120KB_nested_json": {
+    "ok": false,
+    "error": "INVALID_ARGUMENT",
+    "data": null
+  },
+  "bridge_60KB_nested_payload": {
+    "ok": false,
+    "error": "INVALID_ARGUMENT",
+    "data": null
+  },
+  "nav_lock": {
+    "origin_after": "http://127.0.0.1:14392",
+    "blocked": [
+      "http://127.0.0.2",
+      "ms-settings://",
+      "http://127.0.0.2",
+      "http://127.0.0.2"
+    ]
+  },
+  "log_file_tail": "2026-12-05 05:06:56,315 ERROR pywebview [Thread-73 (_call)] Traceback (most recent call last):\n  File \"C:\\PC\\starlyrics\\.venv\\Lib\\site-packages\\webview\\util.py\", line 256, in _call\n    result = json.dumps(result).replace('\\\\', '\\\\\\\\').replace(\"'\", \"\\\\'\")\n             ~~~~~~~~~~^^^^^^^^\n  File \"C:\\Program Files\\WindowsApps\\PythonSoftwareFoundation.Python.3.13_3.13.3824.0_x64__qbz5n2kfra8p0\\Lib\\json\\__init__.py\", line 235, in dumps\n    return _default_encoder.encode(obj)\n           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^\n  File \"C:\\Program Files\\WindowsApps\\PythonSoftwareFoundation.Python.3.13_3.13.3824.0_x64__qbz5n2kfra8p0\\Lib\\json\\encoder.py\", line 202, in encode\n    chunks = self.iterencode(o, _one_shot=True)\n  File \"C:\\Program Files\\WindowsApps\\PythonSoftwareFoundation.Python.3.13_3.13.3824.0_x64__qbz5n2kfra8p0\\Lib\\json\\encoder.py\", line 263, in iterencode\n    return _iterencode(o, 0)\n  File \"C:\\Program Files\\WindowsApps\\PythonSoftwareFoundation.Python.3.13_3.13.3824.0_x64__qbz5n2kfra8p0\\Lib\\json\\encoder.py\", line 182, in default\n    raise TypeError(f'Object of type {o.__class__.__name__} '\n                    f'is not JSON serializable')\nTypeError: Object of type type is not JSON serializable\n\n2026-12-05 05:07:04,307 WARNING starlyrics.window [Dummy-4] blocked navigation to ms-settings://\n2026-12-05 05:07:04,323 WARNING starlyrics.window [Dummy-4] blocked navigation to http://127.0.0.2\n2026-12-05 05:07:04,328 WARNING starlyrics.window [Dummy-4] blocked navigation to http://127.0.0.2\n"
+}

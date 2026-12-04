@@ -1,0 +1,3 @@
+squatter holds mutex: True last_error 0
+app exit code 0 after 0.14 s; stdout='' stderr=''
+log file written: False

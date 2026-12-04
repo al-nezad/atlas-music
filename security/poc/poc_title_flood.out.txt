@@ -1,0 +1,14 @@
+run 10 s, title changes every 250 ms poll, fake LRCLIB latency 1.5 s
+  track.changed events      : 40
+  HTTP requests to lrclib   : 40  (4.0 req/s)
+  peak concurrent requests  : 6
+  python threads before/peak: 1 / 9
+  not_found rows written to cache: 0
+  first queries sent: [{'track_name': 'Attacker title 1', 'artist_name': 'Some Channel'}, {'track_name': 'Attacker title 2', 'artist_name': 'Some Channel'}, {'track_name': 'Attacker title 3', 'artist_name': 'Some Channel'}]
+run 10 s, title changes every 250 ms poll, fake LRCLIB latency 0.05 s
+  track.changed events      : 39
+  HTTP requests to lrclib   : 117  (11.7 req/s)
+  peak concurrent requests  : 1
+  python threads before/peak: 1 / 4
+  not_found rows written to cache: 39
+  first queries sent: [{'track_name': 'Attacker title 1', 'artist_name': 'Some Channel'}, {'q': 'Some Channel Attacker title 1'}, {'track_name': 'Attacker title 1'}]

@@ -43,6 +43,7 @@ export function createStore(bus) {
     subscribe(fn) { subs.add(fn); return () => subs.delete(fn); },
     /** Apply one backend event envelope. */
     apply(name, payload) {
+      if (name === 'audio.pulse') { bus.emit(name, payload); return; } // 30 Hz: no store, no notify
       const h = handlers[name];
       if (h) h(payload);
       bus.emit(name, payload);
