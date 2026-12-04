@@ -231,3 +231,14 @@ dissolves (stars + labels + links fade/scatter out over ~400 ms) and is then gon
 anywhere on screen. Gaps: the finished line stays through short gaps; in long gaps (> 5 s) it fades per the
 instrumental rules. Seek: show only the line containing the new position (its already-sung words).
 Applies to full, mini and fullscreen. `line_synced`: same, with the ≤ 60 ms cascade. `unsynced`: unchanged.
+
+## A3. Estimated word reveal for `line_synced` (user request, overrides the ≤ 60 ms cascade in §A/§A2)
+User explicitly wants stars born word by word for line-synced songs too. Allowed **only as a renderer-side
+visual estimate** — the lyrics payload is unchanged (no fabricated `words[]` in data; backend untouched).
+- Per line: weight each word by estimated syllables (vowel groups, min 1) + small extra after `,` `.` `?` `!`.
+- Reveal span = `min(0.85 × line duration, Σ syllables × 330 ms)`; minimum 120 ms per word; first word is
+  born exactly at the line's `start_ms` (that time is real). Long lines/gaps therefore don't stretch words.
+- Each word is born at its estimated time with the normal birth animation; the "active" (red-dot) word is
+  the latest born. Handover/dissolve rules of §A2 unchanged.
+- UI must label this honestly: status chip "Line sync · words estimated" (tooltip: "This song only has
+  line timing; word moments are estimated"). `word_synced` songs keep real word times.
