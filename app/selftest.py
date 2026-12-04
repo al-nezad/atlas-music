@@ -277,7 +277,7 @@ class SelfTest:
         self.js("location.href='file:///C:/Windows/win.ini'; 1")
         time.sleep(1.5)
         origin_after = self.js('location.origin')
-        blocked = app.wctrl.blocked_navigations[blocked0:]
+        blocked = list(app.wctrl.blocked_navigations)[blocked0:]
         # file:// from an http page is refused by Chromium itself before NavigationStarting fires,
         # so only "still on the app origin" is required for it.
         self.check('external_navigation_blocked', origin_after == origin and 'https://example.com' in blocked
@@ -415,7 +415,7 @@ class SelfTest:
     def _finish(self) -> None:
         hard_fail = [r for r in self.results if r['hard'] and not r['pass']]
         summary = {'passed': not hard_fail, 'checks': self.results,
-                   'blocked_navigations': self.app.wctrl.blocked_navigations,
+                   'blocked_navigations': list(self.app.wctrl.blocked_navigations),
                    'counters': {'delivered': self.app.hub.delivered, 'coalesced': self.app.hub.coalesced,
                                 'dropped': self.app.hub.dropped, 'emitted': dict(self.app.hub.emitted)},
                    'latest': self._latest_summary()}

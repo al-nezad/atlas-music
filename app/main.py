@@ -8,6 +8,14 @@ Environment:
 """
 from __future__ import annotations
 
+import os as _os
+
+# Memory: OpenBLAS (pulled in by numpy in backend audio/autosync) commits a ~32 MB buffer per
+# thread at import time - ~750 MB private on a 24-thread CPU. Our numpy work (FFT/envelopes on
+# small buffers) gains nothing from BLAS threads. Must be set before numpy is first imported;
+# setdefault keeps an explicit user/env override. Torch (CUDA) is unaffected.
+_os.environ.setdefault('OPENBLAS_NUM_THREADS', '2')
+
 import logging
 import logging.handlers
 import os

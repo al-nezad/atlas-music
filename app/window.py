@@ -17,6 +17,7 @@ Navigation lock (WebView2 via pywebview's WinForms backend, `window.native` = Br
 """
 from __future__ import annotations
 
+import collections
 import logging
 import queue
 import threading
@@ -76,8 +77,8 @@ class WindowController:
         self._app_origin: tuple[str, str, int] | None = None
         self._ops: queue.Queue = queue.Queue()
         self._closing = False
-        self.blocked_navigations: list[str] = []
-        self.mode_log: list[tuple[str, str]] = []   # (source, mode) diagnostics   # scheme://host only (no paths/queries logged)
+        self.blocked_navigations: collections.deque = collections.deque(maxlen=100)   # bounded
+        self.mode_log: collections.deque = collections.deque(maxlen=100)   # (source, mode)   # scheme://host only (no paths/queries logged)
         self.content_loads = 0
         self.rounded_corners = False
         self.core_ready = threading.Event()
