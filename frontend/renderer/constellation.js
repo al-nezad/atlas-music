@@ -33,12 +33,12 @@ const CFG = {
   },
 };
 // Screen-filling scatter layout for timed lyrics (one line on screen). Sizes are given at a reference
-// viewport and scaled with the window: newborn word ~44 px at 1100×700 (full), ~72 px at 1080p
-// (fullscreen), ~26 px in mini; past words ~22/39/15 px.
+// viewport and scaled with the window: newborn word ~53 px at 1100×700 (full), ~86 px at 1080p
+// (fullscreen), ~31 px in mini; past words ~26/47/18 px. (+20 % per user feedback, 2026-12-05)
 const SCATTER = {
-  full: { refW: 1100, refH: 700, font: 22, activeScale: 2.0, star: 22, redDot: 42, labelGap: 8 },
-  fullscreen: { refW: 1920, refH: 1080, font: 39, activeScale: 1.85, star: 30, redDot: 62, labelGap: 12 },
-  mini: { refW: 460, refH: 260, font: 15, activeScale: 1.73, star: 15, redDot: 28, labelGap: 6 },
+  full: { refW: 1100, refH: 700, font: 26, activeScale: 2.0, star: 26, redDot: 50, labelGap: 10 },
+  fullscreen: { refW: 1920, refH: 1080, font: 47, activeScale: 1.85, star: 36, redDot: 74, labelGap: 14 },
+  mini: { refW: 460, refH: 260, font: 18, activeScale: 1.73, star: 18, redDot: 34, labelGap: 7 },
 };
 const FS_SCALED = ['font', 'gapMin', 'gapMax', 'amp', 'jit', 'rowDy', 'lineGap', 'lineMin', 'meander', 'meanderMax', 'maxDist', 'star', 'redDot', 'wrapMin', 'wrapMax'];
 const BIRTH_MS = 250;     // spark flash duration
