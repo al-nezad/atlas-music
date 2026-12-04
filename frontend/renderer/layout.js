@@ -2,6 +2,7 @@
 // Seed = track_id + line id, so the same song always draws the same sky.
 import { rngFor } from './rng.js';
 import { FONT_FAMILY } from './theme.js';
+import { estimateWordTimes } from './estimate.js';
 
 export const MAX_LINES = 1500;
 export const MAX_WORDS = 6000;
@@ -37,6 +38,7 @@ export function buildModel(lyrics, opt) {
   const status = lyrics.status;
   const wordTimed = status === 'word_synced';
   let lineTimed = status === 'word_synced' || status === 'line_synced';
+  let estimated = false;
   const font = `${cfg.weight} ${cfg.font}px ${FONT_FAMILY}`;
   const fs = cfg.font;
   const src = Array.isArray(lyrics.lines) ? lyrics.lines : [];
@@ -57,6 +59,10 @@ export function buildModel(lyrics, opt) {
       toks = L.words
         .map((w) => ({ text: clean(w?.text).slice(0, MAX_WORD_CHARS), start: num(w?.start_ms), end: num(w?.end_ms) }))
         .filter((t) => t.text);
+    } else if (status === 'line_synced' && lStart != null) {
+      // §A3: renderer-side estimate of word moments (payload untouched)
+      toks = estimateWordTimes(L).map((t) => ({ text: t.text, start: t.start_ms, end: t.end_ms }));
+      estimated = true;
     } else {
       toks = clean(L.text).split(' ').filter(Boolean).map((t) => ({ text: t.slice(0, MAX_WORD_CHARS), start: null, end: null }));
     }
@@ -234,7 +240,8 @@ export function buildModel(lyrics, opt) {
   });
 
   return {
-    status, wordTimed: wordTimed && lineTimed, lineTimed, font, fs,
+    // estimated line_synced words behave like word_synced in the renderer (birth + red-dot active word)
+    status, wordTimed: (wordTimed || estimated) && lineTimed, estimated: estimated && lineTimed, lineTimed, font, fs,
     lines, words, starts,
     links: { a: Int32Array.from(la), b: Int32Array.from(lb), t: Uint8Array.from(lt) },
     // per-frame scratch
