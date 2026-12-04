@@ -208,7 +208,7 @@ export function buildModel(lyrics, opt) {
     const nx = cfg.secSameLineOnly ? null : lines[i + 1];
     for (let a = l.w0; a < l.w0 + l.n; a++) {
       for (let b = a + 2; b < l.w0 + l.n; b++) {
-        if (words[a].row === words[b].row) continue; // same-row shortcuts only add clutter
+        if (words[a].row === words[b].row && b !== a + 2) continue; // long same-row chords add clutter
         const d2 = (sx0[a] - sx0[b]) ** 2 + (sy0[a] - sy0[b]) ** 2;
         if (d2 < maxD2) cand.push([d2, a, b]);
       }
@@ -227,7 +227,11 @@ export function buildModel(lyrics, opt) {
   });
 
   const starts = new Float64Array(lines.length);
-  lines.forEach((l, i) => { starts[i] = l.start ?? 0; });
+  // a line becomes current when its first star is born (word start for word_synced, else line start)
+  lines.forEach((l, i) => {
+    const w0 = words[l.w0];
+    starts[i] = (wordTimed && w0 && w0.start != null ? w0.start : l.start) ?? 0;
+  });
 
   return {
     status, wordTimed: wordTimed && lineTimed, lineTimed, font, fs,

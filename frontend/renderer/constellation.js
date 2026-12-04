@@ -10,32 +10,33 @@ import { BG, FONT_FAMILY, LABEL, LINK } from './theme.js';
 
 const CFG = {
   full: {
-    font: 14, weight: 500, gapMin: 24, gapMax: 38, amp: 26, jit: 16, rowDy: 58,
-    lineGap: 56, lineMin: 124, meander: 170, meanderMax: 230,
-    maxSec: 2, secSameLineOnly: false, maxDist: 135,
-    star: 12, redDot: 30, activeScale: 2.15, litScale: 1.32, anchorY: 0.52,
-    wrapFrac: 0.62, wrapMin: 280, wrapMax: 700, staticView: 0.55,
+    font: 17, weight: 500, gapMin: 28, gapMax: 44, amp: 30, jit: 18, rowDy: 70,
+    lineGap: 60, lineMin: 150, meander: 170, meanderMax: 230,
+    maxSec: 1, secSameLineOnly: true, maxDist: 150,
+    star: 14, redDot: 34, activeScale: 1.9, litScale: 1.28, anchorY: 0.5,
+    wrapFrac: 0.62, wrapMin: 280, wrapMax: 760, staticView: 0.55,
   },
   mini: {
-    font: 13, weight: 500, gapMin: 18, gapMax: 28, amp: 12, jit: 7, rowDy: 44,
-    lineGap: 40, lineMin: 96, meander: 50, meanderMax: 70,
+    font: 15, weight: 500, gapMin: 18, gapMax: 28, amp: 12, jit: 7, rowDy: 48,
+    lineGap: 40, lineMin: 110, meander: 50, meanderMax: 70,
     maxSec: 1, secSameLineOnly: true, maxDist: 95,
-    star: 10, redDot: 24, activeScale: 1.8, litScale: 1.22, anchorY: 0.42, // compact bar sits at the bottom
+    star: 11, redDot: 26, activeScale: 1.6, litScale: 1.2, anchorY: 0.42, // compact bar sits at the bottom
     wrapFrac: 1, wrapMin: 180, wrapMax: 400, staticView: 0.3,
   },
   // tuned for 1920×1080; pixel values are scaled by screen size (fullscreenCfg)
   fullscreen: {
-    font: 24, weight: 500, gapMin: 36, gapMax: 56, amp: 40, jit: 24, rowDy: 92,
-    lineGap: 90, lineMin: 190, meander: 300, meanderMax: 420,
-    maxSec: 2, secSameLineOnly: false, maxDist: 210,
-    star: 18, redDot: 46, activeScale: 2.0, litScale: 1.3, anchorY: 0.5,
-    wrapFrac: 0.6, wrapMin: 420, wrapMax: 1400, staticView: 0.5,
+    font: 30, weight: 500, gapMin: 42, gapMax: 64, amp: 46, jit: 26, rowDy: 112,
+    lineGap: 90, lineMin: 220, meander: 300, meanderMax: 420,
+    maxSec: 1, secSameLineOnly: true, maxDist: 240,
+    star: 20, redDot: 52, activeScale: 1.8, litScale: 1.28, anchorY: 0.5,
+    wrapFrac: 0.62, wrapMin: 420, wrapMax: 1400, staticView: 0.5,
   },
 };
 const FS_SCALED = ['font', 'gapMin', 'gapMax', 'amp', 'jit', 'rowDy', 'lineGap', 'lineMin', 'meander', 'meanderMax', 'maxDist', 'star', 'redDot', 'wrapMin', 'wrapMax'];
 const BIRTH_MS = 250;     // spark flash duration
 const LINK_DRAW_MS = 230; // link from the previous star draws itself
 const BG_FULLSCREEN = '#000000';
+const DISSOLVE_MS = 400; // previous line fades/scatters out when the next line's first star is born
 
 const ST_UP = 0, ST_ACTIVE = 1, ST_PAST = 2, ST_LIT = 3;
 const DISPLAYABLE = new Set(['word_synced', 'line_synced', 'unsynced']);
@@ -157,25 +158,21 @@ export function createConstellation(canvas) {
       gf = gapMs < 5000 ? 1 : gapMs < 10000 ? 1 - (0.65 * (gapMs - 5000)) / 5000 : Math.max(0, 0.35 - (0.35 * (gapMs - 10000)) / 2000);
     }
     const nxt = cur + 1 < n ? cur + 1 : -1;
-    // camera eases a little toward the next line in its last 600 ms (nothing of it is drawn yet)
-    const p = nxt >= 0 ? clamp01((pos - (L[nxt].start - 600)) / 600) : 0;
     const preRoll = cur < 0 ? L[0].start - pos : 0;
     const ambientT = (cur >= 0 && gapMs >= 10000) || (cur < 0 && preRoll > 1500) ? 1 : 0;
 
-    // Line visibility. Words themselves only exist once born (v1.1 §A), so future lines can be "on":
-    // their unborn words are invisible anyway and a new line's first star appears without lag.
+    // One line on screen (v1.1 §A2): the current line; the previous one only while it dissolves.
+    const dissolveT = cur > 0 ? pos - m.starts[cur] : DISSOLVE_MS;
+    const dissolving = !params.bench && cur > 0 && dissolveT < DISSOLVE_MS;
     for (let i = 0; i < n; i++) {
       const d = i - cur;
-      let la = 0;
+      let la = 0, k = 14;
       if (cur < 0) la = i === 0 ? 1 : 0;
-      else if (d === 0) la = gf;
-      else if (d === -1) la = 0.55 * gf;
-      else if (d === -2) la = mini ? 0 : 0.28 * gf;
-      else if (d < -2) la = mini ? 0 : Math.max(0.06, 0.16 - 0.02 * (-d - 3)) * gf; // dims with age
-      else if (d === 1) la = 1;
+      else if (d === 0) { la = gf; k = 10; }
+      else if (d === -1 && dissolving) { la = 1 - dissolveT / DISSOLVE_MS; k = 30; }
       if (params.bench) la = Math.max(la, 0.5);
-      m.lineL[i] = approach(m.lineL[i], la, 10, dt);
-      m.lineS[i] = approach(m.lineS[i], Math.min(1, la * 1.15 + (d < 0 && !mini ? 0.06 * gf : 0)), 6, dt);
+      m.lineL[i] = approach(m.lineL[i], la, k, dt);
+      m.lineS[i] = m.lineL[i];
     }
 
     // word states — colours/red dot switch on the exact frame; only scale & glow ease
@@ -216,11 +213,8 @@ export function createConstellation(canvas) {
     let base = cur >= 0 ? cur : 0, k = 3.5;
     if (cur >= 0 && gf === 0 && nxt >= 0) { base = nxt; k = 1.2; }
     let tx = L[base].cx, ty = L[base].cy;
-    if (base === cur && nxt >= 0 && p > 0) {
-      tx += (L[nxt].cx - tx) * 0.3 * p;
-      ty += (L[nxt].cy - ty) * 0.3 * p;
-    }
-    return { tx, ty, k, ambientT, activeIdx, cur };
+    if (k === 3.5) k = 2.8; // gentle glide to each new line's centre
+    return { tx, ty, k, ambientT, activeIdx, cur, dissolveLine: dissolving ? cur - 1 : -1, dissolveT };
   }
 
   function updateStatic(m, dt) {
@@ -269,7 +263,7 @@ export function createConstellation(canvas) {
     return m.words[idx].wv * (age < 0 ? 1 : clamp01((age - 50) / 220));
   }
 
-  function drawConstellation(m, ox, oy, c, activeIdx, cur, pos, twAmp) {
+  function drawConstellation(m, ox, oy, c, activeIdx, cur, pos, twAmp, dissLine = -1, dissT = 0) {
     const words = m.words, lines = m.lines;
     const noCull = params.bench;
     const vx1 = -ox - 80, vx2 = W - ox + 80, vy1 = -oy - 80, vy2 = H - oy + 80;
@@ -283,6 +277,8 @@ export function createConstellation(canvas) {
       const l = lines[i];
       if (!noCull && (l.x2 + 120 < vx1 || l.x1 - 120 > vx2 || l.y2 + 60 < vy1 || l.y1 - 60 > vy2)) continue;
       visLines.push(i);
+      // dissolving line: stars/labels drift outward from the line centre and slightly upward
+      const sc = i === dissLine ? 1 - (1 - clamp01(dissT / DISSOLVE_MS)) ** 2 : 0;
       for (const row of l.rows) {
         let tot = 0;
         for (const idx of row) {
@@ -298,7 +294,12 @@ export function createConstellation(canvas) {
           const w = words[idx], e = m.px[idx], s = m.sc[idx];
           const shift = before - (tot - before - e);
           before += e;
-          const x = w.x + shift, y = w.y;
+          let x = w.x + shift, y = w.y;
+          if (sc > 0) {
+            const spread = reduced ? 0.04 : 0.16, jit = reduced ? 3 : 16;
+            x += (w.x - l.cx) * spread * sc + Math.cos(w.ph) * jit * sc;
+            y += (w.y - l.cy) * spread * sc + Math.sin(w.ph) * jit * sc - (reduced ? 2 : 10) * sc;
+          }
           m.px[idx] = x; m.py[idx] = y;
           m.sx[idx] = x + w.ox * ((w.w * s) / 2) + w.ox2 * (1 + 0.4 * (s - 1));
           m.sy[idx] = y + w.oy * ((w.h * s) / 2) + w.oy2 * (1 + 0.4 * (s - 1));
@@ -527,7 +528,7 @@ export function createConstellation(canvas) {
     bg.drawAmbient(ctx, ambientAmt, time, drift, sprites, twAmp);
     if (m && G > 0.002) {
       const ox = W / 2 - camX, oy = H * c.anchorY - camY;
-      drawConstellation(m, ox, oy, c, st.activeIdx, st.cur, pos, twAmp);
+      drawConstellation(m, ox, oy, c, st.activeIdx, st.cur, pos, twAmp, st.dissolveLine ?? -1, st.dissolveT ?? 0);
     } else {
       counts.stars = counts.links = counts.labels = 0;
     }
