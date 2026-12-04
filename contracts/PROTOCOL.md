@@ -47,6 +47,12 @@ no network from JS.
 Delivered by `window.evaluate_js("window.__APP__.receive(" + json.dumps(msg, ensure_ascii=True) + ")")`.
 Never build JS by string-concatenating untrusted text any other way.
 
+**Ready signal:** Python must not call `evaluate_js` until JS has sent its first `app.get_state` command
+(JS sends it right after `pywebviewready`). Until then events are only stored as "latest payload per event
+name"; the `app.get_state` response carries that snapshot, then live delivery starts. A page reload resets
+this. Load the page through pywebview's HTTP server (`webview.start(http_server=True)`) — ES modules do not
+load from `file://`. Proven working pattern: `scratch/spike.py`.
+
 ### `track.changed`
 ```json
 {"track_id":"t-9f2c…","title":"Starboy","artist":"The Weeknd","album":"Starboy",

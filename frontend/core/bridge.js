@@ -3,7 +3,7 @@ const PROTOCOL = '1.0';
 let reqCounter = 0;
 
 export function envelope(type, name, payload, requestId = null) {
-  return { protocol: PROTOCOL, type, name, request_id: requestId, timestamp: Date.now(), payload: payload ?? {} };
+  return { protocol: PROTOCOL, type, name, request_id: requestId, timestamp: Date.now(), payload: payload === undefined ? {} : payload };
 }
 
 /**
