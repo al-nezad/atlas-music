@@ -1,0 +1,2 @@
+return path script (first 160 ch): window.pywebview._returnValuesCallbacks["send_command"]["123456"]({value: '"{\\"protocol\\":\\"1.0\\",\\"type\\":\\"response\\",\\"name\\":\\"app.get_state\\",\
+node result: {"ret_ok":true,"evt_ok":true,"PWN":null,"ascii_only":true}

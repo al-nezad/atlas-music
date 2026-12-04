@@ -451,3 +451,72 @@ SEC-01 is the one I recommend fixing before release. The fix is two lines, and t
 | `security/poc/poc_return_path.py` | Hostile titles through the pywebview return path and the event path, executed in Node | `poc_return_path.out.txt` |
 
 All PoCs ran without contacting any third-party host. Temporary data directories were deleted afterwards. The user's settings, cache and media player were not touched, because the live app ran with `STARLYRICS_FAKE_SERVICE=1` and a temp `STARLYRICS_DATA_DIR`.
+
+---
+
+## Re-verification (v1.1)
+
+**Code checked:** HEAD `c50fab8`. The fixes are in `ad52388`. The later commits `debdac9`, `8cb081b` and `c50fab8` touch only the contract, renderer and UI; I re-checked them for new DOM sinks and found none.
+
+**Tests:** `tests/backend` 128 OK and `tests/app` 61 OK. The new `tests/backend/test_security.py` and `tests/app/test_hardening.py` are included.
+
+**PoCs re-run against the new code.** Output is in `security/poc/v1.1/`:
+- **Live app** (`poc_live_v11.py`):
+  - uses a private lock name, a temp data dir and the fake lyrics service; it did not touch the lead's demo instance;
+  - briefly entered OS fullscreen to exercise audio capture.
+- **SEC-09** (`poc_mutex_squat_v11.py`): uses a private lock name and a window title that no window has.
+- **Offline:** `poc_backend_inputs.py`, `poc_poisoned_record.py`, `poc_title_flood.py`, `poc_transport_real.py`, `poc_return_path.py`, `poc_redos_fix_check.py`.
+
+### Status of each finding
+
+| ID | Status | Evidence |
+|---|---|---|
+| SEC-01 | **Fixed** | All three bracket regexes exclude brackets (`normalize.py`, `_IN`). `_base()` truncates to 1024 chars. `parse_record` truncates names to 512 and sanitizes them. Timings: `([`x8192 (16 KiB) 7179 ms → **0.2 ms**; the 64 KiB `(official` case 3921 ms → **1.0 ms**; `matcher.decide` on a poisoned 8 KiB candidate 7860 ms → **2.0 ms**. Worst ticker gap (GIL) 2288 ms → **11 ms**. |
+| SEC-02 | **Fixed** (coercion still Info) | `parse_lyricsfile` maps any exception to `ParseError` (`yaml: ValueError` for the 5000-digit int and the bad timestamps). `build_lyrics` catches everything, and `lookup` tries up to 5 same-song alternatives. The poisoned-record PoC now gives `status=line_synced` instead of a crash. The result comes from record 666's own valid LRC, so crowd-sourced content integrity remains a residual risk. YAML 1.1 coercion (`yes`→`true`, `0x1F`→`31`) is unchanged; it needs a contract decision by the lead. |
+| SEC-03 | **Fixed** | Redirects are no longer followed: any 3xx gives `LrclibResponseError("redirect refused")`. PoC: the `\@` differential, a bad port and an `http://` downgrade are all refused, and only one request is made. `_check_url` is gone. |
+| SEC-04 | **Fixed** | `sanitize_text` and `fix_surrogates` (`normalize.py`) run on GSMTC strings (`gsmtc._s`, cap 300), on LRCLIB names, on query params, and on cache keys and body (now `ensure_ascii=True`). PoC: NUL, BEL, ESC, CRLF, RLO and lone surrogates are all gone. The client sends `q=%EF%BF%BDx`. `cache.put` with a surrogate key returns True. `_request` also catches `ValueError`/`UnicodeError`. |
+| SEC-05 | **Fixed** | Three controls: a 0.7 s lookup debounce (`service.py:584`); a global token bucket of 6 requests per 10 s, with a 12 s maximum wait (`lrclib.TokenBucket`); and `not_found` rows capped at 10 % of the cache. Flood PoC: a title change every 250 ms gives **0 requests** (was 117 in 10 s). A change every 1 s gives 23 requests in 30 s (0.8 req/s, which matches burst 6 + 0.6/s) and 2 `not_found` rows. Title disclosure to LRCLIB is by design and is documented under Privacy. |
+| SEC-06 | **Fixed** | `app/hardening.py` `install_message_filter` class-patches `EdgeChrome.on_script_notify`. Live results: `pywebviewMoveWindow` with id `m` is blocked (window not moved); `__class__`, `__class__.__base__.__subclasses__`, `pywebviewStateUpdate` and `pywebviewAsyncCallback` get no reply; the `value_id` injection is blocked (`__pwn` = 0); `send_command` with dict params gives `INVALID_ARGUMENT`; normal `send_command` works; `_pywebviewAlert` is classified None (pure-function evidence; I did not post it live, to avoid a modal if it were wrong). 7 messages were blocked and logged. If a hook point is missing, startup fails closed (exit 7). |
+| SEC-07 | **Fixed** | `CommandPool`: 4 workers, 256 queued, then an immediate `INTERNAL_ERROR`. Settings writes are debounced (0.3 s). Live result for 2000 concurrent `settings.update`: 260 ok, 1740 `INTERNAL_ERROR`, **peak threads 16** (was 2008), **1 disk write** (was 2000), 2.9 s. |
+| SEC-08 | **Fixed** | `StarLyricsServer` is active (`webview.start(server=…)`). It binds `127.0.0.1` only, has no `/js_api` route (POST gives 405 with no ACAO header, and the 5 MB body is not logged), and its uid is a uuid4. Live results: a foreign `Host` gets **403**, and a `Host` without the port gets 403. `127.0.0.1:<port>` and `localhost:<port>` get 200 with `nosniff`, `frame-ancestors 'none'` and `no-store`. Every traversal variant gives 403. `//?/C:/Windows/win.ini` now gives 200, but `?` starts the query string, so it serves `index.html` (773 B; `server_query_path.out.txt`). `TruncatingFilter` is on the file handler, and the longest log line in the live run was 135 chars. |
+| SEC-09 | **Fixed** | `main.py` retries `bring_to_front` for 2.5 s. `bring_to_front` now requires a `WindowsForms10.*` window class. Otherwise the app logs, shows `MSG_BLOCKED` and exits 6. PoC: `app exit code 6 after 2.51 s`, the message was shown, and a log line was written. Residual: a same-session process could still create a WinForms window titled "StarLyrics" to get a silent exit 0. That is accepted, because a same-user attacker can do more anyway. |
+| SEC-10 | **Open (Low)** | `numpy==2.5.5` and `PyAudioWPatch==0.2.12.9` are now pinned. Transitive dependencies are still unpinned (bottle, pythonnet, urllib3, certifi, …) and there are still no hashes. |
+| SEC-11 | Info, unchanged | CSP is unchanged. A grep found no new sinks in `frontend/` (`estimate.js` and `border.js` are pure math and canvas). |
+| SEC-12 | **Partially fixed** | `not_found` rows are capped at 10 %. `MAX_PAYLOAD` is still 2 MiB, and there is no VACUUM or clear-cache control. |
+| SEC-13 | Info, unchanged | Dev server; not part of the product. |
+| SEC-14 | **Partially fixed** | `GET /` now gives 200 (`index.html`). Settings saves are now asynchronous (debounced), so a failed save is still not reported to the UI; it is only logged. |
+| SEC-15 | **Fixed** | `_read_capped` uses `raw.read1()` and checks the deadline after every socket read. The lookup is also bounded by `asyncio.wait_for(…, 45 s)`. Real-transport PoC: the drip now gives **`deadline exceeded` after 15.03 s** (it was still blocked after 45 s). The gzip bomb is aborted in 32 ms. |
+
+### v1.1 surface review
+
+**Audio capture (`backend/audio.py`, `app/audio_ctl.py`, fullscreen in `app/window.py`)**
+- **Nothing stored, logged or sent.** A grep of both files finds no `open(`, `write`, `requests`, `socket`, `urllib`, `print`, `np.save` or `wave`. The log calls carry only exception type names, the sample rate and the channel count; the device name is not logged.
+- **Samples stay in memory.** They live in a bounded deque (64 chunks) and a 2048-sample ring, and are reduced to 4 scalars (`level`, `bass`, `beat`, `strength`). Only those scalars reach the page, which cannot send them anywhere (CSP `connect-src 'self'`, navigation lock).
+- **Live:** after the run, the data dir held only `local\starlyrics.log` and `roaming\settings.json`. The only audio log line was `audio capture started (48000 Hz, 2 ch)`.
+- **Capture runs only while fullscreen.** Live results:
+  - before fullscreen: controller not running, no `starlyrics-audio` thread, 0 pulses;
+  - during fullscreen: controller running, thread present, 86 pulses in 3 s (about 29 Hz), 1 overwritten;
+  - after `set_mode full`: controller stopped, the thread was gone by the time the command response arrived, and 0 pulses followed in 1.5 s.
+
+  Shutdown calls `audio.stop()`. An exit from fullscreen made by the OS outside the app (Alt-Tab, Win+Down) is detected every 0.75 s and also stops capture (`_check_fullscreen` → `_exit_fullscreen` → `on_fullscreen(False)`). I verified that by source; the selftest has `fullscreen_external_exit_detected`, which I did not run.
+- **`audio.pulse` delivery:**
+  - lossy, with a latest-only slot and its own thread, rate-limited to 30 Hz;
+  - dropped before the page is ready and after a reload (generation check);
+  - not stored in `_latest`: live, `hub.latest('audio.pulse')` was None and `app.get_state` keys do not include it;
+  - serialized with the same `dumps(ensure_ascii=True)`.
+
+**Message filter and pool (`app/hardening.py`):** reviewed above under SEC-06/07. The value_id regex `^[0-9e-]{1,24}$` makes the f-string return path safe. The pool's response script is built from the bridge's own ASCII JSON, re-escaped exactly as pywebview does (`poc_return_path.py` → `{"ret_ok":true,"evt_ok":true,"PWN":null}`).
+
+### New findings (v1.1)
+
+| ID | Severity | Where | Finding | Recommendation |
+|---|---|---|---|---|
+| SEC-16 | Info | `app/window.py:367-370` | Loopback capture keeps running while the fullscreen window is **minimized**: `fullscreen_consistent()` treats iconic as still fullscreen. This is a deliberate design choice, but the user may not expect speaker audio to be analysed while the app is out of sight. | Stop `AudioPulse` on minimize and restart it on restore, or document the behaviour. |
+| SEC-17 | Info | `app/hardening.py:249-250` | `CommandPool._overflow` is unbounded "on purpose". A post-XSS flood grows it by one small tuple per rejected command, and each gets an `evaluate_js` on one thread. Threads stay bounded (verified: peak 16); memory and latency grow only while the flood lasts. | Optionally cap it (for example 4096) and drop the excess silently. |
+| SEC-18 | Info | `backend/audio.py:153` | `default_render_endpoint_id()` calls `CoInitializeEx` every 2 s on the audio thread and never calls `CoUninitialize`. This is a harmless COM reference-count imbalance per thread; no security impact. | Call `CoInitializeEx` once per capture thread and pair it with `CoUninitialize`. |
+| SEC-19 | Info | `backend/audio.py`, `contracts/PROTOCOL.md` §C | Page JS, including any future XSS, can start speaker-audio capture by sending `window.set_mode {"mode":"fullscreen"}`. Exposure is limited to four aggregate scalars per tick, and the page has no network egress. | None needed. Keep `connect-src 'self'` and the navigation lock; they are what make this safe. |
+
+### Updated counts (open only)
+
+- Critical 0, High 0, Medium 0, Low 1 (SEC-10), Info 8 (SEC-11, SEC-12 partial, SEC-13, SEC-14 partial, SEC-16–19).
+- Nothing is release-blocking. Before release: generate a hashed lock file (SEC-10) and run `pip-audit` (new dependencies: numpy, PyAudioWPatch/PortAudio).

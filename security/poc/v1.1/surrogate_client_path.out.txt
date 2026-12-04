@@ -1,0 +1,1 @@
+client path (fix_surrogates then prepare): https://lrclib.net/api/search?q=%EF%BF%BDx

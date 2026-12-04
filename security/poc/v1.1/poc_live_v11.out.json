@@ -1,0 +1,165 @@
+{
+  "data_dir": "C:\\Users\\Nezad\\AppData\\Local\\Temp\\starlyrics-secpoc11-e9ngblhz",
+  "pid": 30940,
+  "webview_start_server_kw": "StarLyricsServer",
+  "server": {
+    "class": "StarLyricsServer",
+    "address": "http://127.0.0.1:56267/",
+    "root_path": "C:\\PC\\starlyrics\\frontend",
+    "uid_version": 4,
+    "js_api_endpoint": null
+  },
+  "listening": [
+    "TCP 127.0.0.1:56267 0.0.0.0:0 LISTENING 30940"
+  ],
+  "external_process": {
+    "index": {
+      "status": "HTTP/1.0 200 OK",
+      "len": 773,
+      "nosniff": "nosniff",
+      "csp": "frame-ancestors 'none'"
+    },
+    "root": {
+      "status": "HTTP/1.0 200 OK",
+      "len": 773,
+      "nosniff": "nosniff",
+      "csp": "frame-ancestors 'none'"
+    },
+    "localhost_host": {
+      "status": "HTTP/1.0 200 OK",
+      "len": 773,
+      "nosniff": "nosniff",
+      "csp": "frame-ancestors 'none'"
+    },
+    "host_spoof_rebinding": {
+      "status": "HTTP/1.0 403 Forbidden",
+      "len": 0,
+      "nosniff": null,
+      "csp": null
+    },
+    "host_missing_port": {
+      "status": "HTTP/1.0 403 Forbidden",
+      "len": 0,
+      "nosniff": null,
+      "csp": null
+    },
+    "traversal": {
+      "/../app/main.py": "HTTP/1.0 403 Forbidden",
+      "/..%2fapp%2fmain.py": "HTTP/1.0 403 Forbidden",
+      "/%2e%2e/app/main.py": "HTTP/1.0 403 Forbidden",
+      "/..%5capp%5cmain.py": "HTTP/1.0 403 Forbidden",
+      "/..\\app\\main.py": "HTTP/1.0 403 Forbidden",
+      "/C:/Windows/win.ini": "HTTP/1.0 403 Forbidden",
+      "//?/C:/Windows/win.ini": "HTTP/1.0 200 OK",
+      "/../contracts/PROTOCOL.md": "HTTP/1.0 403 Forbidden",
+      "/core/../../app/main.py": "HTTP/1.0 403 Forbidden",
+      "/../backend/audio.py": "HTTP/1.0 403 Forbidden"
+    },
+    "js_api_old_route_with_uid": {
+      "status": "HTTP/1.0 405 Method Not Allowed",
+      "acao": null,
+      "body": ""
+    },
+    "js_api_5mb": {
+      "status": "HTTP/1.0 405 Method Not Allowed",
+      "acao": null,
+      "body": ""
+    }
+  },
+  "minimized_after_js_api_post": false,
+  "move_with_wrong_id_blocked": {
+    "before": [
+      119,
+      104,
+      1375,
+      875
+    ],
+    "after": [
+      119,
+      104,
+      1375,
+      875
+    ],
+    "moved": false
+  },
+  "internal:__class__": "no reply",
+  "internal:__class__.__base__.__subclasses__": "no reply",
+  "internal:pywebviewStateUpdate": "no reply",
+  "internal:pywebviewAsyncCallback": "no reply",
+  "send_command_dict_params": {
+    "ok": false,
+    "error": "INVALID_ARGUMENT",
+    "data": null
+  },
+  "value_id_injection": 0,
+  "normal_send_command": [
+    "track",
+    "lyrics",
+    "clock",
+    "playback",
+    "app",
+    "settings"
+  ],
+  "alert_classified": null,
+  "blocked_message_count": 7,
+  "flood_2000_settings_update": {
+    "result": {
+      "ok": 260,
+      "internal_error": 1740
+    },
+    "seconds": 2.94,
+    "threads_before": 13,
+    "threads_peak": 16,
+    "settings_disk_writes": 1,
+    "pool_handled": 262,
+    "pool_rejected": 1740
+  },
+  "audio_before_fullscreen": {
+    "controller_running": false,
+    "threads": [],
+    "pulses_delivered": 0
+  },
+  "audio_during_fullscreen": {
+    "set_mode": {
+      "ok": true,
+      "error": null,
+      "data": {
+        "offset_ms": 190,
+        "mode": "fullscreen",
+        "always_on_top": false
+      }
+    },
+    "controller_running": true,
+    "threads": [
+      "starlyrics-audio"
+    ],
+    "pulses_delivered_in_3s": 87,
+    "pulses_overwritten": 2,
+    "latest_app_error": null,
+    "get_state_keys": [
+      "track",
+      "lyrics",
+      "clock",
+      "playback",
+      "app",
+      "settings"
+    ],
+    "latest_pulse_kept_in_snapshot_source": null
+  },
+  "audio_after_exit": {
+    "set_mode": true,
+    "controller_running": false,
+    "thread_gone": true,
+    "seconds_to_thread_gone_after_response": 0.0,
+    "pulses_after_exit_1_5s": 0
+  },
+  "files_in_data_dir": [
+    "local\\starlyrics.log",
+    "roaming\\settings.json"
+  ],
+  "log_audio_lines": [
+    "2026-12-05 05:46:33,463 INFO starlyrics.backend.audio [starlyrics-audio] audio capture started (48000 Hz, 2 ch)"
+  ],
+  "log_max_line_len": 135,
+  "app_exit_code": 0
+}

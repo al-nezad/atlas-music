@@ -1,0 +1,2 @@
+legit record only                    -> status=line_synced match={'lrclib_id': 1, 'artist': 'The Weeknd', 'title': 'Starboy', 'score': 1.0}
+legit + poisoned word-sync record    -> status=line_synced match={'lrclib_id': 666, 'artist': 'The Weeknd', 'title': 'Starboy', 'score': 1.0}

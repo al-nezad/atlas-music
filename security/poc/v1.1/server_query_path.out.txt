@@ -1,0 +1,5 @@
+'//?/C:/Windows/win.ini' ('HTTP/1.0 200 OK', 773, b'<!doctype html>\n<!-- FROZEN (lead). Agen')
+'/?x=../../app/main.py' ('HTTP/1.0 200 OK', 773, b'<!doctype html>\n<!-- FROZEN (lead). Agen')
+'//' ('HTTP/1.0 200 OK', 773, b'<!doctype html>\n<!-- FROZEN (lead). Agen')
+'/index.html?/../../app/main.py' ('HTTP/1.0 200 OK', 773, b'<!doctype html>\n<!-- FROZEN (lead). Agen')
+win.ini size on disk: 92

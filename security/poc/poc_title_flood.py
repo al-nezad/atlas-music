@@ -22,9 +22,10 @@ from backend.models import SessionSnapshot  # noqa: E402
 from backend.service import LyricsService  # noqa: E402
 from backend.cache import LyricsCache  # noqa: E402
 
-RUN_S = 10.0
 import os
+RUN_S = float(os.environ.get('POC_RUN_S', '10'))
 LATENCY_S = float(os.environ.get("POC_LATENCY", "1.5"))
+FLIP_EVERY = int(os.environ.get("POC_FLIP_EVERY", "1"))  # polls (250 ms) per title change
 
 
 class Resp:
@@ -73,7 +74,7 @@ class FlippingMedia:
 
     async def poll(self, now_ms):
         self.i += 1
-        return SessionSnapshot(session_key='MSEdge', source_app='MSEdge', title=f'Attacker title {self.i}',
+        return SessionSnapshot(session_key='MSEdge', source_app='MSEdge', title=f'Attacker title {self.i // FLIP_EVERY}',
                                artist='Some Channel', album='', duration_ms=200000, position_ms=1000,
                                updated_unix_ms=now_ms, status='playing', rate=1.0, can_play_pause=True)
 
@@ -107,7 +108,7 @@ def main():
     c.open()
     rows = c.count()
     c.close()
-    print(f'run {RUN_S:.0f} s, title changes every 250 ms poll, fake LRCLIB latency {LATENCY_S} s')
+    print(f'run {RUN_S:.0f} s, title changes every {FLIP_EVERY * 250} ms, fake LRCLIB latency {LATENCY_S} s')
     print(f'  track.changed events      : {events["track.changed"]}')
     print(f'  HTTP requests to lrclib   : {sess.n}  ({sess.n / RUN_S:.1f} req/s)')
     print(f'  peak concurrent requests  : {sess.peak_inflight}')

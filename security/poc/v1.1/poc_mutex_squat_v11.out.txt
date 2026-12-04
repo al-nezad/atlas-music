@@ -1,0 +1,4 @@
+squatter holds mutex: True
+app exit code 6 after 2.51 s
+message shown to user: ["StarLyrics is already running or blocked.\n\nAnother program holds StarLyrics' single-instan"]
+log line: ['WARNING starlyrics [MainThread] single-instance lock held but no StarLyrics window found; not starting']
