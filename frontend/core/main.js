@@ -1,0 +1,81 @@
+// FROZEN (lead). Boot: store + clock + bridge, then renderer + UI, then the frame loop.
+import { createBus } from './bus.js';
+import { createStore } from './store.js';
+import { createClock } from './clock.js';
+import { createBridge } from './bridge.js';
+
+const bus = createBus();
+const store = createStore(bus);
+const clock = createClock(store);
+const bridge = createBridge(store);
+
+function fatal(msg) {
+  const el = document.getElementById('fatal');
+  el.textContent = msg;
+  el.hidden = false;
+}
+
+async function load(path, exportName) {
+  try {
+    const mod = await import(path);
+    if (typeof mod[exportName] !== 'function') throw new Error(`${exportName} missing`);
+    return mod[exportName];
+  } catch (e) {
+    console.error(`[main] failed to load ${path}`, e);
+    fatal(`Part of the app failed to load (${path.split('/').pop()}).`);
+    return null;
+  }
+}
+
+async function boot() {
+  const canvas = document.getElementById('stage');
+  const createConstellation = await load('../renderer/constellation.js', 'createConstellation');
+  const mountUI = await load('../ui/ui.js', 'mountUI');
+
+  let renderer = null;
+  try { renderer = createConstellation?.(canvas) ?? null; } catch (e) { console.error(e); fatal('Renderer failed to start.'); }
+  try { mountUI?.(document.getElementById('ui'), { store, bus, send: bridge.send, clock }); } catch (e) { console.error(e); fatal('UI failed to start.'); }
+
+  const safe = (fn) => { try { fn(); } catch (e) { console.error('[renderer]', e); } };
+  store.subscribe((s, key) => {
+    if (!renderer) return;
+    if (key === 'track') safe(() => renderer.setTrack(s.track));
+    if (key === 'lyrics') safe(() => renderer.setLyrics(s.lyrics));
+    if (key === 'settings') safe(() => renderer.setMode(s.settings.mode));
+    if (key === 'settings') document.body.dataset.mode = s.settings.mode;
+  });
+
+  const resize = () => safe(() => renderer?.resize(window.innerWidth, window.innerHeight, window.devicePixelRatio || 1));
+  window.addEventListener('resize', resize);
+  resize();
+
+  let last = performance.now();
+  let errors = 0;
+  const loop = (t) => {
+    const dt = Math.min(100, t - last);
+    last = t;
+    if (renderer && errors < 50) {
+      try { renderer.frame(clock.lyricsPosMs(), clock.playing, dt); }
+      catch (e) { if (++errors <= 3) console.error('[renderer.frame]', e); }
+    }
+    requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+
+  // Transport: real pywebview, or mock in a normal browser.
+  const params = new URLSearchParams(location.search);
+  const connectReal = async () => {
+    bridge.setTransport({ send: (json) => window.pywebview.api.send_command(json) });
+    const res = await bridge.send('app.get_state', {});
+    if (res.ok) store.applySnapshot(res.data);
+  };
+  if (window.pywebview?.api?.send_command) connectReal();
+  else if (params.has('mock')) {
+    const { startMock } = await import('./mock.js');
+    startMock(bridge, store, params.get('mock') || 'word');
+  } else {
+    window.addEventListener('pywebviewready', connectReal, { once: true });
+  }
+}
+
+boot();

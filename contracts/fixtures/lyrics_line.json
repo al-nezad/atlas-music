@@ -1,0 +1,111 @@
+{
+ "track_id": "t-mock-0001",
+ "status": "line_synced",
+ "source": "lrclib",
+ "match": {
+  "lrclib_id": 1,
+  "artist": "The Mock Signals",
+  "title": "Paper Stars",
+  "score": 0.97
+ },
+ "lines": [
+  {
+   "id": 0,
+   "text": "City lights are humming in the dark",
+   "start_ms": 4000,
+   "end_ms": 7367,
+   "words": []
+  },
+  {
+   "id": 1,
+   "text": "I keep your name inside a paper star",
+   "start_ms": 7367,
+   "end_ms": 11532,
+   "words": []
+  },
+  {
+   "id": 2,
+   "text": "Running through the static on the radio",
+   "start_ms": 11532,
+   "end_ms": 14645,
+   "words": []
+  },
+  {
+   "id": 3,
+   "text": "Every satellite is singing soft and low",
+   "start_ms": 14645,
+   "end_ms": 18374,
+   "words": []
+  },
+  {
+   "id": 4,
+   "text": "Hold me like the gravity of June",
+   "start_ms": 18374,
+   "end_ms": 22292,
+   "words": []
+  },
+  {
+   "id": 5,
+   "text": "Paint the silence with a silver moon",
+   "start_ms": 22292,
+   "end_ms": 26682,
+   "words": []
+  },
+  {
+   "id": 6,
+   "text": "We were burning brighter than the sun",
+   "start_ms": 26682,
+   "end_ms": 39459,
+   "words": []
+  },
+  {
+   "id": 7,
+   "text": "Counting comets till the night is done",
+   "start_ms": 39459,
+   "end_ms": 43508,
+   "words": []
+  },
+  {
+   "id": 8,
+   "text": "Oh oh oh, the sky is wide",
+   "start_ms": 43508,
+   "end_ms": 47175,
+   "words": []
+  },
+  {
+   "id": 9,
+   "text": "Follow every shadow to the other side",
+   "start_ms": 47175,
+   "end_ms": 51176,
+   "words": []
+  },
+  {
+   "id": 10,
+   "text": "Heartbeat ticking like a midnight train",
+   "start_ms": 51176,
+   "end_ms": 54264,
+   "words": []
+  },
+  {
+   "id": 11,
+   "text": "Write our story on the window pane",
+   "start_ms": 54264,
+   "end_ms": 58115,
+   "words": []
+  },
+  {
+   "id": 12,
+   "text": "And if the morning never finds us here",
+   "start_ms": 58115,
+   "end_ms": 62285,
+   "words": []
+  },
+  {
+   "id": 13,
+   "text": "We'll be constellations, crystal clear",
+   "start_ms": 62285,
+   "end_ms": 64337,
+   "words": []
+  }
+ ]
+}

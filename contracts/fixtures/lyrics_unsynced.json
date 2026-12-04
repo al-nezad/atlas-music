@@ -1,0 +1,111 @@
+{
+ "track_id": "t-mock-0001",
+ "status": "unsynced",
+ "source": "lrclib",
+ "match": {
+  "lrclib_id": 1,
+  "artist": "The Mock Signals",
+  "title": "Paper Stars",
+  "score": 0.97
+ },
+ "lines": [
+  {
+   "id": 0,
+   "text": "City lights are humming in the dark",
+   "start_ms": null,
+   "end_ms": null,
+   "words": []
+  },
+  {
+   "id": 1,
+   "text": "I keep your name inside a paper star",
+   "start_ms": null,
+   "end_ms": null,
+   "words": []
+  },
+  {
+   "id": 2,
+   "text": "Running through the static on the radio",
+   "start_ms": null,
+   "end_ms": null,
+   "words": []
+  },
+  {
+   "id": 3,
+   "text": "Every satellite is singing soft and low",
+   "start_ms": null,
+   "end_ms": null,
+   "words": []
+  },
+  {
+   "id": 4,
+   "text": "Hold me like the gravity of June",
+   "start_ms": null,
+   "end_ms": null,
+   "words": []
+  },
+  {
+   "id": 5,
+   "text": "Paint the silence with a silver moon",
+   "start_ms": null,
+   "end_ms": null,
+   "words": []
+  },
+  {
+   "id": 6,
+   "text": "We were burning brighter than the sun",
+   "start_ms": null,
+   "end_ms": null,
+   "words": []
+  },
+  {
+   "id": 7,
+   "text": "Counting comets till the night is done",
+   "start_ms": null,
+   "end_ms": null,
+   "words": []
+  },
+  {
+   "id": 8,
+   "text": "Oh oh oh, the sky is wide",
+   "start_ms": null,
+   "end_ms": null,
+   "words": []
+  },
+  {
+   "id": 9,
+   "text": "Follow every shadow to the other side",
+   "start_ms": null,
+   "end_ms": null,
+   "words": []
+  },
+  {
+   "id": 10,
+   "text": "Heartbeat ticking like a midnight train",
+   "start_ms": null,
+   "end_ms": null,
+   "words": []
+  },
+  {
+   "id": 11,
+   "text": "Write our story on the window pane",
+   "start_ms": null,
+   "end_ms": null,
+   "words": []
+  },
+  {
+   "id": 12,
+   "text": "And if the morning never finds us here",
+   "start_ms": null,
+   "end_ms": null,
+   "words": []
+  },
+  {
+   "id": 13,
+   "text": "We'll be constellations, crystal clear",
+   "start_ms": null,
+   "end_ms": null,
+   "words": []
+  }
+ ]
+}

@@ -1,0 +1,707 @@
+{
+ "track_id": "t-mock-0001",
+ "status": "word_synced",
+ "source": "lrclib",
+ "match": {
+  "lrclib_id": 1,
+  "artist": "The Mock Signals",
+  "title": "Paper Stars",
+  "score": 0.97
+ },
+ "lines": [
+  {
+   "id": 0,
+   "text": "City lights are humming in the dark",
+   "start_ms": 4000,
+   "end_ms": 7158,
+   "words": [
+    {
+     "id": 0,
+     "text": "City",
+     "start_ms": 4000,
+     "end_ms": 4425
+    },
+    {
+     "id": 1,
+     "text": "lights",
+     "start_ms": 4425,
+     "end_ms": 4762
+    },
+    {
+     "id": 2,
+     "text": "are",
+     "start_ms": 4762,
+     "end_ms": 5224
+    },
+    {
+     "id": 3,
+     "text": "humming",
+     "start_ms": 5224,
+     "end_ms": 5508
+    },
+    {
+     "id": 4,
+     "text": "in",
+     "start_ms": 5508,
+     "end_ms": 5805
+    },
+    {
+     "id": 5,
+     "text": "the",
+     "start_ms": 5805,
+     "end_ms": 6113
+    },
+    {
+     "id": 6,
+     "text": "dark",
+     "start_ms": 6113,
+     "end_ms": 7158
+    }
+   ]
+  },
+  {
+   "id": 1,
+   "text": "I keep your name inside a paper star",
+   "start_ms": 7367,
+   "end_ms": 10818,
+   "words": [
+    {
+     "id": 0,
+     "text": "I",
+     "start_ms": 7367,
+     "end_ms": 7886
+    },
+    {
+     "id": 1,
+     "text": "keep",
+     "start_ms": 7886,
+     "end_ms": 8255
+    },
+    {
+     "id": 2,
+     "text": "your",
+     "start_ms": 8255,
+     "end_ms": 8534
+    },
+    {
+     "id": 3,
+     "text": "name",
+     "start_ms": 8534,
+     "end_ms": 8838
+    },
+    {
+     "id": 4,
+     "text": "inside",
+     "start_ms": 8838,
+     "end_ms": 9320
+    },
+    {
+     "id": 5,
+     "text": "a",
+     "start_ms": 9320,
+     "end_ms": 9794
+    },
+    {
+     "id": 6,
+     "text": "paper",
+     "start_ms": 9794,
+     "end_ms": 10089
+    },
+    {
+     "id": 7,
+     "text": "star",
+     "start_ms": 10089,
+     "end_ms": 10818
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "text": "Running through the static on the radio",
+   "start_ms": 11532,
+   "end_ms": 14448,
+   "words": [
+    {
+     "id": 0,
+     "text": "Running",
+     "start_ms": 11532,
+     "end_ms": 12009
+    },
+    {
+     "id": 1,
+     "text": "through",
+     "start_ms": 12009,
+     "end_ms": 12299
+    },
+    {
+     "id": 2,
+     "text": "the",
+     "start_ms": 12299,
+     "end_ms": 12622
+    },
+    {
+     "id": 3,
+     "text": "static",
+     "start_ms": 12622,
+     "end_ms": 12996
+    },
+    {
+     "id": 4,
+     "text": "on",
+     "start_ms": 12996,
+     "end_ms": 13287
+    },
+    {
+     "id": 5,
+     "text": "the",
+     "start_ms": 13287,
+     "end_ms": 13750
+    },
+    {
+     "id": 6,
+     "text": "radio",
+     "start_ms": 13750,
+     "end_ms": 14448
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "text": "Every satellite is singing soft and low",
+   "start_ms": 14645,
+   "end_ms": 17629,
+   "words": [
+    {
+     "id": 0,
+     "text": "Every",
+     "start_ms": 14645,
+     "end_ms": 14973
+    },
+    {
+     "id": 1,
+     "text": "satellite",
+     "start_ms": 14973,
+     "end_ms": 15381
+    },
+    {
+     "id": 2,
+     "text": "is",
+     "start_ms": 15381,
+     "end_ms": 15855
+    },
+    {
+     "id": 3,
+     "text": "singing",
+     "start_ms": 15855,
+     "end_ms": 16188
+    },
+    {
+     "id": 4,
+     "text": "soft",
+     "start_ms": 16188,
+     "end_ms": 16508
+    },
+    {
+     "id": 5,
+     "text": "and",
+     "start_ms": 16508,
+     "end_ms": 16925
+    },
+    {
+     "id": 6,
+     "text": "low",
+     "start_ms": 16925,
+     "end_ms": 17629
+    }
+   ]
+  },
+  {
+   "id": 4,
+   "text": "Hold me like the gravity of June",
+   "start_ms": 18374,
+   "end_ms": 21598,
+   "words": [
+    {
+     "id": 0,
+     "text": "Hold",
+     "start_ms": 18374,
+     "end_ms": 18730
+    },
+    {
+     "id": 1,
+     "text": "me",
+     "start_ms": 18730,
+     "end_ms": 19180
+    },
+    {
+     "id": 2,
+     "text": "like",
+     "start_ms": 19180,
+     "end_ms": 19489
+    },
+    {
+     "id": 3,
+     "text": "the",
+     "start_ms": 19489,
+     "end_ms": 19781
+    },
+    {
+     "id": 4,
+     "text": "gravity",
+     "start_ms": 19781,
+     "end_ms": 20071
+    },
+    {
+     "id": 5,
+     "text": "of",
+     "start_ms": 20071,
+     "end_ms": 20436
+    },
+    {
+     "id": 6,
+     "text": "June",
+     "start_ms": 20436,
+     "end_ms": 21598
+    }
+   ]
+  },
+  {
+   "id": 5,
+   "text": "Paint the silence with a silver moon",
+   "start_ms": 22292,
+   "end_ms": 25817,
+   "words": [
+    {
+     "id": 0,
+     "text": "Paint",
+     "start_ms": 22292,
+     "end_ms": 22770
+    },
+    {
+     "id": 1,
+     "text": "the",
+     "start_ms": 22770,
+     "end_ms": 23190
+    },
+    {
+     "id": 2,
+     "text": "silence",
+     "start_ms": 23190,
+     "end_ms": 23688
+    },
+    {
+     "id": 3,
+     "text": "with",
+     "start_ms": 23688,
+     "end_ms": 24180
+    },
+    {
+     "id": 4,
+     "text": "a",
+     "start_ms": 24180,
+     "end_ms": 24625
+    },
+    {
+     "id": 5,
+     "text": "silver",
+     "start_ms": 24625,
+     "end_ms": 25038
+    },
+    {
+     "id": 6,
+     "text": "moon",
+     "start_ms": 25038,
+     "end_ms": 25817
+    }
+   ]
+  },
+  {
+   "id": 6,
+   "text": "We were burning brighter than the sun",
+   "start_ms": 26682,
+   "end_ms": 30235,
+   "words": [
+    {
+     "id": 0,
+     "text": "We",
+     "start_ms": 26682,
+     "end_ms": 27066
+    },
+    {
+     "id": 1,
+     "text": "were",
+     "start_ms": 27066,
+     "end_ms": 27367
+    },
+    {
+     "id": 2,
+     "text": "burning",
+     "start_ms": 27367,
+     "end_ms": 27780
+    },
+    {
+     "id": 3,
+     "text": "brighter",
+     "start_ms": 27780,
+     "end_ms": 28293
+    },
+    {
+     "id": 4,
+     "text": "than",
+     "start_ms": 28293,
+     "end_ms": 28728
+    },
+    {
+     "id": 5,
+     "text": "the",
+     "start_ms": 28728,
+     "end_ms": 29217
+    },
+    {
+     "id": 6,
+     "text": "sun",
+     "start_ms": 29217,
+     "end_ms": 30235
+    }
+   ]
+  },
+  {
+   "id": 7,
+   "text": "Counting comets till the night is done",
+   "start_ms": 39459,
+   "end_ms": 42674,
+   "words": [
+    {
+     "id": 0,
+     "text": "Counting",
+     "start_ms": 39459,
+     "end_ms": 39779
+    },
+    {
+     "id": 1,
+     "text": "comets",
+     "start_ms": 39779,
+     "end_ms": 40253
+    },
+    {
+     "id": 2,
+     "text": "till",
+     "start_ms": 40253,
+     "end_ms": 40597
+    },
+    {
+     "id": 3,
+     "text": "the",
+     "start_ms": 40597,
+     "end_ms": 41032
+    },
+    {
+     "id": 4,
+     "text": "night",
+     "start_ms": 41032,
+     "end_ms": 41369
+    },
+    {
+     "id": 5,
+     "text": "is",
+     "start_ms": 41369,
+     "end_ms": 41879
+    },
+    {
+     "id": 6,
+     "text": "done",
+     "start_ms": 41879,
+     "end_ms": 42674
+    }
+   ]
+  },
+  {
+   "id": 8,
+   "text": "Oh oh oh, the sky is wide",
+   "start_ms": 43508,
+   "end_ms": 46749,
+   "words": [
+    {
+     "id": 0,
+     "text": "Oh",
+     "start_ms": 43508,
+     "end_ms": 43807
+    },
+    {
+     "id": 1,
+     "text": "oh",
+     "start_ms": 43807,
+     "end_ms": 44227
+    },
+    {
+     "id": 2,
+     "text": "oh,",
+     "start_ms": 44227,
+     "end_ms": 44661
+    },
+    {
+     "id": 3,
+     "text": "the",
+     "start_ms": 44661,
+     "end_ms": 45100
+    },
+    {
+     "id": 4,
+     "text": "sky",
+     "start_ms": 45100,
+     "end_ms": 45614
+    },
+    {
+     "id": 5,
+     "text": "is",
+     "start_ms": 45614,
+     "end_ms": 46107
+    },
+    {
+     "id": 6,
+     "text": "wide",
+     "start_ms": 46107,
+     "end_ms": 46749
+    }
+   ]
+  },
+  {
+   "id": 9,
+   "text": "Follow every shadow to the other side",
+   "start_ms": 47175,
+   "end_ms": 50671,
+   "words": [
+    {
+     "id": 0,
+     "text": "Follow",
+     "start_ms": 47175,
+     "end_ms": 47677
+    },
+    {
+     "id": 1,
+     "text": "every",
+     "start_ms": 47677,
+     "end_ms": 47970
+    },
+    {
+     "id": 2,
+     "text": "shadow",
+     "start_ms": 47970,
+     "end_ms": 48261
+    },
+    {
+     "id": 3,
+     "text": "to",
+     "start_ms": 48261,
+     "end_ms": 48679
+    },
+    {
+     "id": 4,
+     "text": "the",
+     "start_ms": 48679,
+     "end_ms": 49167
+    },
+    {
+     "id": 5,
+     "text": "other",
+     "start_ms": 49167,
+     "end_ms": 49572
+    },
+    {
+     "id": 6,
+     "text": "side",
+     "start_ms": 49572,
+     "end_ms": 50671
+    }
+   ]
+  },
+  {
+   "id": 10,
+   "text": "Heartbeat ticking like a midnight train",
+   "start_ms": 51176,
+   "end_ms": 53891,
+   "words": [
+    {
+     "id": 0,
+     "text": "Heartbeat",
+     "start_ms": 51176,
+     "end_ms": 51447
+    },
+    {
+     "id": 1,
+     "text": "ticking",
+     "start_ms": 51447,
+     "end_ms": 51943
+    },
+    {
+     "id": 2,
+     "text": "like",
+     "start_ms": 51943,
+     "end_ms": 52384
+    },
+    {
+     "id": 3,
+     "text": "a",
+     "start_ms": 52384,
+     "end_ms": 52730
+    },
+    {
+     "id": 4,
+     "text": "midnight",
+     "start_ms": 52730,
+     "end_ms": 53049
+    },
+    {
+     "id": 5,
+     "text": "train",
+     "start_ms": 53049,
+     "end_ms": 53891
+    }
+   ]
+  },
+  {
+   "id": 11,
+   "text": "Write our story on the window pane",
+   "start_ms": 54264,
+   "end_ms": 57506,
+   "words": [
+    {
+     "id": 0,
+     "text": "Write",
+     "start_ms": 54264,
+     "end_ms": 54671
+    },
+    {
+     "id": 1,
+     "text": "our",
+     "start_ms": 54671,
+     "end_ms": 54997
+    },
+    {
+     "id": 2,
+     "text": "story",
+     "start_ms": 54997,
+     "end_ms": 55383
+    },
+    {
+     "id": 3,
+     "text": "on",
+     "start_ms": 55383,
+     "end_ms": 55846
+    },
+    {
+     "id": 4,
+     "text": "the",
+     "start_ms": 55846,
+     "end_ms": 56306
+    },
+    {
+     "id": 5,
+     "text": "window",
+     "start_ms": 56306,
+     "end_ms": 56820
+    },
+    {
+     "id": 6,
+     "text": "pane",
+     "start_ms": 56820,
+     "end_ms": 57506
+    }
+   ]
+  },
+  {
+   "id": 12,
+   "text": "And if the morning never finds us here",
+   "start_ms": 58115,
+   "end_ms": 61981,
+   "words": [
+    {
+     "id": 0,
+     "text": "And",
+     "start_ms": 58115,
+     "end_ms": 58580
+    },
+    {
+     "id": 1,
+     "text": "if",
+     "start_ms": 58580,
+     "end_ms": 58982
+    },
+    {
+     "id": 2,
+     "text": "the",
+     "start_ms": 58982,
+     "end_ms": 59312
+    },
+    {
+     "id": 3,
+     "text": "morning",
+     "start_ms": 59312,
+     "end_ms": 59792
+    },
+    {
+     "id": 4,
+     "text": "never",
+     "start_ms": 59792,
+     "end_ms": 60194
+    },
+    {
+     "id": 5,
+     "text": "finds",
+     "start_ms": 60194,
+     "end_ms": 60666
+    },
+    {
+     "id": 6,
+     "text": "us",
+     "start_ms": 60666,
+     "end_ms": 61109
+    },
+    {
+     "id": 7,
+     "text": "here",
+     "start_ms": 61109,
+     "end_ms": 61981
+    }
+   ]
+  },
+  {
+   "id": 13,
+   "text": "We'll be constellations, crystal clear",
+   "start_ms": 62285,
+   "end_ms": 64337,
+   "words": [
+    {
+     "id": 0,
+     "text": "We'll",
+     "start_ms": 62285,
+     "end_ms": 62587
+    },
+    {
+     "id": 1,
+     "text": "be",
+     "start_ms": 62587,
+     "end_ms": 62937
+    },
+    {
+     "id": 2,
+     "text": "constellations,",
+     "start_ms": 62937,
+     "end_ms": 63274
+    },
+    {
+     "id": 3,
+     "text": "crystal",
+     "start_ms": 63274,
+     "end_ms": 63652
+    },
+    {
+     "id": 4,
+     "text": "clear",
+     "start_ms": 63652,
+     "end_ms": 64337
+    }
+   ]
+  }
+ ]
+}
