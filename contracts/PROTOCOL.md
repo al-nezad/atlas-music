@@ -223,3 +223,11 @@ Delivery is lossy: only the latest pulse matters; never queue a backlog. JS: sto
   stop joins ≤ 1 s; reopens the device if the default output changes; never raises into caller).
 - Integration starts/stops `AudioPulse` on entering/leaving fullscreen.
 - Mock: `?mock=word&mode=fullscreen` starts in fullscreen-look with synthetic 120 BPM pulses.
+
+## A2. One line on screen at a time (user feedback, overrides "past words persist" in §A)
+Only the **current lyric line** is on screen. Its words are born one by one (§A). The finished line stays
+fully visible (dimmed past words) until the **next line's first word is born**; at that moment the old line
+dissolves (stars + labels + links fade/scatter out over ~400 ms) and is then gone — no older lines remain
+anywhere on screen. Gaps: the finished line stays through short gaps; in long gaps (> 5 s) it fades per the
+instrumental rules. Seek: show only the line containing the new position (its already-sung words).
+Applies to full, mini and fullscreen. `line_synced`: same, with the ≤ 60 ms cascade. `unsynced`: unchanged.
