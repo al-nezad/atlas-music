@@ -1,9 +1,9 @@
 // FROZEN (lead). App state fed by backend events (see contracts/PROTOCOL.md).
-const DEFAULT_SETTINGS = { offset_ms: 0, mode: 'full', always_on_top: false };
+const DEFAULT_SETTINGS = { offset_ms: 0, mode: 'full', always_on_top: false, auto_sync: true };
 
 export function createStore(bus) {
   const state = {
-    track: null, lyrics: null, clock: null, playback: null,
+    track: null, lyrics: null, clock: null, playback: null, sync: null,
     app: { status: 'starting', message: null },
     settings: { ...DEFAULT_SETTINGS },
     error: null, connected: false, mock: false,
@@ -18,6 +18,7 @@ export function createStore(bus) {
       const nextId = p?.track_id ?? null;
       set('track', p || null);
       if (prevId !== nextId) {
+        if (state.sync) set('sync', null);
         if (state.lyrics) set('lyrics', null);
         if (state.clock) set('clock', null);
       }
@@ -32,6 +33,7 @@ export function createStore(bus) {
       set('clock', p);
     },
     'playback.state'(p) { set('playback', p || null); },
+    'sync.auto'(p) { if (!p || p.track_id === state.track?.track_id) set('sync', p || null); },
     'app.state'(p) { set('app', p || { status: 'ready', message: null }); },
     'settings.changed'(p) { set('settings', { ...DEFAULT_SETTINGS, ...(p || {}) }); },
     'app.error'(p) { set('error', p || null); },
@@ -56,6 +58,7 @@ export function createStore(bus) {
       if ('track' in s) handlers['track.changed'](s.track);
       if (s.lyrics) handlers['lyrics.loaded'](s.lyrics);
       if (s.playback) handlers['playback.state'](s.playback);
+      if (s.sync) handlers['sync.auto'](s.sync);
       if (s.clock) { state.clock = null; handlers['clock.sync'](s.clock); }
     },
   };

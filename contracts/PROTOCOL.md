@@ -249,3 +249,23 @@ visual estimate** — the lyrics payload is unchanged (no fabricated `words[]` i
 the original string; constructs only str/list/dict — safe). Numeric fields are converted explicitly with
 strict integer parsing. Never `yaml.load` with any other Loader.
 Dependencies: `requirements.txt` is hash-locked (`scripts/lock_requirements.py`); install with `--require-hashes`.
+
+## A5. Auto-sync (audio-locked timing) — fixes "words come before the singer"
+Measured on a live song (Demucs vocal separation + phrase-onset matching): LRC line starts were on median
+**~180 ms early** vs the real vocal onsets (MAD ~275 ms, some lines 1 s+); CTC speech aligners (wav2vec2 /
+MMS_FA) were unreliable on sung vocals (confidence 0.1–0.3) → not used for word timing in v1.2.
+- Backend `backend/autosync.py` `class AutoSync(emit, get_track_lines)`: own thread; keeps a rolling ~25 s
+  loopback ring buffer (WASAPI via PyAudioWPatch, in memory only, never stored/logged/sent) while a track is
+  playing and setting `auto_sync` is true. Every ~8 s (after ≥ 2 lines elapsed) runs Demucs `htdemucs` on the
+  last ~20 s on CUDA (CPU fallback: skip separation, use vocal-band energy of the mix, lower confidence),
+  detects vocal phrase onsets, matches each elapsed LRC line start (media-time) to the nearest onset in
+  [−1.0, +1.5] s, and keeps per-track deltas. Robust estimate: median of ≥ 4 deltas with MAD ≤ 350 ms and
+  ≥ 50 % of lines matched → `auto_offset_ms` = round(median), clamp ±1500. Update emitted only if it changes
+  by ≥ 40 ms; new tracks start at 0 (or the cached value for that LRCLIB id + duration bucket).
+- Event `sync.auto` (Python→JS): `{"track_id":"…","offset_ms":180,"confidence":0.0..1.0,"lines":8,"state":"measuring|locked|unavailable"}`.
+  Same sign convention as user `offset_ms` (positive = lyrics later). JS: `lyricsPos = media − offset_ms(user) − auto_offset_ms`,
+  auto offset changes are slewed over 800 ms (no jumps).
+- Setting `auto_sync` bool (default **true**), via `settings.update`; persisted. When false: no capture for sync,
+  `auto_offset_ms` = 0.
+- Cache: store the final per-track auto offset (+ per-line deltas for replays) in the lyrics cache.
+- Privacy: UI shows a small "Auto-sync" indicator while listening; toggle in settings/offset panel.

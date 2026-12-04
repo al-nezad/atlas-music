@@ -12,7 +12,7 @@ export async function startMock(bridge, store, kind) {
   let seq = 0;
   let pos = startMs;
   let anchor = Date.now();
-  let settings = { offset_ms: 0, mode: 'full', always_on_top: false };
+  let settings = { offset_ms: 0, mode: 'full', always_on_top: false, auto_sync: true };
   let prevMode = 'full';
   // Synthetic 120 BPM audio pulses while in fullscreen (real app: WASAPI loopback in Python).
   let pulseTimer = null, pulseSeq = 0;
@@ -52,6 +52,7 @@ export async function startMock(bridge, store, kind) {
     'settings.update': (p) => {
       if (p.key === 'offset_ms' && Number.isInteger(p.value) && Math.abs(p.value) <= 2000) settings = { ...settings, offset_ms: p.value };
       else if (p.key === 'always_on_top' && typeof p.value === 'boolean') settings = { ...settings, always_on_top: p.value };
+      else if (p.key === 'auto_sync' && typeof p.value === 'boolean') settings = { ...settings, auto_sync: p.value };
       else throw 'INVALID_ARGUMENT';
       emit('settings.changed', settings);
     },
@@ -92,5 +93,8 @@ export async function startMock(bridge, store, kind) {
     emit('lyrics.loaded', { track_id: track.track_id, status: 'loading', source: 'lrclib', match: null, lines: [] });
     if (lyrics.status !== 'loading') setTimeout(() => emit('lyrics.loaded', lyrics), 700);
     setInterval(() => emit('clock.sync', clock('slew')), 2000);
+    // Simulated auto-sync: measuring, then locked at +180 ms.
+    emit('sync.auto', { track_id: track.track_id, offset_ms: 0, confidence: 0, lines: 0, state: 'measuring' });
+    setTimeout(() => emit('sync.auto', { track_id: track.track_id, offset_ms: 180, confidence: 0.8, lines: 6, state: 'locked' }), 6000);
   }
 }
