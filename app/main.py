@@ -94,7 +94,8 @@ class App:
         self.wctrl = WindowController(self.settings, self.hub, debug=debug, on_fatal=self._fatal)
         self.bridge.set_window_ops(self.wctrl)
         self.audio = AudioController(self.hub.emit)
-        self.wctrl.on_fullscreen = lambda active: self.audio.start() if active else self.audio.stop()
+        self.wctrl.on_audio_state = self.audio.apply      # SEC-16/19 gate
+        self.settings.on_save_error = self._settings_save_failed
         self.wctrl.on_external_mode = self.bridge.mode_changed_externally
         self.window = None
         self._shutdown_done = False
@@ -124,7 +125,7 @@ class App:
             return
         self._shutdown_done = True
         log.info('shutting down')
-        self.audio.stop()
+        self.audio.stop('shutdown')
         self.hub.stop()
         svc, self.service = self.service, None
         if svc is not None:
@@ -135,6 +136,12 @@ class App:
                 log.error('service.stop() did not return within 3 s')
         self.settings.flush()
         self.wctrl.shutdown()
+
+    def _settings_save_failed(self) -> None:
+        # SEC-14: debounced saves can't fail the command that caused them; tell the UI once.
+        self.hub.emit('app.error', {'code': 'SETTINGS_SAVE_FAILED',
+                                    'message': 'Settings could not be saved; changes last until StarLyrics closes.',
+                                    'recoverable': True})
 
     @staticmethod
     def _stop_service(svc) -> None:

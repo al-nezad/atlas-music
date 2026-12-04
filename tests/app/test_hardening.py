@@ -78,15 +78,30 @@ class CommandPoolTest(unittest.TestCase):
         self.assertIn(pool.rejected, (88, 89, 90))   # 10 queued + up to 2 already picked up
         gate.set()
         end = time.monotonic() + 3
-        while time.monotonic() < end and len(sent) < 100:
+        while time.monotonic() < end and len(sent) < 100 - pool.dropped:
             time.sleep(0.01)
-        self.assertEqual(len(sent), 100)
+        self.assertEqual(pool.dropped, pool.rejected - 64)          # SEC-17: overflow bounded at 64
+        self.assertEqual(len(sent), 100 - pool.dropped)
         overloads = [s for s in sent if 'overload' in s]
-        self.assertEqual(len(overloads), pool.rejected)
+        self.assertEqual(len(overloads), 64)
         ok = [s for s in sent if 'echo' in s]
         self.assertEqual(len(ok), pool.handled)
         for s in sent:
             self.assertTrue(s.startswith('window.pywebview._returnValuesCallbacks["send_command"]["'))
+
+    def test_overflow_bound_applies_to_rejects_too(self):
+        gate = threading.Event()
+        sent = []
+
+        def respond(script):
+            gate.wait(5)
+            sent.append(script)
+        pool = CommandPool(lambda m: '{}', respond, lambda: '{}', workers=1, max_queue=1, max_overflow=5)
+        for i in range(50):
+            pool.reject(str(i))
+        self.assertGreaterEqual(pool.dropped, 50 - 5 - 1)
+        self.assertLessEqual(pool._overflow.qsize(), 5)
+        gate.set()
 
     def test_reject_answers_invalid(self):
         sent = []

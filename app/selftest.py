@@ -154,10 +154,10 @@ class SelfTest:
         env = P.dumps(P.envelope('command', 'player.next', {}, 'flood'))
         self.js("window.__FL=0;for(var i=0;i<400;i++){window.pywebview.api.send_command(" + json.dumps(env) +
                 ").then(function(){window.__FL++})};1")
-        done = self.wait(lambda: self.js('window.__FL') >= 400, 20)
+        done = self.wait(lambda: self.js('window.__FL') >= 400 - app.pool.dropped, 20)
         stop.set()
         self.check('sec07_flood_bounded_threads', done and peak[0] - threads0 <= 8,
-                   {'answered': self.js('window.__FL'), 'rejected': app.pool.rejected,
+                   {'answered': self.js('window.__FL'), 'rejected': app.pool.rejected, 'dropped': app.pool.dropped,
                     'threads_before': threads0, 'threads_peak': peak[0]})
 
         res = self.cmd('app.get_state')
@@ -337,6 +337,16 @@ class SelfTest:
         self.check('fullscreen_not_persisted', on_disk.get('mode') == 'full', on_disk.get('mode'))
         self.check('audio_started_or_reported', audio_ok,
                    {'running': app.audio.running, 'error': hub.latest('app.error')})
+
+        # SEC-16: minimising the fullscreen window pauses capture; restoring resumes it.
+        if app.audio.running:
+            winutil.user32.ShowWindow(app.wctrl.hwnd, 6)          # SW_MINIMIZE
+            paused = self.wait(lambda: not app.audio.running, 3)
+            winutil.user32.ShowWindow(app.wctrl.hwnd, 9)          # SW_RESTORE
+            winutil.user32.SetForegroundWindow(app.wctrl.hwnd)
+            self.check('sec16_capture_paused_when_minimized', paused)
+            self.check('sec16_capture_resumes_when_visible', self.wait(lambda: app.audio.running, 4),
+                       app.wctrl.audio_window_state(), hard=False)
 
         # evaluate_js cost of pulses: frame pacing without vs with 30 Hz (fed at 60 Hz -> coalesced).
         base = self._frames(2.5)

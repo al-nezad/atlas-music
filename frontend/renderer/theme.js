@@ -7,11 +7,11 @@ export const CRIMSON_GLOW = '#B00035';
 
 // Label fill styles (alpha is part of the style; line visibility multiplies via globalAlpha).
 export const LABEL = {
-  upcoming: 'rgba(214, 182, 138, 0.80)', // sand
-  past: 'rgba(178, 128, 108, 0.42)',     // muted, faintly crimson-tinted sand
-  active: 'rgb(248, 228, 192)',          // bright gold-cream
+  upcoming: 'rgba(226, 196, 152, 0.92)', // sand
+  past: 'rgba(222, 186, 146, 0.76)',     // sung words of the current line: still clearly visible
+  active: 'rgb(255, 238, 208)',          // bright gold-cream
   lit: 'rgba(242, 216, 172, 0.96)',      // line_synced current line
-  static: 'rgba(214, 182, 138, 0.82)',   // unsynced
+  static: 'rgba(226, 196, 152, 0.9)',    // unsynced
 };
 
 export const LINK = {
@@ -25,10 +25,10 @@ export const LINK = {
 
 // RGB triplets for sprites.
 export const RGB = {
-  goldCore: [250, 232, 198],
-  goldGlow: [214, 168, 104],
-  pastCore: [205, 130, 124],
-  pastGlow: [150, 30, 58],
+  goldCore: [255, 244, 222],
+  goldGlow: [236, 186, 112],
+  pastCore: [246, 222, 190],
+  pastGlow: [214, 140, 96],
   crimson: [255, 36, 79],
   crimsonGlow: [176, 0, 53],
   dustWarm: [236, 220, 196],

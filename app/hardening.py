@@ -10,7 +10,8 @@ SEC-06  `install_message_filter()` class-patches `EdgeChrome.on_script_notify` (
         `pywebviewAsyncCallback`, `FilesDropped`, dotted attribute walks, malformed ids) is dropped
         and logged (name truncated, rate-limited).
 SEC-07  `CommandPool`: 4 worker threads, at most 256 queued commands; beyond that a command is
-        answered immediately with INTERNAL_ERROR instead of spawning anything.
+        answered with INTERNAL_ERROR by one extra thread (queue of 64, SEC-17); past that it is
+        dropped without a reply. No thread is ever spawned per call.
 SEC-08  `StarLyricsServer`: pywebview's BottleServer minus the `/js_api/<uid>` route, with an exact
         Host-header allowlist (127.0.0.1:<port>, localhost:<port>), nosniff/no-store/
         frame-ancestors headers and a non-reflecting error page. `TruncatingFilter` caps every log
@@ -174,14 +175,16 @@ class CommandPool:
 
     def __init__(self, handle: Callable[[Any], str], respond: Callable[[str], Any],
                  overload: Callable[[], str], workers: int = 4, max_queue: int = 256,
-                 invalid: Callable[[], str] | None = None):
+                 invalid: Callable[[], str] | None = None, max_overflow: int = 64):
         self._handle = handle
         self._respond = respond
         self._overload = overload
         self._q: queue.Queue = queue.Queue(maxsize=max_queue)
         self._invalid = invalid or overload
-        # Unbounded on purpose: items are tiny (value_id str); the bounded resource is threads (5).
-        self._overflow: queue.Queue = queue.Queue()
+        # SEC-17: bounded. Overflowing commands get INTERNAL_ERROR while this has room; beyond it
+        # they are dropped without a reply (that page promise never settles) and counted.
+        self._overflow: queue.Queue = queue.Queue(maxsize=max_overflow)
+        self.dropped = 0
         self.rejected = 0
         self.handled = 0
         for i in range(workers):
@@ -194,11 +197,19 @@ class CommandPool:
             self._q.put_nowait((message_json, value_id))
         except queue.Full:
             self.rejected += 1
-            self._overflow.put_nowait((value_id, self._overload))   # INTERNAL_ERROR, one thread
+            self._put_overflow(value_id, self._overload)   # INTERNAL_ERROR, one thread
 
     def reject(self, value_id: str) -> None:
         """Malformed send_command (GUI thread): answer INVALID_ARGUMENT without touching the bridge."""
-        self._overflow.put_nowait((value_id, self._invalid))
+        self._put_overflow(value_id, self._invalid)
+
+    def _put_overflow(self, value_id: str, make: Callable[[], str]) -> None:
+        try:
+            self._overflow.put_nowait((value_id, make))
+        except queue.Full:
+            self.dropped += 1
+            if self.dropped == 1 or self.dropped % 1000 == 0:
+                log.warning('command flood: %d commands dropped without reply', self.dropped)
 
     def _work_overflow(self) -> None:
         while True:

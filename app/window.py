@@ -59,7 +59,8 @@ def is_allowed_navigation(uri: str, app_origin: tuple[str, str, int] | None) -> 
 class WindowController:
     def __init__(self, settings: SettingsStore, hub: EventHub, *, debug: bool = False,
                  on_fatal: Callable[[str], None] | None = None):
-        self.on_fullscreen: Callable[[bool], None] | None = None      # audio start/stop (App)
+        # audio gate (App): called with a WindowState snapshot on enter/exit and every 0.75 s
+        self.on_audio_state: Callable[[dict], None] | None = None
         self.on_external_mode: Callable[[str], None] | None = None    # OS left fullscreen (Bridge)
         self._prev_windowed = 'full'
         self._fs_watch_gen = 0
@@ -334,7 +335,7 @@ class WindowController:
         if ok:
             self._mode = 'fullscreen'
             self._start_fs_watch()
-            self._notify_fullscreen(True)
+            self._notify_audio()
         return ok
 
     def _exit_fullscreen(self) -> None:
@@ -343,14 +344,27 @@ class WindowController:
             self._toggle_fullscreen()            # pywebview restores the pre-fullscreen bounds
         winutil.round_corners(self._hwnd)        # pywebview resets the corner preference on exit
         self._mode = self._prev_windowed
-        self._notify_fullscreen(False)
+        self._notify_audio()
 
-    def _notify_fullscreen(self, active: bool) -> None:
-        if self.on_fullscreen:
+    def audio_window_state(self) -> dict:
+        """What the audio gate needs (SEC-16/SEC-19). Win32 reads only; safe off the GUI thread."""
+        hwnd = self._hwnd
+        st = {'fullscreen': self._mode == 'fullscreen', 'visible': False, 'iconic': True,
+              'foreground': False, 'locked': False}
+        if not hwnd or not winutil.IS_WINDOWS:
+            return st
+        st['visible'] = bool(winutil.user32.IsWindowVisible(hwnd))
+        st['iconic'] = bool(winutil.user32.IsIconic(hwnd))
+        st['foreground'] = winutil.is_foreground(hwnd)
+        st['locked'] = winutil.session_locked()
+        return st
+
+    def _notify_audio(self) -> None:
+        if self.on_audio_state:
             try:
-                self.on_fullscreen(active)
+                self.on_audio_state(self.audio_window_state())
             except Exception as e:
-                log.error('on_fullscreen hook failed: %s', type(e).__name__)
+                log.error('audio gate failed: %s', type(e).__name__)
 
     def _start_fs_watch(self) -> None:
         self._fs_watch_gen += 1
@@ -378,6 +392,7 @@ class WindowController:
         if gen != self._fs_watch_gen or self._mode != 'fullscreen':
             return True
         if self.fullscreen_consistent():
+            self._notify_audio()          # periodic gate: minimize / hide / lock / focus
             return True
         target = self._prev_windowed
         log.warning('window left fullscreen outside the app; switching to %s', target)

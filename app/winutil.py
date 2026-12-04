@@ -49,6 +49,13 @@ if IS_WINDOWS:
     user32.GetWindowLongW.restype = ctypes.c_long
     user32.IsWindow.argtypes = [wintypes.HWND]
     user32.GetClassNameW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+    user32.GetForegroundWindow.restype = wintypes.HWND
+    user32.GetAncestor.argtypes = [wintypes.HWND, wintypes.UINT]
+    user32.GetAncestor.restype = wintypes.HWND
+    user32.IsWindowVisible.argtypes = [wintypes.HWND]
+    user32.OpenInputDesktop.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+    user32.OpenInputDesktop.restype = wintypes.HANDLE
+    user32.CloseDesktop.argtypes = [wintypes.HANDLE]
     try:
         user32.GetDpiForWindow.argtypes = [wintypes.HWND]
         user32.GetDpiForWindow.restype = wintypes.UINT
@@ -182,6 +189,28 @@ def round_corners(hwnd: int) -> bool:
                                          ctypes.byref(pref), ctypes.sizeof(pref)) == 0
     except Exception:
         return False
+
+
+GA_ROOT = 2
+DESKTOP_SWITCHDESKTOP = 0x0100
+
+
+def is_foreground(hwnd: int) -> bool:
+    fg = user32.GetForegroundWindow()
+    if not fg:
+        return False
+    root = user32.GetAncestor(fg, GA_ROOT) or fg
+    return int(root) == int(hwnd)
+
+
+def session_locked() -> bool:
+    """True while the workstation is locked (or the secure desktop is shown): the input desktop
+    cannot be opened from the user's session then. Display-off without lock is not detected."""
+    h = user32.OpenInputDesktop(0, False, DESKTOP_SWITCHDESKTOP)
+    if not h:
+        return True
+    user32.CloseDesktop(h)
+    return False
 
 
 def is_window(hwnd: int) -> bool:

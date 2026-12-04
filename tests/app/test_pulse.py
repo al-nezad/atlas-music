@@ -3,7 +3,7 @@ import threading
 import time
 import unittest
 
-from app.audio_ctl import AudioController
+from app.audio_ctl import AudioController, decide
 from app.delivery import EventHub
 
 SETTINGS = {'offset_ms': 0, 'mode': 'fullscreen', 'always_on_top': False}
@@ -125,6 +125,44 @@ class PulseSlotTest(unittest.TestCase):
         hub.emit('audio.pulse', pulse(2))       # not ready -> dropped
         time.sleep(0.1)
         self.assertEqual(len(rec.of('audio.pulse')), 1)
+
+
+FG = {'fullscreen': True, 'visible': True, 'iconic': False, 'foreground': True, 'locked': False}
+
+
+class AudioGateTest(unittest.TestCase):
+    def test_decide(self):
+        self.assertTrue(decide(FG, False)[0])
+        self.assertFalse(decide(dict(FG, fullscreen=False), True)[0])
+        # SEC-19: no start unless the window is in the foreground ...
+        self.assertFalse(decide(dict(FG, foreground=False), False)[0])
+        # ... but a running capture is not paused just because focus moved
+        self.assertTrue(decide(dict(FG, foreground=False), True)[0])
+        # SEC-16: pause when minimised / hidden / locked
+        for k, v in (('iconic', True), ('visible', False), ('locked', True)):
+            self.assertFalse(decide(dict(FG, **{k: v}), True)[0], k)
+            self.assertFalse(decide(dict(FG, **{k: v}), False)[0], k)
+
+    def test_apply_pause_resume(self):
+        made = []
+
+        class P:
+            def __init__(self, emit): made.append(self)
+            def start(self): pass
+            def stop(self): pass
+        ac = AudioController(lambda n, p: None, P)
+        self.assertFalse(ac.apply(dict(FG, foreground=False)))     # page entered fullscreen in background
+        self.assertFalse(ac.running)
+        self.assertTrue(ac.apply(FG))
+        self.assertTrue(ac.running)
+        self.assertFalse(ac.apply(dict(FG, iconic=True)))           # minimised -> paused
+        self.assertFalse(ac.running)
+        self.assertFalse(ac.apply(dict(FG, locked=True)))
+        self.assertTrue(ac.apply(FG))                                # visible + foreground again
+        self.assertTrue(ac.running)
+        ac.apply(dict(FG, fullscreen=False))
+        self.assertFalse(ac.running)
+        self.assertEqual((ac.starts, ac.stops), (2, 2))
 
 
 class AudioControllerTest(unittest.TestCase):

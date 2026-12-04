@@ -107,6 +107,19 @@ class SettingsTest(unittest.TestCase):
         s.set_runtime_mode(None)
         self.assertEqual(s.snapshot()['mode'], 'mini')
 
+    def test_save_failure_reported_once(self):
+        self.path.mkdir(parents=True)          # settings.json is a directory -> os.replace fails
+        calls = []
+        s = SettingsStore(self.path, debounce=0)
+        s.on_save_error = lambda: calls.append(1)
+        s.update('offset_ms', 1)
+        s.update('offset_ms', 2)
+        self.assertEqual(s.save_failures, 2)
+        self.assertEqual(calls, [1])           # one app.error per failure streak
+        self.assertEqual(s.get('offset_ms'), 2)   # memory still updated
+        leftovers = [p.name for p in self.path.parent.iterdir() if p.name.endswith('.tmp')]
+        self.assertEqual(leftovers, [])
+
     def test_paths_override_and_defaults(self):
         p = resolve_paths({'STARLYRICS_DATA_DIR': self.tmp.name})
         self.assertTrue(str(p.settings_file).startswith(str(Path(self.tmp.name).resolve())))

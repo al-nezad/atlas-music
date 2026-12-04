@@ -73,6 +73,9 @@ class SettingsStore:
         self._timer: threading.Timer | None = None
         self._runtime_mode: str | None = None
         self.writes = 0   # diagnostics/tests
+        self.save_failures = 0
+        self.on_save_error = None   # called once per failure streak (SEC-14)
+        self._error_reported = False
 
     @property
     def path(self) -> Path:
@@ -174,9 +177,17 @@ class SettingsStore:
                     raise
                 self._dirty = False
                 self.writes += 1
+                self._error_reported = False
                 return True
-            except Exception:
-                log.exception('settings save failed')
+            except Exception as e:
+                self.save_failures += 1
+                log.error('settings save failed: %s', type(e).__name__)
+                if not self._error_reported and self.on_save_error is not None:
+                    self._error_reported = True
+                    try:
+                        self.on_save_error()
+                    except Exception:
+                        pass
                 return False
 
     def flush(self) -> None:

@@ -13,14 +13,14 @@ const CFG = {
     font: 17, weight: 500, gapMin: 28, gapMax: 44, amp: 30, jit: 18, rowDy: 70,
     lineGap: 60, lineMin: 150, meander: 170, meanderMax: 230,
     maxSec: 1, secSameLineOnly: true, maxDist: 150,
-    star: 14, redDot: 34, activeScale: 1.9, litScale: 1.28, anchorY: 0.5,
+    star: 17, redDot: 36, activeScale: 1.9, litScale: 1.28, anchorY: 0.5,
     wrapFrac: 0.62, wrapMin: 280, wrapMax: 760, staticView: 0.55,
   },
   mini: {
     font: 15, weight: 500, gapMin: 18, gapMax: 28, amp: 12, jit: 7, rowDy: 48,
     lineGap: 40, lineMin: 110, meander: 50, meanderMax: 70,
     maxSec: 1, secSameLineOnly: true, maxDist: 95,
-    star: 11, redDot: 26, activeScale: 1.6, litScale: 1.2, anchorY: 0.42, // compact bar sits at the bottom
+    star: 13, redDot: 28, activeScale: 1.6, litScale: 1.2, anchorY: 0.42, // compact bar sits at the bottom
     wrapFrac: 1, wrapMin: 180, wrapMax: 400, staticView: 0.3,
   },
   // tuned for 1920×1080; pixel values are scaled by screen size (fullscreenCfg)
@@ -28,7 +28,7 @@ const CFG = {
     font: 30, weight: 500, gapMin: 42, gapMax: 64, amp: 46, jit: 26, rowDy: 112,
     lineGap: 90, lineMin: 220, meander: 300, meanderMax: 420,
     maxSec: 1, secSameLineOnly: true, maxDist: 240,
-    star: 20, redDot: 52, activeScale: 1.8, litScale: 1.28, anchorY: 0.5,
+    star: 24, redDot: 56, activeScale: 1.8, litScale: 1.28, anchorY: 0.5,
     wrapFrac: 0.62, wrapMin: 420, wrapMax: 1400, staticView: 0.5,
   },
 };
@@ -409,8 +409,8 @@ export function createConstellation(canvas) {
         if (wa < 0.004) continue;
         const w = words[idx];
         const tw = 0.5 + 0.5 * Math.sin(time * w.fq + w.ph);
-        const size = baseStar * w.starScale * (1 - twAmp * 0.3 + twAmp * 0.6 * tw) * (1 + 0.35 * w.act);
-        const alpha = Sa * wa * (w.st === ST_PAST ? 0.6 : 0.95) * (1 - twAmp * 0.8 * (1 - tw));
+        const size = baseStar * w.starScale * (1 - twAmp * 0.2 + twAmp * 0.4 * tw) * (1 + 0.6 * w.act);
+        const alpha = Sa * wa * (w.st === ST_PAST ? 0.85 : 1) * (1 - twAmp * 0.4 * (1 - tw));
         ctx.globalAlpha = alpha > 1 ? 1 : alpha;
         ctx.drawImage(w.st === ST_PAST ? sprites.past : sprites.gold, m.sx[idx] - size / 2, m.sy[idx] - size / 2, size, size);
         counts.stars++;
