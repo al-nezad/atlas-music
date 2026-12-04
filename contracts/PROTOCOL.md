@@ -242,3 +242,10 @@ visual estimate** — the lyrics payload is unchanged (no fabricated `words[]` i
   the latest born. Handover/dissolve rules of §A2 unchanged.
 - UI must label this honestly: status chip "Line sync · words estimated" (tooltip: "This song only has
   line timing; word moments are estimated"). `word_synced` songs keep real word times.
+
+## A4. YAML loading (bug fix, 2026-12-05)
+`yaml.safe_load` applies YAML 1.1 implicit typing to lyric text (`no`→False, `yes`→True, `12:30`→750,
+`0x10`→16). Lyricsfile YAML must be parsed with `yaml.load(src, Loader=yaml.BaseLoader)` (every scalar stays
+the original string; constructs only str/list/dict — safe). Numeric fields are converted explicitly with
+strict integer parsing. Never `yaml.load` with any other Loader.
+Dependencies: `requirements.txt` is hash-locked (`scripts/lock_requirements.py`); install with `--require-hashes`.
