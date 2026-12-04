@@ -7,28 +7,28 @@ export const CRIMSON_GLOW = '#B00035';
 
 // Label fill styles (alpha is part of the style; line visibility multiplies via globalAlpha).
 export const LABEL = {
-  upcoming: 'rgba(226, 196, 152, 0.92)', // sand
-  past: 'rgba(226, 192, 152, 0.8)',      // sung words of the current line: still clearly visible
-  active: 'rgb(255, 238, 208)',          // bright gold-cream
+  upcoming: 'rgba(244, 221, 180, 0.95)', // warm gold-white
+  past: 'rgba(244, 221, 180, 0.95)',     // sung words of the current line: bright warm gold-white
+  active: 'rgb(255, 244, 226)',          // near-white
   lit: 'rgba(242, 216, 172, 0.96)',      // line_synced current line
-  static: 'rgba(226, 196, 152, 0.9)',    // unsynced
+  static: 'rgba(244, 221, 180, 0.95)',   // unsynced
 };
 
 export const LINK = {
-  seq: 'rgba(206, 74, 98, 0.50)',        // sequential, thin crimson-rose
+  seq: 'rgba(255, 77, 109, 0.62)',       // sequential, thin bright rose
   sec: 'rgba(201, 165, 122, 0.22)',      // nearest-neighbour, faint gold
-  bridge: 'rgba(206, 74, 98, 0.22)',     // last word of a line -> first of the next
-  activeCore: 'rgba(255, 36, 79, 0.95)',
-  activeGlow: 'rgba(176, 0, 53, 0.35)',
+  bridge: 'rgba(255, 77, 109, 0.35)',     // last word of a line -> first of the next
+  activeCore: 'rgba(255, 77, 109, 1)',
+  activeGlow: 'rgba(255, 36, 79, 0.4)',
   lit: 'rgba(255, 70, 100, 0.55)',
 };
 
 // RGB triplets for sprites.
 export const RGB = {
-  goldCore: [255, 244, 222],
-  goldGlow: [236, 186, 112],
-  pastCore: [246, 222, 190],
-  pastGlow: [214, 140, 96],
+  goldCore: [255, 250, 240],
+  goldGlow: [244, 196, 124],
+  pastCore: [255, 244, 226],
+  pastGlow: [236, 176, 112],
   crimson: [255, 36, 79],
   crimsonGlow: [176, 0, 53],
   dustWarm: [236, 220, 196],

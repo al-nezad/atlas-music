@@ -15,7 +15,7 @@ function makeTile(seed, count, dpr, crimsonShare) {
     const rad = r.range(0.35, 1.1) * dpr;
     const roll = r();
     const col = roll < crimsonShare ? RGB.crimson : roll < crimsonShare + 0.25 ? RGB.goldGlow : RGB.dustWarm;
-    g.fillStyle = rgba(col, r.range(0.12, 0.55));
+    g.fillStyle = rgba(col, r.range(0.2, 0.75));
     g.beginPath();
     g.arc(x, y, rad, 0, Math.PI * 2);
     g.fill();
@@ -36,8 +36,8 @@ export function createBackground() {
     W = w; H = h; DPR = dpr;
     if (dprChanged) {
       layers = [
-        { tile: makeTile('far', 140, dpr, 0.06), par: 0.05, alpha: 0.55 },
-        { tile: makeTile('near', 55, dpr, 0.1), par: 0.14, alpha: 0.8 },
+        { tile: makeTile('far', 140, dpr, 0.06), par: 0.05, alpha: 0.75 },
+        { tile: makeTile('near', 55, dpr, 0.1), par: 0.14, alpha: 1 },
       ];
     }
     // Vignette pre-rendered at 1/4 resolution (smooth gradient, upscaled by drawImage) — no
@@ -57,7 +57,7 @@ export function createBackground() {
     const count = Math.round(Math.min(60, Math.max(16, (W * H) / 16000)));
     twinkles = [];
     for (let i = 0; i < count; i++) {
-      twinkles.push({ x: r() * (W + 80), y: r() * (H + 80), s: r.range(3, 7.5), a: r.range(0.18, 0.5), ph: r.range(0, 6.28), fq: r.range(0.4, 1.4), par: r.range(0.18, 0.32) });
+      twinkles.push({ x: r() * (W + 80), y: r() * (H + 80), s: r.range(3, 7.5), a: r.range(0.3, 0.7), ph: r.range(0, 6.28), fq: r.range(0.4, 1.4), par: r.range(0.18, 0.32) });
     }
   }
 

@@ -32,8 +32,8 @@ export function createBorder() {
     };
     const base = Math.min(cw, ch);
     g.globalCompositeOperation = 'lighter';
-    band(base * 0.16, 'rgba(176,0,53,0.55)', 'rgba(176,0,53,0.18)');  // wide soft bloom
-    band(base * 0.035, 'rgba(255,36,79,0.9)', 'rgba(255,36,79,0.25)'); // tight bright rim
+    band(base * 0.17, 'rgba(176,0,53,0.7)', 'rgba(176,0,53,0.24)');   // wide soft bloom
+    band(base * 0.035, 'rgba(255,36,79,1)', 'rgba(255,60,100,0.35)'); // tight bright rim
   }
 
   function pulse(p) {
@@ -50,14 +50,14 @@ export function createBorder() {
     if (!glow) return;
     let target;
     if (reduced) {
-      target = 0.42;
+      target = 0.55;
       flash = 0;
     } else if (performance.now() - lastPulse > STALE_MS) {
-      target = 0.34 + 0.12 * Math.sin((time * 2 * Math.PI) / 4.5); // slow breathing
+      target = 0.5 + 0.12 * Math.sin((time * 2 * Math.PI) / 4.5); // slow breathing
       flash *= Math.exp(-dt * 12);
     } else {
       smooth += (0.65 * bass + 0.35 * level - smooth) * (1 - Math.exp(-dt * 10));
-      target = 0.22 + 0.45 * smooth + 0.55 * flash;
+      target = 0.38 + 0.42 * smooth + 0.6 * flash;
       flash *= Math.exp(-dt * 12); // ~250 ms decay
     }
     target = Math.min(1, target) * amount;

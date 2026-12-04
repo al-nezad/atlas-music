@@ -36,9 +36,9 @@ const CFG = {
 // viewport and scaled with the window: newborn word ~53 px at 1100×700 (full), ~86 px at 1080p
 // (fullscreen), ~31 px in mini; past words ~26/47/18 px. (+20 % per user feedback, 2026-12-05)
 const SCATTER = {
-  full: { refW: 1100, refH: 700, font: 26, activeScale: 2.0, star: 26, redDot: 50, labelGap: 10 },
-  fullscreen: { refW: 1920, refH: 1080, font: 47, activeScale: 1.85, star: 36, redDot: 74, labelGap: 14 },
-  mini: { refW: 460, refH: 260, font: 18, activeScale: 1.73, star: 18, redDot: 34, labelGap: 7 },
+  full: { refW: 1100, refH: 700, font: 26, activeScale: 2.0, star: 28, redDot: 54, labelGap: 10 },
+  fullscreen: { refW: 1920, refH: 1080, font: 47, activeScale: 1.85, star: 40, redDot: 80, labelGap: 14 },
+  mini: { refW: 460, refH: 260, font: 18, activeScale: 1.73, star: 20, redDot: 37, labelGap: 7 },
 };
 const FS_SCALED = ['font', 'gapMin', 'gapMax', 'amp', 'jit', 'rowDy', 'lineGap', 'lineMin', 'meander', 'meanderMax', 'maxDist', 'star', 'redDot', 'wrapMin', 'wrapMax'];
 const BIRTH_MS = 250;     // spark flash duration
@@ -438,7 +438,7 @@ export function createConstellation(canvas) {
       buckets[LT[k] * 8 + Math.min(7, (al * 8) | 0)].push(k);
     }
     const style = [
-      [LINK.seq, mode === 'mini' ? 0.6 : 0.65],
+      [LINK.seq, mode === 'mini' ? 0.8 : mode === 'fullscreen' ? 1.2 : 1],
       [LINK.sec, 0.5],
       [LINK.bridge, 0.5],
     ];
@@ -494,10 +494,10 @@ export function createConstellation(canvas) {
         ctx.lineCap = 'round';
         ctx.globalAlpha = la * 0.9 * Math.min(m.wa[prev], m.wa[activeIdx]);
         ctx.strokeStyle = LINK.activeGlow;
-        ctx.lineWidth = 4;
+        ctx.lineWidth = 5;
         ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
         ctx.strokeStyle = LINK.activeCore;
-        ctx.lineWidth = 1.2;
+        ctx.lineWidth = mode === 'fullscreen' ? 2 : 1.6;
         ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
         ctx.lineCap = 'butt';
       }
@@ -515,7 +515,7 @@ export function createConstellation(canvas) {
         const w = words[idx];
         const tw = 0.5 + 0.5 * Math.sin(time * w.fq + w.ph);
         const size = baseStar * w.starScale * (1 - twAmp * 0.2 + twAmp * 0.4 * tw) * (1 + 0.6 * w.act);
-        const alpha = Sa * wa * (w.st === ST_PAST ? 0.9 : 1) * (1 - twAmp * 0.4 * (1 - tw));
+        const alpha = Sa * wa * (w.st === ST_PAST ? 0.92 : 1) * (1 - twAmp * 0.4 * (1 - tw));
         ctx.globalAlpha = alpha > 1 ? 1 : alpha;
         ctx.drawImage(w.st === ST_PAST ? sprites.past : sprites.gold, m.sx[idx] - size / 2, m.sy[idx] - size / 2, size, size);
         counts.stars++;
@@ -632,7 +632,7 @@ export function createConstellation(canvas) {
     const fsMode = mode === 'fullscreen';
     ctx.fillStyle = fsMode ? BG_FULLSCREEN : BG;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    bg.drawSky(ctx, camX, camY, time, sprites, twAmp, fsMode ? 0.45 : 1);
+    bg.drawSky(ctx, camX, camY, time, sprites, twAmp, fsMode ? 0.75 : 1);
     bg.drawAmbient(ctx, ambientAmt, time, drift, sprites, twAmp);
     if (m && G > 0.002) {
       const ox = W / 2 - camX, oy = H * c.anchorY - camY;
