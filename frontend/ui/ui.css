@@ -256,3 +256,23 @@ body[data-mode="fullscreen"] .sl-toast { top: 40px; bottom: auto; }
 /* A3: longer "Line sync · words estimated" label must stay on one line */
 .sl-chip { white-space: nowrap; max-width: calc(100% - 32px); }
 .sl-chip-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------- A5 auto-sync ---------- */
+.sl-auto-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 5px; }
+.sl-switch { height: 22px; padding: 0 6px 0 2px; border-radius: 11px; gap: 6px; font-size: 11px; color: var(--sl-sand-dim); }
+.sl-switch-track { position: relative; width: 24px; height: 13px; border-radius: 7px; flex: none;
+  background: rgba(232, 210, 166, .14); border: 1px solid rgba(232, 210, 166, .25); transition: background-color .2s, border-color .2s; }
+.sl-switch-knob { position: absolute; top: 1.5px; left: 1.5px; width: 8px; height: 8px; border-radius: 50%;
+  background: var(--sl-sand-dim); transition: transform .2s var(--sl-ease), background-color .2s; }
+.sl-switch.is-on .sl-switch-track { background: rgba(255, 36, 79, .35); border-color: rgba(255, 36, 79, .7); }
+.sl-switch.is-on .sl-switch-knob { transform: translateX(11px); background: var(--sl-sand); box-shadow: 0 0 6px rgba(255, 36, 79, .8); }
+.sl-auto-value { font-size: 11px; font-variant-numeric: tabular-nums; color: var(--sl-sand-faint); white-space: nowrap; }
+.sl-auto-value[data-state="locked"] { color: var(--sl-sand-dim); }
+.sl-auto-value[data-state="measuring"] { animation: sl-breathe 2.4s ease-in-out infinite; }
+
+.sl-listen { position: absolute; top: 78px; right: 18px; display: flex; align-items: center; gap: 5px;
+  font-size: 10.5px; letter-spacing: .03em; color: var(--sl-sand-faint); pointer-events: auto; cursor: default; }
+.sl-listen .sl-icon { color: var(--sl-crimson); opacity: .8; animation: sl-breathe 2.4s ease-in-out infinite; }
+body[data-mode="mini"] .sl-listen, body[data-mode="fullscreen"] .sl-listen { display: none; }
+.sl-fs-listen { width: 6px; height: 6px; margin-right: 8px; border-radius: 50%; flex: none;
+  background: var(--sl-crimson); box-shadow: 0 0 6px rgba(255, 36, 79, .8); animation: sl-breathe 2.4s ease-in-out infinite; }

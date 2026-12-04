@@ -12,6 +12,7 @@ const ICONS = {
   fullscreen: [['M4 9V4h5', 'stroke'], ['M15 4h5v5', 'stroke'], ['M20 15v5h-5', 'stroke'], ['M9 20H4v-5', 'stroke']],
   exitfs: [['M9 4v5H4', 'stroke'], ['M20 9h-5V4', 'stroke'], ['M15 20v-5h5', 'stroke'], ['M4 15h5v5', 'stroke']],
   window: [['M3.5 5h17v14h-17z', 'stroke'], ['M3.5 9h17', 'stroke']],
+  wave: [['M4 10.5v3', 'stroke'], ['M8 7.5v9', 'stroke'], ['M12 4.5v15', 'stroke'], ['M16 7.5v9', 'stroke'], ['M20 10.5v3', 'stroke']],
   minimize: [['M5 12.5h14', 'stroke']],
   close: [['M6.5 6.5l11 11', 'stroke'], ['M17.5 6.5l-11 11', 'stroke']],
   retry: [['M19 12a7 7 0 1 1-2.05-4.95', 'stroke'], ['M19.5 4.5v4.6h-4.6', 'stroke']],

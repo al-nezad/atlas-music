@@ -3,7 +3,7 @@
 import { icon, setIcon } from './icons.js';
 import {
   OFFSET_STEP, safeArtwork, sourceLabel, fmtTime, fmtOffset, clampOffset,
-  chipFor, friendlyError, commandErrorText,
+  chipFor, friendlyError, commandErrorText, autoSyncText, LISTEN_HINT,
 } from './format.js';
 
 const IDLE_FULL_MS = 3000;
@@ -142,7 +142,22 @@ export function mountUI(root, ctx) {
   offRow.append(bOffMinus, offValue, bOffPlus, bOffReset);
   const offHint = el('div', 'sl-offset-hint');
   offHint.textContent = 'Lyrics timing · + = lyrics later';
-  offset.append(offRow, offHint);
+  const autoRow = el('div', 'sl-auto-row');
+  const bAuto = el('button', 'sl-btn sl-switch', { type: 'button', role: 'switch', 'aria-checked': 'true', 'aria-label': 'Auto-sync (A)', title: 'Auto-sync (A): line lyrics up with the singer automatically' });
+  const swTrack = el('span', 'sl-switch-track', { 'aria-hidden': 'true' });
+  swTrack.append(el('span', 'sl-switch-knob'));
+  const swLabel = el('span', 'sl-switch-label');
+  swLabel.textContent = 'Auto-sync';
+  bAuto.append(swTrack, swLabel);
+  const autoValue = el('span', 'sl-auto-value', { 'aria-live': 'polite' });
+  autoRow.append(bAuto, autoValue);
+  offset.append(offRow, autoRow, offHint);
+
+  /* ---------- auto-sync listening indicator (under the status chip) ---------- */
+  const listen = el('div', 'sl-listen sl-fadeable', { role: 'note', title: LISTEN_HINT, 'aria-label': `Auto-sync. ${LISTEN_HINT}` });
+  const listenText = el('span');
+  listenText.textContent = 'Auto-sync';
+  listen.append(icon('wave', 12), listenText);
 
   /* ---------- mini bar ---------- */
   const mini = el('section', 'sl-mini', { 'aria-label': 'Mini player' });
@@ -168,17 +183,18 @@ export function mountUI(root, ctx) {
   fsSep.textContent = ' \u2014 ';
   const fsArtist = el('span', 'sl-mini-artist');
   fsText.append(fsTitle, fsSep, fsArtist);
+  const fsListen = el('span', 'sl-fs-listen', { title: LISTEN_HINT, role: 'img', 'aria-label': `Auto-sync listening. ${LISTEN_HINT}` });
   const fsPrev = button('sl-ctl', 'Previous (\u2190)', 'prev', 14);
   const fsPlay = button('sl-ctl sl-ctl-play', 'Play (Space)', 'play', 15);
   const fsNext = button('sl-ctl', 'Next (\u2192)', 'next', 14);
   const fsExit = button('sl-win sl-fs-exit', 'Exit fullscreen (Esc)', 'exitfs', 15);
   const fsDiv = el('span', 'sl-fs-div', { 'aria-hidden': 'true' });
-  fs.append(fsText, fsPrev, fsPlay, fsNext, fsDiv, fsExit);
+  fs.append(fsListen, fsText, fsPrev, fsPlay, fsNext, fsDiv, fsExit);
 
   /* ---------- toast ---------- */
   const toast = el('div', 'sl-toast', { role: 'status', 'aria-live': 'polite' });
 
-  root.append(frame, drag, center, topbar, chip, card, offset, mini, fs, toast);
+  root.append(frame, drag, center, topbar, chip, listen, card, offset, mini, fs, toast);
 
   /* ---------- local state ---------- */
   let dismissedError = null;     // app.error object the user/flow has moved past
@@ -234,6 +250,14 @@ export function mountUI(root, ctx) {
       if (!r?.ok) { pendingOffset = null; renderOffset(); }
     });
   }
+  let pendingAuto = null;
+  const autoOn = () => pendingAuto ?? (S().settings?.auto_sync !== false);
+  function toggleAutoSync() {
+    const value = !autoOn();
+    pendingAuto = value;
+    renderAuto();
+    cmd('settings.update', { key: 'auto_sync', value }).then((r) => { if (!r?.ok) { pendingAuto = null; renderAuto(); } });
+  }
   const curOffset = () => pendingOffset ?? (S().settings?.offset_ms || 0);
   function retry() {
     const t = S().track;
@@ -260,6 +284,7 @@ export function mountUI(root, ctx) {
   bOffPlus.addEventListener('click', () => setOffset(curOffset() + OFFSET_STEP));
   bOffReset.addEventListener('click', () => setOffset(0));
   chipRetry.addEventListener('click', retry);
+  bAuto.addEventListener('click', toggleAutoSync);
   centerRetry.addEventListener('click', retry);
 
   // Pointer clicks must not leave focus on a button, or the next Space re-activates it
@@ -297,6 +322,7 @@ export function mountUI(root, ctx) {
     else if (k === '[' || e.code === 'BracketLeft') { e.preventDefault(); setOffset(curOffset() - OFFSET_STEP); }
     else if (k === ']' || e.code === 'BracketRight') { e.preventDefault(); setOffset(curOffset() + OFFSET_STEP); }
     else if (k === '\\' || e.code === 'Backslash' || e.code === 'IntlBackslash') { e.preventDefault(); setOffset(0); }
+    else if ((k === 'a' || k === 'A') && !e.repeat) { e.preventDefault(); toggleAutoSync(); }
     else if ((k === 'm' || k === 'M') && !e.repeat) { e.preventDefault(); toggleMode(); }
   });
 
@@ -329,6 +355,19 @@ export function mountUI(root, ctx) {
     bOffMinus.disabled = v <= -2000;
     bOffPlus.disabled = v >= 2000;
     bOffReset.disabled = v === 0;
+  }
+
+  function renderAuto() {
+    const s = S();
+    const on = autoOn();
+    const sync = s.sync && s.sync.track_id === s.track?.track_id ? s.sync : null;
+    bAuto.setAttribute('aria-checked', on ? 'true' : 'false');
+    bAuto.classList.toggle('is-on', on);
+    setText(autoValue, autoSyncText(on, sync, clock.autoOffsetMs ? clock.autoOffsetMs() : sync?.offset_ms));
+    autoValue.dataset.state = on ? (sync?.state || 'measuring') : 'off';
+    const listening = on && !!s.track && (sync?.state === 'measuring' || sync?.state === 'locked');
+    listen.hidden = !listening;
+    fsListen.hidden = !listening;
   }
 
   function renderTrack(track) {
@@ -432,6 +471,7 @@ export function mountUI(root, ctx) {
     renderChip();
     renderCenter();
     renderOffset();
+    renderAuto();
     setLabel(bMini, s.settings?.mode === 'mini' ? 'Full window (M)' : 'Mini player (M)');
     updateIdle();
   }
@@ -446,6 +486,7 @@ export function mountUI(root, ctx) {
       dismissedError = s.error; // lyrics resolved after the error
     } else if (key === 'settings') {
       pendingOffset = null;
+      pendingAuto = null;
       if (s.settings?.mode && s.settings.mode !== 'fullscreen') windowedMode = s.settings.mode;
     } else if (key === 'error' && s.error?.code === 'AUDIO_UNAVAILABLE') {
       if (!audioToastShown) { audioToastShown = true; showToast('Beat glow unavailable \u2014 couldn\u2019t access system audio'); }
@@ -457,6 +498,6 @@ export function mountUI(root, ctx) {
     render();
   });
 
-  setInterval(() => { renderProgress(); renderPlayback(); updateIdle(); }, TICK_MS);
+  setInterval(() => { renderProgress(); renderPlayback(); renderAuto(); updateIdle(); }, TICK_MS);
   render();
 }

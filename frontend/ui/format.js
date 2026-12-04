@@ -71,6 +71,17 @@ export function friendlyError(err) {
   return 'Something went wrong. StarLyrics will keep trying.';
 }
 
+/** Auto-sync (A5) status text for the offset panel. autoMs = slewed value from the clock. */
+export function autoSyncText(enabled, sync, autoMs) {
+  if (!enabled) return 'Auto \u00b7 off';
+  const st = sync?.state;
+  if (st === 'locked') return `Auto ${fmtOffset(autoMs ?? sync.offset_ms)} \u00b7 locked`;
+  if (st === 'unavailable') return 'Auto \u00b7 unavailable';
+  return 'Auto \u00b7 measuring\u2026';
+}
+
+export const LISTEN_HINT = 'Listening to your PC\u2019s sound to line lyrics up with the singer. Nothing is recorded or sent.';
+
 const CMD_ERROR_TEXT = {
   NOT_SUPPORTED: 'This player doesn’t support that',
   SESSION_NOT_FOUND: 'No active player found',
