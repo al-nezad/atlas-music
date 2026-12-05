@@ -18,7 +18,7 @@ import time
 
 import numpy as np
 
-from .engine import AlignResult, Params, align
+from .engine import AlignResult, Params, align, provisional
 from .features import FeatureTrack
 from .template import build_template
 
@@ -29,6 +29,7 @@ MIN_COVER_S = 12.0          # first estimate once this much audio of the track i
 SPARSE_EVERY_S = 30.0       # 'on' + locked: re-check cadence
 SPARSE_WINDOW_S = 12.0
 HISTORY = 50
+PROVISIONAL = True        # early lock from run-to-run agreement (engine.provisional)
 
 
 def mode_from_env() -> str:
@@ -48,6 +49,7 @@ class AlignLive:
         self.lrc_duration_s: float | None = None
         self.result: AlignResult | None = None
         self.locked_once = False
+        self._prov = None
         self.history: list[dict] = []
 
     @property
@@ -59,6 +61,7 @@ class AlignLive:
         self.tid = (info or {}).get("track_id")
         self.result = None
         self.locked_once = False
+        self._prov = None
         self.track = FeatureTrack(gen)
         self.template = None
         starts = (info or {}).get("starts_ms")
@@ -93,6 +96,8 @@ class AlignLive:
             return None
         if gen != self.gen:  # track switched meanwhile: stale
             return None
+        if PROVISIONAL:
+            self._prov = provisional(res, self._prov)
         self.result = res
         self.locked_once |= res.ok
         cur = res.segment_at_media(media_now_s) if (media_now_s is not None and res.ok) else None

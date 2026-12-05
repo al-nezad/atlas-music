@@ -54,14 +54,27 @@ class Params:
     seg_split_s: float = 0.3
     n_decoys: int = 24
     lock_conf: float = 0.6
+    z_center: float = 3.0
+    margin_full: float = 0.2
+    n_full: float = 6.0
+    local_s: float = 0.0            # near-prior lock window (0 = off)
+    local_min_obs: int = 4
+    local_alias_s: float = 0.5
+    local_z_center: float = 3.5
+    local_margin_full: float = 0.15
     anchor_conf: float = 0.9
     anchor_obs: int = 10
+    anchor_seg_obs: int = 6         # an edited segment needs this many captured lines ...
+    anchor_min_z: float = 2.0       # ... and must beat the song-level null at least weakly
     min_obs: int = 4
     refine_s: float = 0.3
     refine_min_peak: float = 0.25
     alias_s: float = 1.0
     use_flux: bool = False
     onset_db: bool = False
+    gap_max_s: float = 1.5
+    balanced: bool = True
+    w_sung: float = 0.7             # sung-on-silence must cost more than gap-on-silence earns
     onset_pool: int = 12            # frames; onset max-pool (LRC line starts jitter ~200 ms)
 
 
@@ -83,6 +96,9 @@ class Segment:
     margin: float = 0.0
     prom: float = 0.0               # peak prominence over its own lag profile (robust z)
     refined: int = 0
+    local: bool = False             # locked by the near-prior test
+    provisional: bool = False       # locked by run-to-run agreement (engine.provisional)
+    z_local: float = 0.0
 
     def offset_at(self, t_lyr: float) -> float:
         return self.a + self.b * (t_lyr - self.tm)
@@ -103,7 +119,7 @@ class Segment:
         return {"lines": [self.first, self.last], "lyr": [round(self.lyr_t0, 2), round(self.lyr_t1, 2)],
                 "offset_ms": int(round(self.offset_at(self.lyr_t0) * 1000)), "rate": round(1.0 + self.b, 4),
                 "conf": round(self.conf, 3), "n_obs": self.n_obs, "z": round(self.z, 2),
-                "margin": round(self.margin, 3), "prom": round(self.prom, 1), "peak": round(self.peak, 3), "refined": self.refined}
+                "margin": round(self.margin, 3), "prom": round(self.prom, 1), "peak": round(self.peak, 3), "refined": self.refined, "local": self.local, "prov": self.provisional}
 
 
 @dataclass
@@ -181,13 +197,20 @@ class _Evidence:
         sum_p = self.CA[ib] - self.CA[ia]
         cnt_p = self.CC[ib] - self.CC[ia]
         full_p = np.maximum(1.0, np.rint((conf_end - s[:, 0] - 0.05) * fps))[:, None]
+        # the gap window is only the last GAP_MAX_S before the line: a long intro / break must not drown
+        # the line's own evidence (it would score the same for any shift that keeps it silent)
+        gap_lo = np.maximum(gap_lo, gap_hi - P.gap_max_s)
         has_gap = ((gap_hi - gap_lo) >= 0.3)[:, None]
         ga, gb = self._idx(gap_lo[:, None] + off), self._idx(gap_hi[:, None] + off)
         sum_n = np.where(has_gap, self.CA[gb] - self.CA[ga], 0.0)
         cnt_n = np.where(has_gap, self.CC[gb] - self.CC[ga], 0.0)
         full_n = np.where(has_gap, np.maximum(1.0, np.rint((gap_hi - gap_lo) * fps))[:, None], 0.0)
         tot = full_p + full_n
-        e_act = (sum_p - sum_n) / tot
+        if P.balanced:  # sung part and gap part weigh the same, whatever their lengths
+            e_act = np.where(has_gap, P.w_sung * sum_p / full_p - (1.0 - P.w_sung) * sum_n / np.maximum(full_n, 1.0),
+                             sum_p / full_p)
+        else:
+            e_act = (sum_p - sum_n) / tot
         cover = (cnt_p + cnt_n) / tot
         io = np.rint((s + off - self.prep.t0) * fps).astype(np.int64)
         ok = (io >= 0) & (io < self.N)
@@ -423,10 +446,50 @@ def _score_segment(ev: _Evidence, tpl: Template, seg: Segment, rows: np.ndarray,
             zs.append((seg.peak - mu) / max(sd, 0.05 * abs(mu), 0.05))
     seg.z = min(zs) if zs else 0.0
     seg.margin = (seg.peak - seg.runner) / max(seg.peak, 1e-6) if seg.peak > 0 else -1.0
-    zf = 1.0 / (1.0 + np.exp(-1.5 * (seg.z - 3.0)))
-    mf = float(np.clip(seg.margin / 0.2, 0.0, 1.0))
-    nf = min(1.0, seg.n_obs / 6.0)
+    zf = 1.0 / (1.0 + np.exp(-1.5 * (seg.z - P.z_center)))
+    mf = float(np.clip(seg.margin / P.margin_full, 0.0, 1.0))
+    nf = min(1.0, seg.n_obs / P.n_full)
     seg.conf = float(zf * mf * nf)
+
+
+def _score_local(ev: _Evidence, tpl: Template, seg: Segment, rows: np.ndarray, priors: list, rng, P: Params) -> float:
+    """Near-prior confidence (fast early lock): when the segment offset sits within +-local_s of a prior
+    offset (0 = same timing as the LRC; or the media-vs-LRC duration gap = intro), the hypothesis space is
+    only that small window, so the null is: shuffled versions of THIS segment's lines, best lag inside the
+    same window. Much smaller look-elsewhere than the song-level null, so a few clear phrases can lock."""
+    near = [p for p in priors if abs(seg.a - p) <= P.local_s]
+    if not near or seg.n_obs < P.local_min_obs:
+        return 0.0
+    p = min(near, key=lambda q: abs(seg.a - q))
+    deltas = np.arange(p - P.local_s, p + P.local_s + 1e-9, P.grid_s) - seg.a
+    base = seg.a + seg.b * (tpl.starts[rows] - seg.tm)
+    S, cover = _profile(ev, tpl, rows, base, deltas)
+    k = seg.n_obs
+    ok = (cover >= P.min_cover).sum(axis=0) >= k
+    if not ok.any():
+        return 0.0
+    at = np.abs(deltas) <= 0.15 + 1e-9
+    peak = float(S[at & ok].max()) if (at & ok).any() else -np.inf
+    far = ok & (np.abs(deltas) >= P.local_alias_s)
+    runner = float(S[far].max()) if far.any() else 0.0
+    if not np.isfinite(peak) or peak <= 0 or float(S[ok].max()) > peak + 1e-9:
+        return 0.0
+    obs = rows[cover[:, int(np.argmin(np.abs(deltas)))] >= P.min_cover]
+    peaks = []
+    for dt in _decoys(tpl, obs, rng, P.n_decoys):
+        dbase = seg.a + seg.b * (dt.starts - seg.tm)
+        Sd, cd = _profile(ev, dt, np.arange(dt.n), dbase, deltas)
+        okd = (cd >= P.min_cover).sum(axis=0) >= min(k, dt.n)
+        if okd.any():
+            peaks.append(float(Sd[okd].max()))
+    if len(peaks) < 6:
+        return 0.0
+    g = np.array(peaks)
+    z = (peak - g.mean()) / max(g.std(), 0.05 * abs(g.mean()), 0.05)
+    margin = (peak - runner) / peak
+    seg.z_local = float(z)
+    zf = 1.0 / (1.0 + np.exp(-1.5 * (z - P.local_z_center)))
+    return float(zf * np.clip(margin / P.local_margin_full, 0.0, 1.0) * min(1.0, k / P.local_min_obs))
 
 
 def _refine(ev: _Evidence, tpl: Template, i: int, d: float, P: Params) -> float | None:
@@ -526,6 +589,10 @@ def align(feats: dict, lines=None, *, template: Template | None = None, media_du
                       lyr_t1=float(tpl.ends[rows[-1]]), a=a, b=b, tm=tm, n_lines=int(rows.size), n_obs=int(ob.size))
         if ob.size >= 2:
             _score_segment(ev, tpl, seg, rows, deltas, rng, P)
+            if P.local_s > 0 and seg.conf < P.lock_conf:
+                c_loc = _score_local(ev, tpl, seg, rows, [0.0, d_prior], rng, P)
+                if c_loc > seg.conf:
+                    seg.conf, seg.local = c_loc, True
         # onset refinement of each observed line around the segment fit
         ref = []
         for i in rows:
@@ -552,7 +619,17 @@ def align(feats: dict, lines=None, *, template: Template | None = None, media_du
     anchor = [s for s in out_segs if s.conf >= P.anchor_conf and s.n_obs >= P.anchor_obs]
     if anchor:
         for s in out_segs:
-            if s in anchor or s.n_obs < P.min_obs:
+            if s in anchor or s.n_obs < P.anchor_seg_obs or s.z < P.anchor_min_z:
+                continue
+            # an edit must pay for itself: the segment's own offset must beat simply continuing the
+            # nearest anchor's mapping by at least the jump cost (no edit at the edge of the capture)
+            near_a = min(anchor, key=lambda a: min(abs(a.first - s.last), abs(s.first - a.last)))
+            rows = np.array([i for i in range(s.first, s.last + 1) if not dels[i]])
+            cont = near_a.a + near_a.b * (tpl.starts[rows] - near_a.tm)
+            own = s.a + s.b * (tpl.starts[rows] - s.tm)
+            e_cont, _ = ev.template(tpl, cont[:, None], rows)
+            e_own, _ = ev.template(tpl, own[:, None], rows)
+            if float(e_own.sum() - e_cont.sum()) < P.p_jump:
                 continue
             pf = 1.0 / (1.0 + np.exp(-1.5 * (s.prom - 3.0)))
             c2 = 0.9 * pf * float(np.clip(s.margin / 0.25, 0.0, 1.0)) * min(1.0, s.n_obs / 6.0)
@@ -568,3 +645,33 @@ def align(feats: dict, lines=None, *, template: Template | None = None, media_du
     res.reason = "locked" if res.ok else "weak_evidence"
     res.elapsed_ms = (time.perf_counter() - t_start) * 1000
     return res
+
+
+# ====================================================================== provisional (progressive) lock
+
+PROV_Z = 2.5
+PROV_MARGIN = 0.3
+PROV_OBS = 5
+PROV_AGREE_S = 0.1
+
+
+def provisional(res: AlignResult, prev: tuple | None) -> tuple:
+    """Progressive early lock. If no segment is locked yet but the best-supported segment has decent
+    evidence (z >= PROV_Z vs the song-level null, alias margin >= PROV_MARGIN, >= PROV_OBS captured lines)
+    and its offset agrees within PROV_AGREE_S with the same kind of estimate from the previous run (more
+    audio since), the segment is locked provisionally (conf raised to the lock threshold, `provisional`).
+    Returns the estimate to pass as `prev` next time. Wrong songs / noise wander between runs."""
+    cands = [s for s in res.segments if s.z >= PROV_Z and s.margin >= PROV_MARGIN and s.n_obs >= PROV_OBS]
+    if not cands:
+        return None
+    best = max(cands, key=lambda s: (s.n_obs, s.conf))
+    est = (best.first, best.offset_at(best.lyr_t0), best.n_obs)
+    if res.ok or prev is None:
+        return est
+    same_lines = abs(prev[0] - best.first) <= 2
+    if same_lines and abs(prev[1] - est[1]) <= PROV_AGREE_S and est[2] > prev[2]:
+        best.conf = max(best.conf, Params.lock_conf)
+        best.provisional = True
+        res.ok = True
+        res.reason = "provisional"
+    return est

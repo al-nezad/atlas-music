@@ -48,6 +48,8 @@ EMIT_MIN_CHANGE_MS = 40
 FPS = 100  # envelope frames per second
 FALLBACK_CONFIDENCE = 0.75  # band-energy fallback can lock only on very clean data
 GAP_RESET_S = 0.25  # a capture gap (silence / device hiccup) longer than this restarts the ring
+STEP_S = 0.05  # frame-0 time stepping later by more than this = frames lost -> restart the ring
+STEP_CALLBACKS = 8  # ... persistently over this many callbacks (one late callback is only latency)
 POLL_S = 0.25
 IDLE_CLOSE_S = 3.0
 
@@ -363,7 +365,16 @@ def _default_separator():
 # ====================================================================== capture ring
 
 class _Ring:
-    """Rolling float32 buffer with wall-clock timing of every callback (in memory only)."""
+    """Rolling float32 buffer with wall-clock timing of every callback (in memory only).
+
+    Frames are only ever treated as continuous inside one *contiguous segment*. The ring restarts (drops
+    everything before) when the timeline breaks, so a snapshot never spans a break:
+      - wall gap: a callback arrives > GAP_RESET_S later than its frames allow (silence / device stop);
+      - frame drop: the frame-0 time implied by recent callbacks (wall - frames / sr; callbacks are late,
+        never early) is > STEP_S later than in the preceding seconds, persistently over STEP_CALLBACKS
+        callbacks (input frames were lost, e.g. a stalled interpreter; QA saw 1.9 s lost while a model
+        loaded in-process: stamping later frames with the old time base shifted vocals 1.9 s early);
+      - the host reports an input overflow (frames discarded by the driver)."""
 
     def __init__(self, sr: int, channels: int, seconds: float = RING_S):
         self.sr, self.ch = sr, channels
@@ -372,25 +383,40 @@ class _Ring:
         self.total = 0  # frames written since reset
         self.marks: collections.deque = collections.deque(maxlen=200)  # (frames_total, wall_ms)
         self.lock = threading.Lock()
+        self.gaps = self.steps = self.overflows = 0
 
     def reset(self) -> None:
         with self.lock:
-            self.total = 0
-            self.marks.clear()
+            self._reset()
 
-    def write(self, data: bytes, wall_ms: float) -> None:
+    def _reset(self) -> None:
+        self.total = 0
+        self.marks.clear()
+
+    def _stepped(self) -> bool:
+        if len(self.marks) < STEP_CALLBACKS + 4:
+            return False
+        bases = [w - f / self.sr * 1000 for f, w in self.marks]
+        recent = min(bases[-STEP_CALLBACKS:])
+        older = min(bases[:-STEP_CALLBACKS])
+        return recent - older > STEP_S * 1000
+
+    def write(self, data: bytes, wall_ms: float, overflow: bool = False) -> None:
         a = np.frombuffer(data, dtype=np.float32)
         n = a.size // self.ch
         if n <= 0:
             return
         a = a[: n * self.ch].reshape(n, self.ch)
         with self.lock:
+            if overflow:
+                self.overflows += 1
+                self._reset()
             if self.marks:
                 last_frames, last_wall = self.marks[-1]
                 expected = last_wall + n / self.sr * 1000
                 if wall_ms - expected > GAP_RESET_S * 1000:  # silence gap: timeline broken, restart
-                    self.total = 0
-                    self.marks.clear()
+                    self.gaps += 1
+                    self._reset()
             if n >= self.size:
                 a = a[-self.size:]
                 n = self.size
@@ -401,6 +427,12 @@ class _Ring:
                 self.buf[: n - first] = a[first:]
             self.total += n
             self.marks.append((self.total, wall_ms))
+            if self._stepped():  # frames were lost a few callbacks ago: keep only what follows
+                self.steps += 1
+                self._reset()
+                self.buf[:n] = a[-n:] if n <= self.size else a[-self.size:]
+                self.total = n
+                self.marks.append((n, wall_ms))
 
     def snapshot(self, seconds: float) -> tuple[np.ndarray, float] | None:
         """(channels, n) copy of the newest `seconds` and the wall time (ms) of its first frame."""
@@ -591,7 +623,7 @@ class AutoSync:
         self.runs.append({"mode": mode, "sep_ms": round(self._sep.last_ms), "total_ms":
                           round((time.perf_counter() - t0) * 1000), "eligible": len(eligible),
                           "matched": len(matches), "state": state, "offset_ms": off, "mad_gpu_mib":
-                          round(self._sep.peak_mib)})
+                          round(self._sep.peak_mib), **self._ring_stats()})
         log.info("autosync run: %s sep=%d ms eligible=%d matched=%d -> %s %+d ms conf=%.2f n=%d",
                  mode, self._sep.last_ms, len(eligible), len(matches), state, off, conf, n)
         media_now = media_start_s + x.shape[-1] / sr
@@ -618,6 +650,12 @@ class AutoSync:
             except Exception as e:
                 log.warning("autosync store failed: %s", type(e).__name__)
         return out
+
+    def _ring_stats(self) -> dict:
+        r = self._ring
+        if r is None:
+            return {}
+        return {"ring_gaps": r.gaps, "ring_steps": r.steps, "ring_overflows": r.overflows}
 
     def _gate(self, state: str, off: int, conf: float) -> tuple[str, int]:
         """Lock / hysteresis: unlocked -> (measuring, 0), never a noisy value; locked -> the locked offset,
@@ -792,7 +830,7 @@ class AutoSync:
                 ring = self._ring
 
                 def cb(in_data, frame_count, time_info, status):
-                    ring.write(in_data, time.time() * 1000)
+                    ring.write(in_data, time.time() * 1000, bool(status & getattr(pa, "paInputOverflow", 2)))
                     return (None, pa.paContinue)
 
                 s = p.open(format=pa.paFloat32, channels=ch, rate=sr, input=True, input_device_index=lb["index"],

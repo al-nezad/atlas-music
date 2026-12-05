@@ -99,3 +99,65 @@ class LiveWiringTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RingDropTests(unittest.TestCase):
+    """Regression (QA v0 gap bug): frames lost mid-capture must never be stamped with the old time base."""
+    SR, CH, N = 48000, 2, 1024
+
+    def feed(self, ring, plan, rng):
+        """plan: list of (n_callbacks, frames_per_callback, frames_lost_before). Returns true wall of every frame
+        (as a function) by tracking the real stream time."""
+        t_stream = 0.0  # seconds of real audio time elapsed
+        frame_wall = {}  # frames_total -> true wall ms of that frame
+        total = 0
+        for count, fpc, lost in plan:
+            t_stream += lost / self.SR  # audio that was played but never reached us
+            for _ in range(count):
+                wall = 1_000_000 + (t_stream + fpc / self.SR) * 1000 + rng.uniform(0, 8)  # late, never early
+                total += fpc
+                frame_wall[total] = 1_000_000 + (t_stream + fpc / self.SR) * 1000
+                ring.write(np.zeros(fpc * self.CH, np.float32).tobytes(), wall)
+                t_stream += fpc / self.SR
+        return total, frame_wall
+
+    def check(self, plan):
+        from backend.autosync import _Ring
+        rng = np.random.default_rng(0)
+        ring = _Ring(self.SR, self.CH, seconds=25)
+        total, frame_wall = self.feed(ring, plan, rng)
+        x, start_wall = ring.snapshot(20.0)
+        n = x.shape[1]
+        true_end = frame_wall[total]
+        true_start = true_end - n / self.SR * 1000
+        self.assertLess(abs(start_wall - true_start), 30.0, (start_wall - true_start, n / self.SR))
+        return ring, n
+
+    def test_two_second_stall_with_lost_frames(self):
+        # 10 s normal, then 2 s of frames lost while callbacks stalled, then 8 s normal
+        ring, n = self.check([(470, self.N, 0), (375, self.N, 2 * self.SR)])
+        self.assertGreaterEqual(ring.gaps + ring.steps, 1)
+        self.assertLessEqual(n / self.SR, 8.1)  # the snapshot does not reach back across the break
+
+    def test_two_second_drop_without_timing_gap(self):
+        # frames silently lost while callbacks keep their cadence: 2 s lost spread over 200 callbacks
+        plan = [(470, self.N, 0)] + [(1, self.N, 480)] * 200 + [(300, self.N, 0)]
+        ring, n = self.check(plan)
+        self.assertGreaterEqual(ring.steps, 1)
+
+    def test_overflow_flag_restarts(self):
+        from backend.autosync import _Ring
+        ring = _Ring(self.SR, self.CH, seconds=25)
+        for k in range(100):
+            ring.write(np.zeros(self.N * self.CH, np.float32).tobytes(), 1e6 + k * 21.33, overflow=(k == 50))
+        self.assertEqual(ring.overflows, 1)
+        self.assertEqual(ring.total, 50 * self.N)  # only the overflowing callback and later
+
+    def test_jitter_alone_never_restarts(self):
+        from backend.autosync import _Ring
+        rng = np.random.default_rng(1)
+        ring = _Ring(self.SR, self.CH, seconds=25)
+        for k in range(2000):  # ~43 s with up to 120 ms callback latency spikes
+            late = rng.uniform(0, 5) + (rng.uniform(0, 120) if rng.random() < 0.03 else 0)
+            ring.write(np.zeros(self.N * self.CH, np.float32).tobytes(), 1e6 + (k + 1) * self.N / self.SR * 1000 + late)
+        self.assertEqual(ring.steps + ring.gaps, 0)
