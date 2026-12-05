@@ -252,7 +252,10 @@ class PackTests(unittest.TestCase):
             self.assertEqual((d / "worker" / rel).read_bytes(), (pk.REPO_ROOT / rel).read_bytes())
         with mock.patch.object(pk, "dev_torch_available", return_value=False):
             self.assertIsNone(pk.worker_launch(self.root, "absent-version"))
-        dev = pk.worker_launch(self.root, "absent-version")  # this dev venv has torch
+        # Dev mode (an interpreter that can import torch) uses the current interpreter directly.
+        # Forced via mock so the test does not depend on torch being installed (CI has no torch).
+        with mock.patch.object(pk, "dev_torch_available", return_value=True):
+            dev = pk.worker_launch(self.root, "absent-version")
         self.assertEqual(dev["argv"][1:], ["-m", "backend.align.sepworker"])
 
     def test_unsupported_without_nvidia(self):
