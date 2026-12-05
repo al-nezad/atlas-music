@@ -42,6 +42,28 @@ START_TIMEOUT_S = 90.0      # torch import + model load (cold disk) can take a w
 REQ_TIMEOUT_S = 30.0
 ROOT = Path(__file__).resolve().parents[2]
 
+# Variables a frozen (PyInstaller) parent sets that must not leak into the pack's own python.exe.
+_LEAKY_ENV = ("PYTHONHOME", "PYTHONPATH", "PYTHONSTARTUP", "PYTHONEXECUTABLE", "_MEIPASS2", "TCL_LIBRARY", "TK_LIBRARY")
+
+
+def _child_env(extra: dict) -> dict:
+    """Environment for the inference worker: the parent's, minus frozen-app leftovers, plus our settings.
+
+    `extra` (from worker_launch) wins over the defaults. Built with update() — a dict(**a, **b) form raised
+    TypeError when both carried the same key (HF_HUB_OFFLINE), which killed AutoSync in the installed app."""
+    env = dict(os.environ)
+    for k in list(env):
+        if k in _LEAKY_ENV or k.startswith("_PYI_"):
+            env.pop(k, None)
+    meipass = getattr(sys, "_MEIPASS", None)
+    if meipass and env.get("PATH"):   # keep the frozen app's bundled DLL dir off the child's DLL search path
+        mp = os.path.normcase(os.path.normpath(meipass))
+        env["PATH"] = os.pathsep.join(p for p in env["PATH"].split(os.pathsep)
+                                      if p and os.path.normcase(os.path.normpath(p)) != mp)
+    env.update({"HF_HUB_OFFLINE": "1", "PYTHONIOENCODING": "utf-8"})
+    env.update(extra or {})
+    return env
+
 
 def _write(stream, obj) -> None:
     data = pickle.dumps(obj, protocol=pickle.HIGHEST_PROTOCOL)
@@ -194,7 +216,7 @@ class SeparatorProcess:
                 log.info("separation worker unavailable: Auto-sync pack not installed")
                 self.unavailable_reason = self.availability() or "pack_absent"
                 return "unavailable"
-        env = dict(os.environ, HF_HUB_OFFLINE="1", PYTHONIOENCODING="utf-8", **spec["env"])
+        env = _child_env(spec["env"])
         try:
             proc = subprocess.Popen(spec["argv"], cwd=spec["cwd"],
                                     stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
