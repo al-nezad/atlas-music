@@ -292,3 +292,33 @@ renderer unchanged) between `measuring` and `locked`. If a provisional alignment
 emits offset 0 / `measuring` and the UI may briefly fade word highlighting. `lyrics.loaded` gains
 `timing_source` ∈ `word_synced_lrc|line_synced_lrc|lyricsfile|acoustic_alignment|syllable_estimate` (per payload;
 frontend may ignore). Proposed later: `sync.map` (piecewise segments) — not yet frozen.
+
+## A8. Desktop app packaging + lifecycle (v1.0.0, modelled on C:\PC\desk_cat)
+Decisions (user, 2026-12-06): core installer small; Auto-sync pack downloaded on first use; window X button
+**minimizes to the taskbar** (does not quit); repo will go public with GitHub Releases + in-app update check.
+- **Core exe**: PyInstaller `StarLyrics.exe` (benchmark onefile vs onedir; pick onefile unless cold start > 2.5 s),
+  NO torch/demucs/numpy-heavy inference inside. Inno Setup per-user installer `StarLyrics-Setup.exe`
+  (`%LOCALAPPDATA%\Programs\StarLyrics`, Start menu, optional desktop + "Start with Windows", uninstaller,
+  AppMutex = the app's single-instance mutex). WebView2 runtime check with a friendly message.
+- **Tray icon** (star) + menu: Show StarLyrics · Auto-sync on/off · Power profile ▸ Performance/Balanced/Battery ·
+  Start with Windows · Check for updates · Exit. Close (X) → minimize to taskbar; Exit only from tray / Alt+F4? no:
+  Alt+F4 = same as X. Exit from tray menu quits.
+- **Settings** additions (persisted, validated): `power_profile` ∈ performance|balanced|battery (default balanced),
+  `start_with_windows` bool, `check_updates` bool (default true). Renderer: balanced/performance 60 fps,
+  battery 30 fps (`renderer.setPower`).
+- **Auto-sync pack** (`%LOCALAPPDATA%\StarLyrics\Runtime\<pack_version>\`): python.org embeddable CPython 3.13
+  + pip + hash-locked `requirements-autosync.txt` (torch cu126 from download.pytorch.org, demucs …) + model weights,
+  every download SHA-256 pinned, resumable, atomic (temp dir → rename), disk-space check, removable. Only offered
+  when an NVIDIA GPU is present (else Auto-sync shows "needs an NVIDIA GPU" and the app uses LRC timing + nudges).
+  The inference worker runs with the pack's python.exe and the worker source shipped as data in the core.
+  Dev mode (running from source with a venv that has torch) uses the venv directly. New events/commands:
+  event `autosync.pack` `{"state":"absent|unsupported|downloading|installing|ready|error","progress":0..1,
+  "bytes_done":int,"bytes_total":int,"message":str|null}`; commands `autosync.pack_install {}`,
+  `autosync.pack_cancel {}`, `autosync.pack_remove {}`.
+- **Lifecycle**: window minimized/hidden → stop rendering, stop new inference immediately, terminate the worker
+  after 45 s (balanced; 120 s performance; 20 s battery); restore → cached alignment first. Battery profile:
+  inference only until first lock, beat border off.
+- **Alignment cache**: key = LRCLIB id + lyrics content hash + media duration bucket + model/aligner version;
+  restore cached offset/segments as `provisional` within ≤ 250 ms, then verify sparsely (run-to-run noise ±100 ms).
+- **Updates**: on start (if `check_updates`) query GitHub Releases latest for al-nezad/starlyrics, compare
+  VERSION; show a small "Update available" item (tray + settings) linking to the release page — never auto-install.
