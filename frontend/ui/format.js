@@ -1,7 +1,8 @@
 // StarLyrics UI — pure helpers (no DOM).
 
 export const OFFSET_STEP = 100;
-export const OFFSET_MAX = 2000;
+export const OFFSET_COARSE = 1000; // Shift+[ / Shift+], for long video intros
+export const OFFSET_MAX = 60000;
 
 const ARTWORK_RE = /^data:image\/(?:jpeg|png);base64,[A-Za-z0-9+/]+={0,2}$/;
 
@@ -30,7 +31,9 @@ export function fmtTime(ms) {
 export function fmtOffset(ms) {
   const v = Math.round(ms || 0);
   if (v === 0) return '0 ms';
-  return `${v > 0 ? '+' : '−'}${Math.abs(v)} ms`;
+  const sign = v > 0 ? '+' : '−';
+  const a = Math.abs(v);
+  return a >= 1000 ? `${sign}${(a / 1000).toFixed(1)} s` : `${sign}${a} ms`;
 }
 
 export function clampOffset(v) {

@@ -3,7 +3,7 @@
 import { icon, setIcon } from './icons.js';
 import { createSettingsPanel } from './settings.js';
 import {
-  OFFSET_STEP, safeArtwork, sourceLabel, fmtTime, fmtOffset, clampOffset,
+  OFFSET_STEP, OFFSET_COARSE, OFFSET_MAX, safeArtwork, sourceLabel, fmtTime, fmtOffset, clampOffset,
   chipFor, friendlyError, commandErrorText, autoSyncText, LISTEN_HINT, SYNCING_HINT,
 } from './format.js';
 
@@ -142,7 +142,11 @@ export function mountUI(root, ctx) {
   const bOffPlus = button('sl-off', 'Lyrics 100 ms later (])');
   bOffPlus.append(Object.assign(el('span'), { textContent: '+100' }));
   const bOffReset = button('sl-off sl-off-reset', 'Reset offset (\\)', 'retry', 12);
-  offRow.append(bOffMinus, offValue, bOffPlus, bOffReset);
+  const bOffMinus1s = button('sl-off sl-off-coarse', 'Lyrics 1 s earlier (Shift+[)');
+  bOffMinus1s.append(Object.assign(el('span'), { textContent: '\u22121 s' }));
+  const bOffPlus1s = button('sl-off sl-off-coarse', 'Lyrics 1 s later (Shift+])');
+  bOffPlus1s.append(Object.assign(el('span'), { textContent: '+1 s' }));
+  offRow.append(bOffMinus1s, bOffMinus, offValue, bOffPlus, bOffPlus1s, bOffReset);
   const offHint = el('div', 'sl-offset-hint');
   offHint.textContent = 'Lyrics timing · + = lyrics later';
   const autoRow = el('div', 'sl-auto-row');
@@ -306,6 +310,8 @@ export function mountUI(root, ctx) {
   bNext.addEventListener('click', next);
   bOffMinus.addEventListener('click', () => setOffset(curOffset() - OFFSET_STEP));
   bOffPlus.addEventListener('click', () => setOffset(curOffset() + OFFSET_STEP));
+  bOffMinus1s.addEventListener('click', () => setOffset(curOffset() - OFFSET_COARSE));
+  bOffPlus1s.addEventListener('click', () => setOffset(curOffset() + OFFSET_COARSE));
   bOffReset.addEventListener('click', () => setOffset(0));
   chipRetry.addEventListener('click', retry);
   bAuto.addEventListener('click', toggleAutoSync);
@@ -344,6 +350,8 @@ export function mountUI(root, ctx) {
       if (!e.repeat) togglePlay();
     } else if (k === 'ArrowLeft') { e.preventDefault(); if (!e.repeat) prev(); }
     else if (k === 'ArrowRight') { e.preventDefault(); if (!e.repeat) next(); }
+    else if (e.shiftKey && (k === '{' || e.code === 'BracketLeft')) { e.preventDefault(); setOffset(curOffset() - OFFSET_COARSE); }
+    else if (e.shiftKey && (k === '}' || e.code === 'BracketRight')) { e.preventDefault(); setOffset(curOffset() + OFFSET_COARSE); }
     else if (k === '[' || e.code === 'BracketLeft') { e.preventDefault(); setOffset(curOffset() - OFFSET_STEP); }
     else if (k === ']' || e.code === 'BracketRight') { e.preventDefault(); setOffset(curOffset() + OFFSET_STEP); }
     else if (k === '\\' || e.code === 'Backslash' || e.code === 'IntlBackslash') { e.preventDefault(); setOffset(0); }
@@ -377,8 +385,8 @@ export function mountUI(root, ctx) {
     const v = curOffset();
     setText(offValue, fmtOffset(v));
     offValue.classList.toggle('is-zero', v === 0);
-    bOffMinus.disabled = v <= -2000;
-    bOffPlus.disabled = v >= 2000;
+    bOffMinus.disabled = bOffMinus1s.disabled = v <= -OFFSET_MAX;
+    bOffPlus.disabled = bOffPlus1s.disabled = v >= OFFSET_MAX;
     bOffReset.disabled = v === 0;
   }
 

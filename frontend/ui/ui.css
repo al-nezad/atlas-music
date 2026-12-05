@@ -327,3 +327,5 @@ body[data-mode="mini"] .sl-settings, body[data-mode="fullscreen"] .sl-settings {
   text-decoration: underline; text-decoration-color: rgba(255, 36, 79, .7); text-underline-offset: 3px; }
 .sl-auto-link:hover:not(:disabled) { color: var(--sl-white); }
 .sl-auto-value[data-state="unavailable"], .sl-auto-value[data-state="off"], .sl-auto-value[data-state="waiting"] { color: var(--sl-sand-faint); }
+.sl-off-coarse { color: var(--sl-sand-dim); padding: 0 7px; }
+.sl-offset-value { min-width: 62px; }
