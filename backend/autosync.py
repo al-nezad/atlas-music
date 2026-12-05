@@ -24,6 +24,8 @@ from typing import Callable
 
 import numpy as np
 
+from .align import live as align_live
+
 log = logging.getLogger("starlyrics.backend.autosync")
 
 RING_S = 25.0
@@ -353,6 +355,11 @@ def analyze(x: np.ndarray, sr: int, media_start_s: float, starts_s: list[float],
     return eligible, matches, mode, env
 
 
+def _default_separator():
+    from .align.sepworker import SeparatorProcess
+    return SeparatorProcess()
+
+
 # ====================================================================== capture ring
 
 class _Ring:
@@ -421,7 +428,8 @@ class AutoSync:
         self._emit_cb = emit
         self._get = get_track_lines
         self._store = store
-        self._sep = separator or VocalEnvelope()
+        # Demucs runs in a worker process (backend.align.sepworker): the app process never imports torch
+        self._sep = separator if separator is not None else _default_separator()
         self._capture = capture
         self._now = now_ms
         self._enabled = True
@@ -446,6 +454,11 @@ class AutoSync:
         self._locked_ms: int | None = None
         self._stored_ms: int | None = None
         self._pending = 0
+        # sync-v2 global aligner (STARLYRICS_ALIGN=shadow|on|off, default shadow)
+        from .align.live import AlignLive
+        self._align = AlignLive()
+        self._gen = 0
+        self._align_emitting = False
 
     # ------------------------------------------------------------------ public hooks (thread-safe)
 
@@ -469,6 +482,12 @@ class AutoSync:
             self._stop.set()
         if t is not None and t is not threading.current_thread():
             t.join(timeout)
+        halt = getattr(self._sep, "stop", None)
+        if halt is not None and (t is None or not t.is_alive()):
+            try:
+                halt()  # app exit: never leave the separation worker behind
+            except Exception:
+                pass
 
     def set_enabled(self, enabled: bool) -> None:
         self._enabled = bool(enabled)
@@ -542,9 +561,13 @@ class AutoSync:
         starts_s = [s / 1000.0 for s in starts_ms]
         ends_s = [e / 1000.0 for e in ends_ms] if ends_ms else starts_s[1:] + [starts_s[-1] + 5.0]
         t0 = time.perf_counter()
+        gen = self._gen
         eligible, matches, mode, env = analyze(x, sr, media_start_s, starts_s, self._sep, self._lag_s or 0.0)
         if mode == "unavailable":
             return self._publish(UNAVAILABLE, 0, 0.0, 0)
+        if self._align.active and mode == "cuda" and env.size:
+            # same Demucs envelope feeds the global aligner (no extra GPU work)
+            self._align.add_window(gen, env, getattr(self._sep, "last_onset", None), media_start_s)
         self._accumulate(env, media_start_s)
         if self._wide and self._lag_s is None:
             self._try_coarse(starts_s, ends_s)
@@ -571,6 +594,20 @@ class AutoSync:
                           round(self._sep.peak_mib)})
         log.info("autosync run: %s sep=%d ms eligible=%d matched=%d -> %s %+d ms conf=%.2f n=%d",
                  mode, self._sep.last_ms, len(eligible), len(matches), state, off, conf, n)
+        media_now = media_start_s + x.shape[-1] / sr
+        align_res = None
+        if self._align.active:
+            try:
+                align_res = self._align.run(gen, media_now, {"state": state, "offset_ms": off, "conf": conf, "n": n})
+            except Exception as e:  # the experimental engine must never break the baseline
+                log.warning("align run failed: %s", type(e).__name__)
+        if self._align.mode == "on":
+            now = self._align.offset_now(media_now) if align_res is not None else None
+            if now is not None:
+                self._align_emitting = True
+                return self._publish(LOCKED, now[0], now[1], now[2])
+            if self._align_emitting:  # engine lost its lock (e.g. a new edit): hold, do not jump to legacy noise
+                return None
         changed = self._locked_ms is not None and (self._stored_ms != self._locked_ms)
         out = self._publish(state, off, conf, n)
         if state == LOCKED and changed and self._store and self._key:
@@ -615,6 +652,9 @@ class AutoSync:
         return p
 
     def _switch_track(self, info: dict | None) -> None:
+        self._gen += 1
+        self._align.reset(self._gen, info)
+        self._align_emitting = False
         same_track = (bool(info) and info.get("track_id") == self._tid and self._last_emit is not None
                       and self._last_emit.get("state") == MEASURING and self._enabled)
         self._tid = info.get("track_id") if info else None
@@ -701,17 +741,25 @@ class AutoSync:
                         stream = pa_inst = None
                 else:
                     idle_since = None
-                if want and stream is not None and time.monotonic() - self._last_run >= RUN_EVERY_S:
+                every = align_live.SPARSE_EVERY_S if self._align.sparse() else RUN_EVERY_S
+                if want and stream is not None and time.monotonic() - self._last_run >= every:
                     self._last_run = time.monotonic()
                     self._cycle(info)
+                idle = getattr(self._sep, "idle_check", None)
+                if idle is not None:
+                    idle()  # the separation worker exits after ~2 min without work
                 stop.wait(POLL_S)
         finally:
             if stream is not None:
                 self._close_stream(stream, pa_inst)
+            halt = getattr(self._sep, "stop", None)
+            if halt is not None:
+                halt()
 
     def _cycle(self, info: dict) -> None:
         ring = self._ring
-        snap = ring.snapshot(WINDOW_S) if ring is not None else None
+        win = align_live.SPARSE_WINDOW_S if self._align.sparse() else WINDOW_S
+        snap = ring.snapshot(win) if ring is not None else None
         if snap is None:
             return
         x, start_wall = snap

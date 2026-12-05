@@ -1,0 +1,286 @@
+"""Demucs vocal separation in a separate worker process.
+
+torch + CUDA + htdemucs cost ~1.2-1.4 GB working set / 2+ GB private memory. If they load in the app
+process, that memory stays for the whole session. Here they live in a child process instead:
+  - started lazily on the first separation request;
+  - exits after IDLE_S without work (the client kills it; the child also exits on its own idle timeout
+    and when its stdin closes, i.e. when the app dies);
+  - the app process never imports torch.
+
+Wire format (stdin/stdout of the child, both trusted: our own interpreter and code): 4-byte little-endian
+length + pickle. Requests: {"op": "sep", "id", "gen", "x": float32 (ch, n), "sr"} | {"op": "quit"}.
+Replies: {"op": "hello", "mode", "pid"} once, then {"id", "gen", "vocal_db", "onset", "ms", "peak_mib"} or
+{"id", "error"}. Audio crosses the pipe in memory only; nothing is written to disk.
+
+Client = `SeparatorProcess`, a drop-in for autosync.VocalEnvelope (load / envelope / mode / last_ms / peak_mib).
+"""
+
+from __future__ import annotations
+
+import logging
+import os
+import pickle
+import queue
+import struct
+import subprocess
+import sys
+import threading
+import time
+from pathlib import Path
+
+import numpy as np
+
+log = logging.getLogger("starlyrics.backend.sepworker")
+
+IDLE_S = 120.0
+CHILD_IDLE_S = 180.0        # the child's own safety net
+START_TIMEOUT_S = 90.0      # torch import + model load (cold disk) can take a while
+REQ_TIMEOUT_S = 30.0
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def _write(stream, obj) -> None:
+    data = pickle.dumps(obj, protocol=pickle.HIGHEST_PROTOCOL)
+    stream.write(struct.pack("<I", len(data)))
+    stream.write(data)
+    stream.flush()
+
+
+def _read(stream):
+    head = stream.read(4)
+    if len(head) < 4:
+        return None
+    (n,) = struct.unpack("<I", head)
+    buf = bytearray()
+    while len(buf) < n:
+        chunk = stream.read(n - len(buf))
+        if not chunk:
+            return None
+        buf += chunk
+    return pickle.loads(bytes(buf))
+
+
+# ====================================================================== child
+
+def _child_main() -> int:
+    os.environ.setdefault("HF_HUB_OFFLINE", "1")  # weights are cached; never contact the network
+    stdin, stdout = sys.stdin.buffer, sys.stdout.buffer
+    sys.stdout = sys.stderr  # nothing else may write to the reply channel
+    mode, model, torch = "unavailable", None, None
+    try:
+        import torch  # noqa: F811
+        if torch.cuda.is_available():
+            from demucs.pretrained import get_model
+            model = get_model("htdemucs")
+            model.to("cuda").eval()
+            mode = "cuda"
+        else:
+            mode = "fallback"
+    except Exception as e:  # torch / demucs missing or broken
+        print(f"sepworker: separation unavailable: {type(e).__name__}", file=sys.stderr)
+    _write(stdout, {"op": "hello", "mode": mode, "pid": os.getpid()})
+    if mode != "cuda":
+        return 0
+    from demucs.apply import apply_model
+    import torchaudio
+
+    from .features import rms_db, spectral_flux
+
+    last = [time.monotonic()]
+
+    def watchdog():
+        while True:
+            time.sleep(5.0)
+            if time.monotonic() - last[0] > CHILD_IDLE_S:
+                os._exit(0)
+
+    threading.Thread(target=watchdog, daemon=True).start()
+    while True:
+        msg = _read(stdin)
+        last[0] = time.monotonic()
+        if msg is None or msg.get("op") == "quit":
+            return 0
+        if msg.get("op") != "sep":
+            continue
+        rid, gen = msg.get("id"), msg.get("gen")
+        try:
+            t0 = time.perf_counter()
+            x = np.asarray(msg["x"], dtype=np.float32)
+            sr = int(msg["sr"])
+            if x.ndim == 1:
+                x = np.stack([x, x])
+            if x.shape[0] == 1:
+                x = np.concatenate([x, x])
+            x = x[:2]
+            t = torch.from_numpy(np.ascontiguousarray(x))
+            if sr != model.samplerate:
+                t = torchaudio.functional.resample(t, sr, model.samplerate)
+            torch.cuda.reset_peak_memory_stats()
+            with torch.inference_mode():
+                out = apply_model(model, t.unsqueeze(0).to("cuda"), device="cuda", split=True, overlap=0.1,
+                                  progress=False)[0]
+                voc = out[model.sources.index("vocals")].mean(0).float().cpu().numpy()
+            peak = torch.cuda.max_memory_allocated() / 2 ** 20
+            del out
+            torch.cuda.empty_cache()
+            vdb = rms_db(voc, model.samplerate).astype(np.float32)
+            on = spectral_flux(voc, model.samplerate).astype(np.float32)[: vdb.size]
+            on = np.concatenate([on, np.zeros(vdb.size - on.size, np.float32)])
+            _write(stdout, {"id": rid, "gen": gen, "vocal_db": vdb, "onset": on,
+                            "ms": (time.perf_counter() - t0) * 1000, "peak_mib": peak})
+        except Exception as e:
+            _write(stdout, {"id": rid, "gen": gen, "error": type(e).__name__})
+
+
+# ====================================================================== client (app process)
+
+class SeparatorProcess:
+    """VocalEnvelope-compatible client of the worker process. Not thread-safe: one caller thread (AutoSync)."""
+
+    def __init__(self, idle_s: float = IDLE_S, python: str | None = None):
+        self.mode: str | None = None       # "cuda" | "fallback" | "unavailable"
+        self.last_ms = 0.0
+        self.peak_mib = 0.0
+        self.last_onset: np.ndarray | None = None
+        self.child_pid: int | None = None
+        self.starts = 0
+        self._idle_s = idle_s
+        self._python = python or sys.executable
+        self._proc: subprocess.Popen | None = None
+        self._q: queue.Queue = queue.Queue()
+        self._last_used = 0.0
+        self._rid = 0
+        self._lock = threading.Lock()
+
+    # -------------------------------------------------------------- lifecycle
+    def _start(self) -> str:
+        flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+        env = dict(os.environ, HF_HUB_OFFLINE="1", PYTHONIOENCODING="utf-8")
+        try:
+            proc = subprocess.Popen([self._python, "-m", "backend.align.sepworker"], cwd=str(ROOT),
+                                    stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                    env=env, creationflags=flags)
+        except Exception as e:
+            log.warning("separation worker failed to start: %s", type(e).__name__)
+            return "unavailable"
+        self._q = queue.Queue()
+        q = self._q
+
+        def reader():
+            try:
+                while True:
+                    m = _read(proc.stdout)
+                    q.put(m)
+                    if m is None:
+                        return
+            except Exception:
+                q.put(None)
+
+        threading.Thread(target=reader, name="starlyrics-sepworker-reader", daemon=True).start()
+        try:
+            hello = q.get(timeout=START_TIMEOUT_S)
+        except queue.Empty:
+            hello = None
+        if not hello or hello.get("op") != "hello":
+            self._kill(proc)
+            log.warning("separation worker did not start")
+            return "unavailable"
+        self._proc = proc
+        self.child_pid = hello.get("pid")
+        self.starts += 1
+        self._last_used = time.monotonic()
+        log.info("separation worker up (pid %s, %s)", self.child_pid, hello.get("mode"))
+        if hello.get("mode") != "cuda":
+            self.stop()
+        return hello.get("mode") or "unavailable"
+
+    def load(self) -> str:
+        with self._lock:
+            if self.mode in ("fallback", "unavailable"):
+                return self.mode
+            if self._proc is None or self._proc.poll() is not None:
+                self._proc = None
+                self.mode = self._start()
+            return self.mode
+
+    @staticmethod
+    def _kill(proc) -> None:
+        try:
+            if proc.poll() is None:
+                try:
+                    _write(proc.stdin, {"op": "quit"})
+                except Exception:
+                    pass
+                try:
+                    proc.wait(1.0)
+                except Exception:
+                    proc.kill()
+                    proc.wait(2.0)
+        except Exception:
+            pass
+        for s in (proc.stdin, proc.stdout):
+            try:
+                s.close()
+            except Exception:
+                pass
+
+    def stop(self) -> None:
+        """Idempotent. Kills the worker (app exit / idle)."""
+        with self._lock:
+            p, self._proc = self._proc, None
+        if p is not None:
+            self._kill(p)
+            log.info("separation worker stopped")
+
+    def idle_check(self) -> None:
+        if self._proc is not None and time.monotonic() - self._last_used > self._idle_s:
+            log.info("separation worker idle for %.0f s: stopping", self._idle_s)
+            self.stop()
+
+    @property
+    def running(self) -> bool:
+        return self._proc is not None and self._proc.poll() is None
+
+    # -------------------------------------------------------------- work
+    def envelope(self, x: np.ndarray, sr: int) -> tuple[np.ndarray, str]:
+        """x: (channels, n) float32 -> (vocal dB envelope at 100 Hz, mode). Also sets last_onset."""
+        t0 = time.perf_counter()
+        self.last_onset = None
+        mode = self.load()
+        if mode == "fallback":
+            from ..autosync import band_envelope_db
+            mono = x.mean(axis=0) if x.ndim == 2 else x
+            env = band_envelope_db(mono, sr)
+            self.last_ms = (time.perf_counter() - t0) * 1000
+            return env, mode
+        if mode != "cuda" or self._proc is None:
+            return np.zeros(0), "unavailable" if mode != "cuda" else mode
+        self._rid += 1
+        rid = self._rid
+        self._last_used = time.monotonic()
+        try:
+            _write(self._proc.stdin, {"op": "sep", "id": rid, "gen": None, "x": np.ascontiguousarray(x, np.float32),
+                                      "sr": int(sr)})
+            deadline = time.monotonic() + REQ_TIMEOUT_S
+            while True:
+                m = self._q.get(timeout=max(0.1, deadline - time.monotonic()))
+                if m is None:
+                    raise OSError("worker exited")
+                if m.get("id") == rid:
+                    break  # replies to timed-out earlier requests are dropped
+        except Exception as e:
+            log.warning("separation request failed: %s", type(e).__name__)
+            self.stop()
+            return np.zeros(0), "cuda"
+        self._last_used = time.monotonic()
+        if "error" in m:
+            log.warning("separation failed in worker: %s", m["error"])
+            return np.zeros(0), "cuda"
+        self.peak_mib = float(m.get("peak_mib", 0.0))
+        self.last_ms = (time.perf_counter() - t0) * 1000
+        self.last_onset = np.asarray(m.get("onset")) if m.get("onset") is not None else None
+        return np.asarray(m["vocal_db"], dtype=np.float64), "cuda"
+
+
+if __name__ == "__main__":
+    sys.exit(_child_main())
