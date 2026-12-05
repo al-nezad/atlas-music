@@ -21,7 +21,7 @@ from .models import Candidate, Query, QueryPlan
 import re
 
 from .normalize import (
-    DASH_SPLIT_RE, channel_artist, clean_artist, clean_title, norm, similar_names, split_artists, version_tokens,
+    DASH_SPLIT_RE, base_title, channel_artist, clean_artist, clean_title, norm, similar_names, split_artists, version_tokens,
 )
 
 _CHANNELISH_RE = re.compile(r"vevo\s*$|-\s*topic\s*$", re.IGNORECASE)
@@ -57,11 +57,32 @@ def text_sim(a: str, b: str) -> float:
     return s
 
 
+VERSION_SAME_DURATION_S = 2.0
+
+
 def title_sim(query_title: str, cand_title: str) -> float:
-    s = text_sim(query_title, cand_title)
-    if version_tokens(query_title) != version_tokens(cand_title):
-        s *= 0.8  # "Song" vs "Song (Remix)" / "(Live)" / "(Acoustic)" ...
-    return s
+    """Similarity of the *base* titles; version markers are judged separately (version_conflict)."""
+    return text_sim(base_title(query_title), base_title(cand_title))
+
+
+def version_conflict(query_title: str, c: Candidate, cand_title: str, duration_ms: int | None,
+                     q_feats=()) -> bool:
+    """Hard rule 0: "Song (Remix)" must not match the original (or vice versa). Markers may come from the
+    record's title or album. A record without the marker is acceptable only when its duration agrees within
+    2 s (same recording, e.g. a re-labelled upload); otherwise it is a different version."""
+    qv = version_tokens(query_title) - GENERIC_VERSION
+    cv = (version_tokens(cand_title) - GENERIC_VERSION) | record_versions(c)
+    if qv == cv:
+        return False
+    if cv - qv:  # the record is a remix/live/... the user is not playing
+        return True
+    # the user plays a version the record does not name: same recording only if the duration agrees AND the
+    # record credits every featured artist of the query (a remix "ft. Ariana Grande" is not the solo original)
+    if q_feats:
+        _, _, cf = candidate_parts(c)
+        if feature_score(q_feats, cf) < 1.0:
+            return True
+    return not (duration_ms and c.duration_s and abs(duration_ms / 1000 - c.duration_s) <= VERSION_SAME_DURATION_S)
 
 
 def artist_sim(query_artist: str, cand_artist: str) -> float:
@@ -129,10 +150,11 @@ def candidate_parts(c: Candidate) -> tuple[str, str, list[str]]:
         artist = channel_artist(artist) or artist
     t, tfeats, _ = clean_title(c.track_name)
     parts = DASH_SPLIT_RE.split(t, maxsplit=1)
-    if len(parts) == 2 and parts[1].strip() and similar_names(parts[0], artist):
+    left_primary, left_feats = clean_artist(parts[0]) if len(parts) == 2 else ("", [])
+    if len(parts) == 2 and parts[1].strip() and (similar_names(parts[0], artist) or similar_names(left_primary, artist)):
         t2, f2, _ = clean_title(parts[1])
-        if t2:
-            t, tfeats = t2, tfeats + f2
+        if t2:  # "The Weeknd, Ariana Grande - Die For You (Remix)" by "The Weeknd"
+            t, tfeats = t2, tfeats + f2 + left_feats
     _, afeats = clean_artist(artist)
     extra = [p for p in split_artists(artist)[1:]]
     feats = list(dict.fromkeys(tfeats + afeats + extra))
@@ -174,7 +196,9 @@ def score_one(c: Candidate, q: Query, duration_ms: int | None) -> Scored:
     S_nodur = base / 0.80
     S = base + 0.20 * D if D is not None else S_nodur
     reject = None
-    if T < MIN_TITLE:
+    if version_conflict(q.title, c, ct, duration_ms, q.feats):
+        reject = "version"
+    elif T < MIN_TITLE:
         reject = "title"
     elif A < MIN_ARTIST:
         reject = "artist"
@@ -193,9 +217,18 @@ def score_candidate(c: Candidate, plan: QueryPlan, duration_ms: int | None) -> S
 def same_song(a: Candidate, b: Candidate) -> bool:
     at, aa, _ = candidate_parts(a)
     bt, ba, _ = candidate_parts(b)
-    if version_tokens(a.track_name) != version_tokens(b.track_name):
+    if record_versions(a) != record_versions(b):
         return False
-    return text_sim(at, bt) >= SAME_SONG_TITLE and artist_sim(aa, ba) >= SAME_SONG_ARTIST
+    return (text_sim(base_title(at), base_title(bt)) >= SAME_SONG_TITLE
+            and artist_sim(aa, ba) >= SAME_SONG_ARTIST)
+
+
+GENERIC_VERSION = frozenset({"version", "edit"})  # "(Explicit Version)", "Radio Edit" do not name a version
+
+
+def record_versions(c: Candidate) -> frozenset[str]:
+    """Version markers named by an LRCLIB record's title or album (remix, live, acoustic ...)."""
+    return (version_tokens(c.track_name) | version_tokens(c.album_name or "")) - GENERIC_VERSION
 
 
 @dataclass
@@ -224,7 +257,8 @@ def _sync_rank(c: Candidate) -> int:
 
 
 def _margin(best: Scored, all_scored: list[Scored], key) -> float:
-    competitors = [key(s) for s in all_scored if not same_song(s.cand, best.cand)]
+    # a record of another *version* (remix, karaoke, live ...) is already rejected; it is not an identity rival
+    competitors = [key(s) for s in all_scored if s.reject != "version" and not same_song(s.cand, best.cand)]
     return key(best) - max(competitors) if competitors else 1.0
 
 
@@ -256,7 +290,7 @@ def decide(cands: list[Candidate], plan: QueryPlan, duration_ms: int | None) -> 
     # ---- relaxed (video) path: identity from title+artist, no timing
     if plan.video_like and duration_ms:
         rel = [s for s in scored
-               if s.T >= RELAXED_MIN_TITLE and s.A >= RELAXED_MIN_ARTIST
+               if s.reject != "version" and s.T >= RELAXED_MIN_TITLE and s.A >= RELAXED_MIN_ARTIST
                and relaxed_duration_ok(duration_ms, s.cand.duration_s)]
         rel.sort(key=lambda s: s.S_nodur, reverse=True)
         if rel:

@@ -20,6 +20,20 @@ from backend.models import LINE_SYNCED, LookupOutcome
 from .helpers import FIXTURES
 from .test_service import FakeMedia, snap
 
+
+# These tests exercise the legacy onset AutoSync; pin the global aligner to shadow mode
+# (default became "on" in sync-v2) so legacy keeps driving the emitted offsets here.
+import os as _os
+_PREV_ALIGN = None
+def setUpModule():
+    global _PREV_ALIGN
+    _PREV_ALIGN = _os.environ.get("STARLYRICS_ALIGN")
+    _os.environ["STARLYRICS_ALIGN"] = "shadow"
+def tearDownModule():
+    if _PREV_ALIGN is None: _os.environ.pop("STARLYRICS_ALIGN", None)
+    else: _os.environ["STARLYRICS_ALIGN"] = _PREV_ALIGN
+
+
 STARTS_MS = [10_000, 14_000, 18_500, 22_000, 26_000, 29_500, 33_000, 37_000]
 
 

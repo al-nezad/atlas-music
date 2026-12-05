@@ -78,7 +78,10 @@ class PulseSlotTest(unittest.TestCase):
         got = rec.of('audio.pulse')
         self.assertLessEqual(len(got), 33)       # <= 30 Hz (+ slack)
         self.assertGreaterEqual(len(got), 20)
-        self.assertGreater(hub.pulses_overwritten, 100)
+        # Every pulse that was not delivered must have been overwritten (latest-only slot).
+        # A fixed count (> 100) was CPU-load dependent and failed on a busy machine.
+        self.assertGreaterEqual(hub.pulses_overwritten, i - len(got) - 1)
+        self.assertGreater(i, len(got))
         self.assertEqual(got[-1][2]['seq'], last_seq)   # the newest one always wins
         seqs = [g[2]['seq'] for g in got]
         self.assertEqual(seqs, sorted(seqs))

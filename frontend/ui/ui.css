@@ -277,3 +277,4 @@ body[data-mode="fullscreen"] .sl-toast { top: 40px; bottom: auto; }
 body[data-mode="mini"] .sl-listen, body[data-mode="fullscreen"] .sl-listen { display: none; }
 .sl-fs-listen { width: 6px; height: 6px; margin-right: 8px; border-radius: 50%; flex: none;
   background: var(--sl-crimson); box-shadow: 0 0 6px rgba(255, 36, 79, .8); animation: sl-breathe 2.4s ease-in-out infinite; }
+.sl-auto-value[data-state="provisional"] { color: var(--sl-sand-dim); font-style: italic; }

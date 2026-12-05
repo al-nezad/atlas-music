@@ -24,6 +24,8 @@ from typing import Callable
 
 import numpy as np
 
+from .align import live as align_live
+
 log = logging.getLogger("starlyrics.backend.autosync")
 
 RING_S = 25.0
@@ -46,6 +48,8 @@ EMIT_MIN_CHANGE_MS = 40
 FPS = 100  # envelope frames per second
 FALLBACK_CONFIDENCE = 0.75  # band-energy fallback can lock only on very clean data
 GAP_RESET_S = 0.25  # a capture gap (silence / device hiccup) longer than this restarts the ring
+STEP_S = 0.05  # frame-0 time stepping later by more than this = frames lost -> restart the ring
+STEP_CALLBACKS = 8  # ... persistently over this many callbacks (one late callback is only latency)
 POLL_S = 0.25
 IDLE_CLOSE_S = 3.0
 
@@ -63,6 +67,7 @@ ACT_FPS = 20
 MAX_ACT_FRAMES = ACT_FPS * 300
 
 MEASURING, LOCKED, UNAVAILABLE = "measuring", "locked", "unavailable"
+PROVISIONAL = "provisional"  # A7
 
 
 # ====================================================================== pure signal processing
@@ -353,10 +358,24 @@ def analyze(x: np.ndarray, sr: int, media_start_s: float, starts_s: list[float],
     return eligible, matches, mode, env
 
 
+def _default_separator():
+    from .align.sepworker import SeparatorProcess
+    return SeparatorProcess()
+
+
 # ====================================================================== capture ring
 
 class _Ring:
-    """Rolling float32 buffer with wall-clock timing of every callback (in memory only)."""
+    """Rolling float32 buffer with wall-clock timing of every callback (in memory only).
+
+    Frames are only ever treated as continuous inside one *contiguous segment*. The ring restarts (drops
+    everything before) when the timeline breaks, so a snapshot never spans a break:
+      - wall gap: a callback arrives > GAP_RESET_S later than its frames allow (silence / device stop);
+      - frame drop: the frame-0 time implied by recent callbacks (wall - frames / sr; callbacks are late,
+        never early) is > STEP_S later than in the preceding seconds, persistently over STEP_CALLBACKS
+        callbacks (input frames were lost, e.g. a stalled interpreter; QA saw 1.9 s lost while a model
+        loaded in-process: stamping later frames with the old time base shifted vocals 1.9 s early);
+      - the host reports an input overflow (frames discarded by the driver)."""
 
     def __init__(self, sr: int, channels: int, seconds: float = RING_S):
         self.sr, self.ch = sr, channels
@@ -365,25 +384,40 @@ class _Ring:
         self.total = 0  # frames written since reset
         self.marks: collections.deque = collections.deque(maxlen=200)  # (frames_total, wall_ms)
         self.lock = threading.Lock()
+        self.gaps = self.steps = self.overflows = 0
 
     def reset(self) -> None:
         with self.lock:
-            self.total = 0
-            self.marks.clear()
+            self._reset()
 
-    def write(self, data: bytes, wall_ms: float) -> None:
+    def _reset(self) -> None:
+        self.total = 0
+        self.marks.clear()
+
+    def _stepped(self) -> bool:
+        if len(self.marks) < STEP_CALLBACKS + 4:
+            return False
+        bases = [w - f / self.sr * 1000 for f, w in self.marks]
+        recent = min(bases[-STEP_CALLBACKS:])
+        older = min(bases[:-STEP_CALLBACKS])
+        return recent - older > STEP_S * 1000
+
+    def write(self, data: bytes, wall_ms: float, overflow: bool = False) -> None:
         a = np.frombuffer(data, dtype=np.float32)
         n = a.size // self.ch
         if n <= 0:
             return
         a = a[: n * self.ch].reshape(n, self.ch)
         with self.lock:
+            if overflow:
+                self.overflows += 1
+                self._reset()
             if self.marks:
                 last_frames, last_wall = self.marks[-1]
                 expected = last_wall + n / self.sr * 1000
                 if wall_ms - expected > GAP_RESET_S * 1000:  # silence gap: timeline broken, restart
-                    self.total = 0
-                    self.marks.clear()
+                    self.gaps += 1
+                    self._reset()
             if n >= self.size:
                 a = a[-self.size:]
                 n = self.size
@@ -394,6 +428,12 @@ class _Ring:
                 self.buf[: n - first] = a[first:]
             self.total += n
             self.marks.append((self.total, wall_ms))
+            if self._stepped():  # frames were lost a few callbacks ago: keep only what follows
+                self.steps += 1
+                self._reset()
+                self.buf[:n] = a[-n:] if n <= self.size else a[-self.size:]
+                self.total = n
+                self.marks.append((n, wall_ms))
 
     def snapshot(self, seconds: float) -> tuple[np.ndarray, float] | None:
         """(channels, n) copy of the newest `seconds` and the wall time (ms) of its first frame."""
@@ -415,13 +455,16 @@ class _Ring:
 class AutoSync:
     def __init__(self, emit: Callable[[str, dict | None], None], get_track_lines: Callable[[], dict | None], *,
                  store: Callable[[str, dict], None] | None = None, separator: VocalEnvelope | None = None,
-                 capture: bool = True, now_ms: Callable[[], float] = lambda: time.time() * 1000):
+                 capture: bool = True, now_ms: Callable[[], float] = lambda: time.time() * 1000,
+                 on_switch: Callable[[str, dict], None] | None = None):
         """get_track_lines() -> None or {"track_id", "starts_ms": [int] | None, "key": str | None,
         "cached": {"offset_ms","confidence","lines","deltas"} | None}. store(key, record) persists a lock."""
         self._emit_cb = emit
         self._get = get_track_lines
+        self._on_switch = on_switch  # (track_id, alternative) -> service shows that lyrics version
         self._store = store
-        self._sep = separator or VocalEnvelope()
+        # Demucs runs in a worker process (backend.align.sepworker): the app process never imports torch
+        self._sep = separator if separator is not None else _default_separator()
         self._capture = capture
         self._now = now_ms
         self._enabled = True
@@ -446,6 +489,11 @@ class AutoSync:
         self._locked_ms: int | None = None
         self._stored_ms: int | None = None
         self._pending = 0
+        # sync-v2 global aligner (STARLYRICS_ALIGN=on|shadow|off, default on)
+        from .align.live import AlignLive
+        self._align = AlignLive()
+        self._gen = 0
+        self._align_emitting = False
 
     # ------------------------------------------------------------------ public hooks (thread-safe)
 
@@ -469,6 +517,12 @@ class AutoSync:
             self._stop.set()
         if t is not None and t is not threading.current_thread():
             t.join(timeout)
+        halt = getattr(self._sep, "stop", None)
+        if halt is not None and (t is None or not t.is_alive()):
+            try:
+                halt()  # app exit: never leave the separation worker behind
+            except Exception:
+                pass
 
     def set_enabled(self, enabled: bool) -> None:
         self._enabled = bool(enabled)
@@ -542,9 +596,14 @@ class AutoSync:
         starts_s = [s / 1000.0 for s in starts_ms]
         ends_s = [e / 1000.0 for e in ends_ms] if ends_ms else starts_s[1:] + [starts_s[-1] + 5.0]
         t0 = time.perf_counter()
+        gen = self._gen
         eligible, matches, mode, env = analyze(x, sr, media_start_s, starts_s, self._sep, self._lag_s or 0.0)
         if mode == "unavailable":
             return self._publish(UNAVAILABLE, 0, 0.0, 0)
+        if self._align.active and mode == "cuda" and env.size:
+            # same Demucs envelope feeds the global aligner (no extra GPU work)
+            self._align.add_window(gen, env, getattr(self._sep, "last_onset", None), media_start_s,
+                                   getattr(self._sep, "last_phon", None))
         self._accumulate(env, media_start_s)
         if self._wide and self._lag_s is None:
             self._try_coarse(starts_s, ends_s)
@@ -568,9 +627,40 @@ class AutoSync:
         self.runs.append({"mode": mode, "sep_ms": round(self._sep.last_ms), "total_ms":
                           round((time.perf_counter() - t0) * 1000), "eligible": len(eligible),
                           "matched": len(matches), "state": state, "offset_ms": off, "mad_gpu_mib":
-                          round(self._sep.peak_mib)})
+                          round(self._sep.peak_mib), **self._ring_stats()})
         log.info("autosync run: %s sep=%d ms eligible=%d matched=%d -> %s %+d ms conf=%.2f n=%d",
                  mode, self._sep.last_ms, len(eligible), len(matches), state, off, conf, n)
+        media_now = media_start_s + x.shape[-1] / sr
+        align_res = None
+        if self._align.active:
+            try:
+                align_res = self._align.run(gen, media_now, {"state": state, "offset_ms": off, "conf": conf, "n": n})
+            except Exception as e:  # the experimental engine must never break the baseline
+                log.warning("align run failed: %s", type(e).__name__)
+            req = self._align.switch_request
+            if req is not None and self._align.mode == "on" and self._on_switch is not None and self._tid:
+                self._align.switch_request = None
+                log.info("align: switching lyrics version to #%s (fits the audio, shown one does not)",
+                         req.get("lrclib_id"))
+                try:
+                    self._on_switch(self._tid, req)
+                except Exception as e:
+                    log.warning("version switch failed: %s", type(e).__name__)
+        if self._align.mode == "on":
+            # the legacy estimator never locks on its own in 'on' mode (it false-locks edited music
+            # videos): without an engine result the app shows offset 0 / measuring
+            self._legacy_now = (state, off, conf, n)
+            out = self._align_publish(media_now)
+            if out is not None:
+                return out
+            if state == LOCKED and self._align.agrees_with(off, media_now):
+                # combined estimate: the phrase-onset estimator's lock, confirmed by the engine's own
+                # (not yet locked) estimate -> shown as provisional; neither alone is enough
+                self._align_emitting = True
+                return self._publish(PROVISIONAL, off, conf, n)
+            if self._align_emitting:
+                return self._publish(MEASURING, 0, 0.0, 0)
+            return self._publish(MEASURING, 0, 0.0, 0)
         changed = self._locked_ms is not None and (self._stored_ms != self._locked_ms)
         out = self._publish(state, off, conf, n)
         if state == LOCKED and changed and self._store and self._key:
@@ -581,6 +671,28 @@ class AutoSync:
             except Exception as e:
                 log.warning("autosync store failed: %s", type(e).__name__)
         return out
+
+    def _align_publish(self, media_now_s: float | None) -> dict | None:
+        """'on' mode: the engine's offset for the segment at the playback position (locked / provisional).
+        Called after each analysis run AND from the poll loop, so segment crossings and seeks apply within
+        ~0.25 s, not at the next Demucs window. When the engine has nothing trustworthy after having emitted,
+        the legacy (gated) estimate takes over: its lock, else offset 0 / measuring (A7 rejection rule)."""
+        if media_now_s is None:
+            return None
+        now = self._align.offset_now(media_now_s)
+        if now is not None:
+            self._align_emitting = True
+            st = LOCKED if now[3] == "locked" else PROVISIONAL
+            return self._publish(st, now[0], now[1], now[2])
+        if self._align_emitting:  # engine lost / rejected its estimate: offset 0 (A7), never a legacy lock
+            return self._publish(MEASURING, 0, 0.0, 0)
+        return None
+
+    def _ring_stats(self) -> dict:
+        r = self._ring
+        if r is None:
+            return {}
+        return {"ring_gaps": r.gaps, "ring_steps": r.steps, "ring_overflows": r.overflows}
 
     def _gate(self, state: str, off: int, conf: float) -> tuple[str, int]:
         """Lock / hysteresis: unlocked -> (measuring, 0), never a noisy value; locked -> the locked offset,
@@ -615,6 +727,13 @@ class AutoSync:
         return p
 
     def _switch_track(self, info: dict | None) -> None:
+        # same media, other lyrics version (audio-driven version switch): captured audio stays valid
+        switched = (bool(info) and info.get("track_id") == self._tid
+                    and bool(((info or {}).get("hints") or {}).get("switched")))
+        self._gen += 1
+        self._align.reset(self._gen, info)
+        self._align_emitting = False
+        self._legacy_now = None
         same_track = (bool(info) and info.get("track_id") == self._tid and self._last_emit is not None
                       and self._last_emit.get("state") == MEASURING and self._enabled)
         self._tid = info.get("track_id") if info else None
@@ -638,14 +757,14 @@ class AutoSync:
         if not same_track:
             self._last_emit = None
         self._last_run = time.monotonic()
-        if self._ring is not None:
+        if self._ring is not None and not switched:
             self._ring.reset()  # audio of the previous track is useless
         if self._tid is None:
             return
         cached = info.get("cached") if info else None
         if not self._enabled:
             self._publish(UNAVAILABLE, 0, 0.0, 0, force=True)
-        elif cached and isinstance(cached.get("deltas"), dict):
+        elif cached and isinstance(cached.get("deltas"), dict) and self._align.mode != "on":
             off_c = int(cached.get("offset_ms", 0))
             if abs(off_c) > CLAMP_MS:  # a wide-search result: keep matching around it
                 self._est.clamp_ms, self._lag_s = WIDE_CLAMP_MS, off_c / 1000.0
@@ -701,17 +820,30 @@ class AutoSync:
                         stream = pa_inst = None
                 else:
                     idle_since = None
-                if want and stream is not None and time.monotonic() - self._last_run >= RUN_EVERY_S:
+                every = align_live.SPARSE_EVERY_S if self._align.sparse() else RUN_EVERY_S
+                if want and stream is not None and time.monotonic() - self._last_run >= every:
                     self._last_run = time.monotonic()
                     self._cycle(info)
+                if self._align.mode == "on" and playing and self._align.result is not None:
+                    try:
+                        self._align_publish(self.media_time_s(self._now()))
+                    except Exception as e:
+                        log.debug("align tick failed: %s", type(e).__name__)
+                idle = getattr(self._sep, "idle_check", None)
+                if idle is not None:
+                    idle()  # the separation worker exits after ~2 min without work
                 stop.wait(POLL_S)
         finally:
             if stream is not None:
                 self._close_stream(stream, pa_inst)
+            halt = getattr(self._sep, "stop", None)
+            if halt is not None:
+                halt()
 
     def _cycle(self, info: dict) -> None:
         ring = self._ring
-        snap = ring.snapshot(WINDOW_S) if ring is not None else None
+        win = align_live.SPARSE_WINDOW_S if self._align.sparse() else WINDOW_S
+        snap = ring.snapshot(win) if ring is not None else None
         if snap is None:
             return
         x, start_wall = snap
@@ -744,7 +876,7 @@ class AutoSync:
                 ring = self._ring
 
                 def cb(in_data, frame_count, time_info, status):
-                    ring.write(in_data, time.time() * 1000)
+                    ring.write(in_data, time.time() * 1000, bool(status & getattr(pa, "paInputOverflow", 2)))
                     return (None, pa.paContinue)
 
                 s = p.open(format=pa.paFloat32, channels=ch, rate=sr, input=True, input_device_index=lb["index"],

@@ -77,6 +77,27 @@ export function createConstellation(canvas) {
   const cam = { x: 0, y: 0, snap: true, fast: 0 };
   const counts = { stars: 0, links: 0, labels: 0 };
   const visLines = [];
+  // ---- reused per-frame objects (keep frame() allocation-free) ----
+  const stateV = { tx: 0, ty: 0, k: 3.5, ambientT: 1, activeIdx: -1, cur: -1, dissolveLine: -1, dissolveT: 0 };
+  const setState = (tx, ty, k, ambientT, activeIdx, cur, dissolveLine, dissolveT) => {
+    stateV.tx = tx; stateV.ty = ty; stateV.k = k; stateV.ambientT = ambientT; stateV.activeIdx = activeIdx;
+    stateV.cur = cur; stateV.dissolveLine = dissolveLine; stateV.dissolveT = dissolveT;
+    return stateV;
+  };
+  const driftV = { x: 0, y: 0 };
+  const linkStyle = [[LINK.seq, 1], [LINK.sec, 0.5], [LINK.bridge, 0.5]];
+  const LINK_ORDER = [LINK_SEC, LINK_BRIDGE, LINK_SEQ];
+  const boldFonts = new Map(); // quantised to 0.5 px so font strings are built once
+  const boldFont = (px) => {
+    const q = Math.round(px * 2);
+    let f = boldFonts.get(q);
+    if (!f) { f = `600 ${(q / 2).toFixed(1)}px ${FONT_FAMILY}`; boldFonts.set(q, f); }
+    return f;
+  };
+  // ---- power / adaptive resolution ----
+  let power = 'balanced', frameAcc = 0;
+  let reqDpr = 1, dprCap = 2, slowFrames = 0, fastFrames = 0;
+  const DPR_MAX = 2, DPR_REDUCED = 1.5, BUDGET_MS = 8;
   const deferred = [];
   const buckets = Array.from({ length: 3 * 8 }, () => []);
 
@@ -297,7 +318,7 @@ export function createConstellation(canvas) {
       const nb = activeIdx >= 0 ? m.words[activeIdx] : null;
       tx = nb ? nb.sx0 * 0.04 : 0; ty = nb ? nb.sy0 * 0.04 : 0; k = 1.5;
     }
-    return { tx, ty, k, ambientT, activeIdx, cur, dissolveLine: dissolving ? cur - 1 : -1, dissolveT };
+    return setState(tx, ty, k, ambientT, activeIdx, cur, dissolving ? cur - 1 : -1, dissolveT);
   }
 
   function updateStatic(m, dt) {
@@ -333,7 +354,7 @@ export function createConstellation(canvas) {
       w.st = ST_UP; w.act = approach(w.act, 0, 7, dt); w.popT += dt;
       m.age[i] = 1e9; w.wv = approach(w.wv, 1, 6, dt); // unsynced: whole constellation, gentle fade-in
     }
-    return { tx, ty, k: 3.5, ambientT: 0, activeIdx: -1, cur: -1 };
+    return setState(tx, ty, 3.5, 0, -1, -1, -1, 0);
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -438,12 +459,10 @@ export function createConstellation(canvas) {
       if (al < 0.02) continue;
       buckets[LT[k] * 8 + Math.min(7, (al * 8) | 0)].push(k);
     }
-    const style = [
-      [LINK.seq, mode === 'mini' ? 0.8 : mode === 'fullscreen' ? 1.2 : 1],
-      [LINK.sec, 0.5],
-      [LINK.bridge, 0.5],
-    ];
-    for (const type of [LINK_SEC, LINK_BRIDGE, LINK_SEQ]) {
+    const style = linkStyle;
+    linkStyle[0][1] = mode === 'mini' ? 0.8 : mode === 'fullscreen' ? 1.2 : 1;
+    for (let ti = 0; ti < 3; ti++) {
+      const type = LINK_ORDER[ti];
       ctx.strokeStyle = style[type][0];
       ctx.lineWidth = style[type][1];
       for (let q = 0; q < 8; q++) {
@@ -564,7 +583,7 @@ export function createConstellation(canvas) {
         ctx.drawImage(sprites.glow, x - gw / 2, y - gh / 2, gw, gh);
       }
       ctx.globalAlpha = La > 1 ? 1 : La;
-      ctx.font = `600 ${fsz.toFixed(1)}px ${FONT_FAMILY}`;
+      ctx.font = boldFont(fsz);
       ctx.fillStyle = w.st === ST_ACTIVE ? LABEL.active : w.st === ST_LIT ? LABEL.lit : w.st === ST_PAST ? LABEL.past : upStyle;
       ctx.fillText(w.text, x, y);
       counts.labels++;
@@ -603,12 +622,12 @@ export function createConstellation(canvas) {
     cam.fast = Math.max(0, cam.fast - dt);
 
     const m = model;
-    let st = { tx: cam.x, ty: cam.y, k: 3.5, ambientT: 1, activeIdx: -1, cur: -1 };
+    let st = setState(cam.x, cam.y, 3.5, 1, -1, -1, -1, 0);
     if (m) {
       G = approach(G, 1, 3, dt);
       if (m.scatter && pos == null) { // no clock yet: nothing is "sung" → ambient sky only
         for (let i = 0; i < m.lines.length; i++) m.lineL[i] = m.lineS[i] = approach(m.lineL[i], 0, 8, dt);
-        st = { tx: 0, ty: 0, k: 2, ambientT: 1, activeIdx: -1, cur: -1 };
+        st = setState(0, 0, 2, 1, -1, -1, -1, 0);
       } else st = m.lineTimed && pos != null ? updateTimed(m, pos, dt) : updateStatic(m, dt);
     } else {
       G = 0;
@@ -621,10 +640,9 @@ export function createConstellation(canvas) {
       cam.x += (st.tx - cam.x) * f;
       cam.y += (st.ty - cam.y) * f;
     }
-    const drift = {
-      x: 9 * Math.sin(driftT * 0.11) + 5 * Math.sin(driftT * 0.047 + 1),
-      y: 6 * Math.cos(driftT * 0.083) + 3 * Math.sin(driftT * 0.031),
-    };
+    const drift = driftV; // reused object (no per-frame allocation)
+    drift.x = 9 * Math.sin(driftT * 0.11) + 5 * Math.sin(driftT * 0.047 + 1);
+    drift.y = 6 * Math.cos(driftT * 0.083) + 3 * Math.sin(driftT * 0.031);
     const camX = cam.x + drift.x, camY = cam.y + drift.y;
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -645,6 +663,28 @@ export function createConstellation(canvas) {
     // beat-reactive edge glow: fullscreen only (full mode has the UI's own crimson frame; mini: off)
     borderAmt = approach(borderAmt, fsMode ? 1 : 0, 4, dt);
     border.draw(ctx, dt, time, reduced, borderAmt);
+  }
+
+  let overlayText = '', overlayN = 0;
+  /** Drop the backing store to 1.5× after ~1 s of frames over budget; restore after ~5 s well under. */
+  function adaptResolution(ms) {
+    if (power === 'performance' || reqDpr <= DPR_REDUCED) return;
+    if (ms > BUDGET_MS) { slowFrames++; fastFrames = 0; } else if (ms < BUDGET_MS * 0.4) { fastFrames++; slowFrames = Math.max(0, slowFrames - 1); }
+    let next = dprCap;
+    if (dprCap === DPR_MAX && slowFrames > 60) next = DPR_REDUCED;
+    else if (dprCap === DPR_REDUCED && fastFrames > 300) next = DPR_MAX;
+    if (next !== dprCap) {
+      dprCap = next; slowFrames = 0; fastFrames = 0;
+      const w = W, h = H;
+      if (w > 0 && h > 0) {
+        DPR = Math.min(reqDpr, dprCap);
+        canvas.width = Math.max(1, Math.round(W * DPR));
+        canvas.height = Math.max(1, Math.round(H * DPR));
+        if (sprites.dpr !== Math.min(3, DPR)) sprites = createSprites(DPR);
+        bg.resize(ctx, W, H, DPR);
+        border.resize(W, H, DPR);
+      }
+    }
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -686,9 +726,17 @@ export function createConstellation(canvas) {
 
     frame(lyricsPosMs, playing, dtMs) {
       if (destroyed) return;
-      const t0 = performance.now();
+      // hidden / minimised window: draw nothing (resume is clean: dt is clamped below)
+      if (typeof document !== 'undefined' && document.hidden) { frameAcc = 0; return; }
       let dt = Number(dtMs);
       if (!(dt >= 0) || dt > 250) dt = 16.7;
+      // battery: ≤ 30 fps — skip frames and hand the accumulated time to the next drawn one
+      if (power === 'battery') {
+        frameAcc += dt;
+        if (frameAcc < 31) return;
+        dt = Math.min(250, frameAcc); frameAcc = 0;
+      }
+      const t0 = performance.now();
       try {
         if (W > 0 && H > 0) {
           // the UI applies body[data-mode] after setMode(); re-read its rects next frame, and
@@ -703,10 +751,12 @@ export function createConstellation(canvas) {
         if (errCount++ < 3) console.error('[constellation.frame]', e);
         try { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; } catch { /* ignore */ }
       }
+      adaptResolution(performance.now() - t0);
       if (perf && W > 0) {
         perf.record(performance.now() - t0, dt);
         try {
-          perf.draw(ctx, W, DPR, `stars ${counts.stars}  links ${counts.links}  labels ${counts.labels}${params.bench ? '  [bench]' : ''}${reduced ? '  [reduced]' : ''}`);
+          if (!overlayText || (overlayN++ % 20) === 0) overlayText = `stars ${counts.stars}  links ${counts.links}  labels ${counts.labels}  dpr ${DPR}  ${power}${params.bench ? '  [bench]' : ''}${reduced ? '  [reduced]' : ''}`;
+          perf.draw(ctx, W, DPR, overlayText);
         } catch { /* ignore */ }
       }
     },
@@ -714,7 +764,8 @@ export function createConstellation(canvas) {
     resize(cssW, cssH, dpr) {
       try {
         const w = Number(cssW), h = Number(cssH);
-        const d = Math.max(1, Math.min(4, Number(dpr) || 1));
+        reqDpr = Math.max(1, Math.min(4, Number(dpr) || 1));
+        const d = Math.min(reqDpr, dprCap); // backing store capped at 2× (1.5× when over budget)
         if (!(w > 0 && h > 0)) { W = 0; H = 0; return; }
         W = w; H = h; DPR = d;
         canvas.width = Math.max(1, Math.round(W * DPR));
@@ -724,6 +775,12 @@ export function createConstellation(canvas) {
         border.resize(W, H, DPR);
         if (lyricsSrc && (!model || (model.scatter && (Math.abs(W - builtW) > 2 || Math.abs(H - builtH) > 2)) || Math.abs(wrapWidth() - wrapUsed) > 24 || cfg().font !== fontUsed)) rebuild();
       } catch (e) { console.error('[constellation.resize]', e); }
+    },
+
+    /** 'performance' | 'balanced' (60 fps, default) | 'battery' (≤ 30 fps). */
+    setPower(p) {
+      power = p === 'battery' || p === 'performance' ? p : 'balanced';
+      frameAcc = 0;
     },
 
     pulse(p) {

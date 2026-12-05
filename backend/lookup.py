@@ -22,7 +22,7 @@ from .matcher import decide
 from .models import (
     ERROR, INSTRUMENTAL, LINE_SYNCED, NOT_FOUND, UNSYNCED, WORD_SYNCED, Candidate, LookupOutcome, QueryPlan,
 )
-from .normalize import build_plan, norm
+from .normalize import base_title, build_plan, norm
 from .parser import build_lyrics
 from .timing import agrees, consistent, retime_words, timing_agreement
 
@@ -33,11 +33,15 @@ MAX_REQUESTS = 4
 
 def _steps(plan: QueryPlan, duration_ms: int | None):
     p = plan.primary
+    # search with the base title so LRCLIB returns every version; scoring then requires the right one
+    p = type(p)(p.artist, base_title(p.title), p.feats, p.origin)
     steps = []
     if not plan.video_like and duration_ms:
         steps.append(("get", dict(artist=p.artist, title=p.title, duration_s=round(duration_ms / 1000))))
     steps.append(("search", dict(track_name=p.title, artist_name=p.artist)))
-    steps.append(("search", dict(q=f"{p.artist} {p.title}".strip())))
+    full = plan.primary.title
+    # the versioned title ("Die For You (Remix)") as free text finds records that name the version
+    steps.append(("search", dict(q=f"{p.artist} {full if full != p.title else p.title}".strip())))
     alt = next((q for q in plan.queries[1:] if norm(q.artist) != norm(p.artist)), None)
     if alt is not None and alt.artist:
         steps.append(("search", dict(q=f"{alt.artist} {alt.title}".strip())))
@@ -144,6 +148,39 @@ MAX_ALTERNATIVES = 5
 DISAGREE_MS = 1000
 
 
+MAX_TIMING_CLUSTERS = 4  # shown record's cluster included
+
+
+def timing_alternatives(parsed: dict, shown_id, score: float) -> list[dict]:
+    """Same-song records whose line timing does NOT agree with the shown record, one representative per
+    timing cluster (records that agree with each other form one cluster), at most MAX_TIMING_CLUSTERS - 1.
+    The global aligner (backend.align) scores them against the captured audio and may switch the shown
+    version when one fits clearly better (Hard rule 0: the playing media decides). Each entry:
+    {"lrclib_id", "status", "lines", "match", "lrc_duration_ms"}."""
+    reps = [shown_id]
+    out = []
+    for cid, (c, st, ln) in parsed.items():
+        if cid == shown_id or len(reps) >= MAX_TIMING_CLUSTERS:
+            continue
+        same = False
+        for rid in reps:
+            ag = timing_agreement(parsed[rid][2], ln)
+            if ag is not None and abs(ag[1]) <= AGREE_CLUSTER_MS and ag[2] <= AGREE_CLUSTER_MS:
+                same = True
+                break
+        if same:
+            continue
+        reps.append(cid)
+        out.append({"lrclib_id": c.id, "status": st, "lines": ln,
+                    "match": {"lrclib_id": c.id, "artist": c.artist_name, "title": c.track_name,
+                              "score": round(score, 3)},
+                    "lrc_duration_ms": int(c.duration_s * 1000) if c.duration_s else None})
+    return out
+
+
+AGREE_CLUSTER_MS = 300
+
+
 def _dur_gap(c: Candidate, duration_ms: int | None) -> float:
     if not duration_ms or c.duration_s is None:
         return 0.0
@@ -200,7 +237,8 @@ def _choose_timed(decision, duration_ms, dbg):
                 if dbg is not None:
                     dbg.append(f"re-timed words of #{c.id} onto #{base.id} lines")
     hints = {"lrc_duration_ms": int(base.duration_s * 1000) if base.duration_s else None,
-             "timing_disagree": disagree}
+             "timing_disagree": disagree,
+             "alternatives": timing_alternatives(parsed, base.id, decision.score)}
     if word_pick is not None:
         return (*word_pick, hints)
     return st_b, ln_b, base, hints

@@ -15,6 +15,20 @@ from .test_autosync import FakeSep, make
 from .test_lrclib_lookup import FakeClient
 
 
+# These tests exercise the legacy onset AutoSync; pin the global aligner to shadow mode
+# (default became "on" in sync-v2) so legacy keeps driving the emitted offsets here.
+import os as _os
+_PREV_ALIGN = None
+def setUpModule():
+    global _PREV_ALIGN
+    _PREV_ALIGN = _os.environ.get("STARLYRICS_ALIGN")
+    _os.environ["STARLYRICS_ALIGN"] = "shadow"
+def tearDownModule():
+    if _PREV_ALIGN is None: _os.environ.pop("STARLYRICS_ALIGN", None)
+    else: _os.environ["STARLYRICS_ALIGN"] = _PREV_ALIGN
+
+
+
 def _fmt(ms):
     return f"[{ms // 60000:02d}:{(ms % 60000) / 1000:05.2f}]"
 

@@ -30,6 +30,7 @@ export function createBackground() {
   let twinkles = [];
   let ambient = [];
   let ambientLinks = [];
+  let ambP = [];
 
   function resize(ctx, w, h, dpr) {
     const dprChanged = dpr !== DPR || !layers.length;
@@ -122,19 +123,29 @@ export function createBackground() {
     const cx = W / 2 + drift.x * 2, cy = H * 0.27 + drift.y * 2;
     const rot = time * 0.01;
     const cs = Math.cos(rot), sn = Math.sin(rot);
-    const P = ambient.map((p) => [cx + (p.x * cs - p.y * sn) * R * 1.3, cy + (p.x * sn + p.y * cs) * R]);
+    if (ambP.length !== ambient.length) ambP = ambient.map(() => [0, 0]);
+    const P = ambP; // reused point buffer
+    for (let i = 0; i < ambient.length; i++) {
+      const p = ambient[i];
+      P[i][0] = cx + (p.x * cs - p.y * sn) * R * 1.3;
+      P[i][1] = cy + (p.x * sn + p.y * cs) * R;
+    }
     ctx.globalAlpha = 0.4 * amount;
     ctx.strokeStyle = 'rgba(201,165,122,0.3)';
     ctx.lineWidth = 0.6;
     ctx.beginPath();
-    for (const [i, j] of ambientLinks) { ctx.moveTo(P[i][0], P[i][1]); ctx.lineTo(P[j][0], P[j][1]); }
+    for (let k = 0; k < ambientLinks.length; k++) {
+      const i = ambientLinks[k][0], j = ambientLinks[k][1];
+      ctx.moveTo(P[i][0], P[i][1]); ctx.lineTo(P[j][0], P[j][1]);
+    }
     ctx.stroke();
-    ambient.forEach((p, i) => {
+    for (let i = 0; i < ambient.length; i++) {
+      const p = ambient[i];
       const k = 0.5 + 0.5 * Math.sin(time * p.fq + p.ph);
       ctx.globalAlpha = amount * (0.3 + 0.3 * (1 - twinkleAmp + twinkleAmp * k));
       const s = 10 * p.s * (0.9 + 0.2 * k * twinkleAmp);
       ctx.drawImage(sprites.gold, P[i][0] - s / 2, P[i][1] - s / 2, s, s);
-    });
+    }
     ctx.globalAlpha = 1;
   }
 
