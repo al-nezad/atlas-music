@@ -1,0 +1,10002 @@
+[
+ {
+  "artist": "The Beatles",
+  "title": "Help!",
+  "n_records_seen": 6
+ },
+ {
+  "artist": "The Beatles",
+  "title": "Something",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "The Beatles",
+  "title": "Let It Be",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "The Beatles",
+  "title": "All You Need Is Love",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "The Beatles",
+  "title": "Can't Buy Me Love",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "The Beatles",
+  "title": "Come Together",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "The Beatles",
+  "title": "I'll Get You",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "The Beatles",
+  "title": "I'm Happy Just to Dance With You",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "The Beatles",
+  "title": "Rain",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "The Beatles",
+  "title": "She Loves You",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "The Rolling Stones",
+  "title": "Everybody Needs Somebody To Love",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "The Rolling Stones",
+  "title": "Keys To Your Love",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "The Rolling Stones",
+  "title": "Love in Vain",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "The Rolling Stones",
+  "title": "streets of love",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "The Rolling Stones",
+  "title": "We Love You",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "The Rolling Stones",
+  "title": "Angry",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "The Rolling Stones",
+  "title": "Bitch",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "The Rolling Stones",
+  "title": "Blinded By Love",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "The Rolling Stones",
+  "title": "Brown Sugar",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "The Rolling Stones",
+  "title": "Carol (The Rolling Stones)",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Queen",
+  "title": "Killer Queen",
+  "n_records_seen": 6
+ },
+ {
+  "artist": "Queen",
+  "title": "Somebody To Love",
+  "n_records_seen": 6
+ },
+ {
+  "artist": "Queen",
+  "title": "White Queen",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Queen",
+  "title": "You Don'T Fool Me",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Queen",
+  "title": "I Was Born To Love You",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Queen",
+  "title": "Too Much Love Will Kill You",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Queen",
+  "title": "We Will Rock You",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Queen",
+  "title": "(04) [Queen] Too Much Love Will Kill You",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Queen",
+  "title": "(06) [Queen] You Don't Fool Me",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Queen",
+  "title": "Crazy Little Thing Called Love",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "ABBA",
+  "title": "Lay All Your Love On Me",
+  "n_records_seen": 9
+ },
+ {
+  "artist": "ABBA",
+  "title": "People Need Love",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "ABBA",
+  "title": "chiquitita",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "ABBA",
+  "title": "mamma mia",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "ABBA",
+  "title": "My Love, My Life",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "ABBA",
+  "title": "Voulez-Vous",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "ABBA",
+  "title": "Crazy World",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "ABBA",
+  "title": "Gonna Sing You My Love Song",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "ABBA",
+  "title": "Gonna sing you my love song (1974)",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "ABBA",
+  "title": "Hasta Manana",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Elton John",
+  "title": "I Want Love",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Elton John",
+  "title": "I'm Still Standing",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Elton John",
+  "title": "Blue Eyes",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Elton John",
+  "title": "Sacrifice",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Elton John",
+  "title": "Tiny Dancer",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Elton John",
+  "title": "True Love",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Elton John",
+  "title": "You Gotta Love Someone",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Elton John",
+  "title": "Your Song",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Elton John",
+  "title": "Can You Feel Love Tonight",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Elton John",
+  "title": "Can You Feel The Love Tonight",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "David Bowie",
+  "title": "Love You Till Tuesday",
+  "n_records_seen": 13
+ },
+ {
+  "artist": "David Bowie",
+  "title": "Starman",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "David Bowie",
+  "title": "Modern Love",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "David Bowie",
+  "title": "Let's Dance",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "David Bowie",
+  "title": "Love You Til Tuesday",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "David Bowie",
+  "title": "Changes",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "David Bowie",
+  "title": "Heroes",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "David Bowie",
+  "title": "John, I'm Only Dancing",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "David Bowie",
+  "title": "Karma Man",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "David Bowie",
+  "title": "Lazarus",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Fleetwood Mac",
+  "title": "Say You Love Me",
+  "n_records_seen": 7
+ },
+ {
+  "artist": "Fleetwood Mac",
+  "title": "Big Love",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Fleetwood Mac",
+  "title": "01 Monday Morning",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Fleetwood Mac",
+  "title": "03 Blue Letter",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Fleetwood Mac",
+  "title": "05 Over My Head",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Fleetwood Mac",
+  "title": "08 Landslide",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Fleetwood Mac",
+  "title": "09 World Turning",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Fleetwood Mac",
+  "title": "10 Sugar Daddy",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Fleetwood Mac",
+  "title": "11 I'm So Afraid",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Fleetwood Mac",
+  "title": "Big Love (1987)",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Eagles",
+  "title": "Hotel California",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Eagles",
+  "title": "Chug All Night",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Eagles",
+  "title": "Chug All Night [Eagles, 1972]",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Eagles",
+  "title": "Earlybird",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Eagles",
+  "title": "Earlybird [Eagles, 1972]",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Eagles",
+  "title": "Nightingale",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Eagles",
+  "title": "Nightingale [Eagles, 1972]",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Eagles",
+  "title": "Peaceful Easy Feeling",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Eagles",
+  "title": "Peaceful Easy Feeling [Eagles, 1972]",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Eagles",
+  "title": "Take It Easy",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Led Zeppelin",
+  "title": "Whole Lotta Love",
+  "n_records_seen": 12
+ },
+ {
+  "artist": "Led Zeppelin",
+  "title": "All My Love",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Led Zeppelin",
+  "title": "Tangerine",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Led Zeppelin",
+  "title": "heartbreaker",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Led Zeppelin",
+  "title": "Black Dog",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Led Zeppelin",
+  "title": "Celebration Day",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Led Zeppelin",
+  "title": "Communication Breakdown",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Led Zeppelin",
+  "title": "Communication Breakdown [Led Zeppelin, 1969]",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Led Zeppelin",
+  "title": "Dazed And Confused",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Led Zeppelin",
+  "title": "Four Sticks",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Pink Floyd",
+  "title": "Echoes",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Pink Floyd",
+  "title": "Hey You",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Pink Floyd",
+  "title": "Money",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Pink Floyd",
+  "title": "Astronomy Domine",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Pink Floyd",
+  "title": "Bike",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Pink Floyd",
+  "title": "Brain Damage",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Pink Floyd",
+  "title": "Comfortably Numb",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Pink Floyd",
+  "title": "High Hopes",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Pink Floyd",
+  "title": "Pink-Floyd_High-Hopes",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Pink Floyd",
+  "title": "Pink-Floyd_Keep-Talking",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Bee Gees",
+  "title": "To Love Somebody",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Bee Gees",
+  "title": "Love From The Bee Gees -10- Lonely Days",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Bee Gees",
+  "title": "Love So Right",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Bee Gees",
+  "title": "1-05-bee_gees-tragedy",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Bee Gees",
+  "title": "1-08-bee_gees-fanny_(be_tender_with_my_love)",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Bee Gees",
+  "title": "1-12-bee_gees-love_you_inside_out",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Bee Gees",
+  "title": "1-16-bee_gees-alone",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Bee Gees",
+  "title": "102-bee_gees-stayin_alive",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Bee Gees",
+  "title": "108-bee_gees-fanny_(be_tender_with_my_love)",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Bee Gees",
+  "title": "111-bee_gees-boogie_child",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Stevie Wonder",
+  "title": "I Was Made To Love Her",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Stevie Wonder",
+  "title": "I Just Called To Say I Love You",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Stevie Wonder",
+  "title": "Send One Your Love",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Stevie Wonder",
+  "title": "For Your Love",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Stevie Wonder",
+  "title": "Hey Love",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Stevie Wonder",
+  "title": "I Wish",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Stevie Wonder",
+  "title": "Superstition",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Stevie Wonder",
+  "title": "Contract On Love",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Stevie Wonder",
+  "title": "Faith",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Stevie Wonder",
+  "title": "Happy Birthday",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Michael Jackson",
+  "title": "Bad",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Michael Jackson",
+  "title": "Ben",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Michael Jackson",
+  "title": "Dangerous",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Michael Jackson",
+  "title": "(I Like) The Way You Love Me",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Michael Jackson",
+  "title": "Love Never Felt So Good",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Michael Jackson",
+  "title": "Billie Jean",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Michael Jackson",
+  "title": "Dirty Diana",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Michael Jackson",
+  "title": "Earth Song",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Michael Jackson",
+  "title": "Farewell My Summer Love",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Michael Jackson",
+  "title": "Girl You're So Together (Michael Jackson)",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Madonna",
+  "title": "Justify My Love",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Madonna",
+  "title": "Forbidden Love",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Madonna",
+  "title": "Bitch I'm Madonna",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Madonna",
+  "title": "Danceteria",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Madonna",
+  "title": "Vogue",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Madonna",
+  "title": "You Must Love Me",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Madonna",
+  "title": "American Pie",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Madonna",
+  "title": "Burning Up (Madonna)",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Madonna",
+  "title": "Cherish",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Madonna",
+  "title": "Die Another Day",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Prince",
+  "title": "With You",
+  "n_records_seen": 9
+ },
+ {
+  "artist": "Prince",
+  "title": "My Name Is Prince",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Prince",
+  "title": "Crazy You",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Prince",
+  "title": "Cream",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Prince",
+  "title": "For You",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Prince",
+  "title": "Love 2 The 9's",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Prince",
+  "title": "Why You Wanna Treat Me So Bad",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Prince",
+  "title": "Computer Blue",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Prince",
+  "title": "Damn You",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Prince",
+  "title": "Darling Nikki",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Whitney Houston",
+  "title": "I Will Always Love You",
+  "n_records_seen": 9
+ },
+ {
+  "artist": "Whitney Houston",
+  "title": "Greatest Love of All",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "Whitney Houston",
+  "title": "My Love Is Your Love",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Whitney Houston",
+  "title": "I'm Every Woman",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Whitney Houston",
+  "title": "All At Once",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Whitney Houston",
+  "title": "Exhale (Shoop Shoop)",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Whitney Houston",
+  "title": "For the Love of You (Whitney Houston)",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Whitney Houston",
+  "title": "How Will I Know",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Whitney Houston",
+  "title": "I Have Nothing",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Whitney Houston",
+  "title": "I Look to You",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Bon Jovi",
+  "title": "You Give Love A Bad Name",
+  "n_records_seen": 11
+ },
+ {
+  "artist": "Bon Jovi",
+  "title": "Love Lies",
+  "n_records_seen": 8
+ },
+ {
+  "artist": "Bon Jovi",
+  "title": "I'll Be There For You",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "Bon Jovi",
+  "title": "Always",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Bon Jovi",
+  "title": "Runaway",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Bon Jovi",
+  "title": "Thank You For Loving Me",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Bon Jovi",
+  "title": "It's My Life",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Bon Jovi",
+  "title": "Livin' On A Prayer",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Bon Jovi",
+  "title": "This Ain't A Love Song",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Bon Jovi",
+  "title": "What Do You Got?",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Journey",
+  "title": "When You Love a Woman",
+  "n_records_seen": 6
+ },
+ {
+  "artist": "Journey",
+  "title": "Any Way You Want It",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Journey",
+  "title": "Don't Stop Believin",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Journey",
+  "title": "Faithfully",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Journey",
+  "title": "I'll Be Alright Without You",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Journey",
+  "title": "Ask The Lonely",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Journey",
+  "title": "Baby I'm Leaving You",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Journey",
+  "title": "Beautiful As You Are",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Journey",
+  "title": "Faithfully (Journey)",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Journey",
+  "title": "Faithfully (Lyricis)",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Toto",
+  "title": "You Are The Flower",
+  "n_records_seen": 12
+ },
+ {
+  "artist": "Toto",
+  "title": "I'll Be Over You",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "Toto",
+  "title": "Afraid of Love",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Toto",
+  "title": "I'll Supply the Love",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Toto",
+  "title": "Waiting for Your Love",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Toto",
+  "title": "Hold The Line",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Toto",
+  "title": "i`ll supply the love",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Toto",
+  "title": "No Love",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Toto",
+  "title": "Rosanna",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Toto",
+  "title": "21st Century Blues",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Phil Collins",
+  "title": "You Can't Hurry Love",
+  "n_records_seen": 6
+ },
+ {
+  "artist": "Phil Collins",
+  "title": "Do You Remember?",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "Phil Collins",
+  "title": "Can't Stop Loving You",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Phil Collins",
+  "title": "A Groovy Kind Of Love",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Phil Collins",
+  "title": "Groovy Kind Of Love",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Phil Collins",
+  "title": "Sussudio",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Phil Collins",
+  "title": "This Must Be Love",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Phil Collins",
+  "title": "do you remember phil collins",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Phil Collins",
+  "title": "Take Me Home",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Phil Collins",
+  "title": "True Colors",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Cyndi Lauper",
+  "title": "When You Were Mine",
+  "n_records_seen": 8
+ },
+ {
+  "artist": "Cyndi Lauper",
+  "title": "Time After Time",
+  "n_records_seen": 6
+ },
+ {
+  "artist": "Cyndi Lauper",
+  "title": "Unconditional Love",
+  "n_records_seen": 6
+ },
+ {
+  "artist": "Cyndi Lauper",
+  "title": "I'll Kiss You",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Cyndi Lauper",
+  "title": "Funnel of Love",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Cyndi Lauper",
+  "title": "Hymn To Love",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Cyndi Lauper",
+  "title": "True Colors",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Cyndi Lauper",
+  "title": "Girls Just Want To Have Fun",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Cyndi Lauper",
+  "title": "Time After Time (Cyndi Lauper)",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Cyndi Lauper",
+  "title": "You don't know",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "a-ha",
+  "title": "Take On Me",
+  "n_records_seen": 8
+ },
+ {
+  "artist": "a-ha",
+  "title": "This Alone Is Love",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "a-ha",
+  "title": "I've Been Losing You",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "a-ha",
+  "title": "Love Is Reason",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "a-ha",
+  "title": "You Are the One",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "a-ha",
+  "title": "Crying in the Rain",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "a-ha",
+  "title": "Did Anyone Approach You?",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "a-ha",
+  "title": "Living a Boy's Adventure Tale",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "a-ha",
+  "title": "Love Is a Reason",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "a-ha",
+  "title": "You wanted more",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Tears for Fears",
+  "title": "Sowing The Seeds Of Love",
+  "n_records_seen": 13
+ },
+ {
+  "artist": "Tears for Fears",
+  "title": "The Way You Are",
+  "n_records_seen": 9
+ },
+ {
+  "artist": "Tears for Fears",
+  "title": "Everybody Wants To Rule The World",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "Tears for Fears",
+  "title": "I Love You But I'm Lost",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Tears for Fears",
+  "title": "Mad World",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Tears for Fears",
+  "title": "Woman In Chains",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Tears for Fears",
+  "title": "Head Over Heels",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Tears for Fears",
+  "title": "Laid So Low (Tears Roll Down)",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Tears for Fears",
+  "title": "Shout",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Tears for Fears",
+  "title": "Tears Roll Down",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Duran Duran",
+  "title": "Ordinary World",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Duran Duran",
+  "title": "Anyone Out There",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Duran Duran",
+  "title": "Breath After Breath",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Duran Duran",
+  "title": "Careless Memories",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Duran Duran",
+  "title": "Come Undone",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Duran Duran",
+  "title": "Drowning Man",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Duran Duran",
+  "title": "Duran_Duran--Perfect_Day",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Duran Duran",
+  "title": "Femme Fatale",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Duran Duran",
+  "title": "Friends of Mine",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Duran Duran",
+  "title": "Girls on Film",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Depeche Mode",
+  "title": "Personal Jesus",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Depeche Mode",
+  "title": "Black Celebration",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Depeche Mode",
+  "title": "Blue Dress",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Depeche Mode",
+  "title": "Clean",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Depeche Mode",
+  "title": "Freestate",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Depeche Mode",
+  "title": "Ghosts Again",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Depeche Mode",
+  "title": "Halo",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Depeche Mode",
+  "title": "Heaven",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Depeche Mode",
+  "title": "Insight",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Depeche Mode",
+  "title": "Precious",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "The Police",
+  "title": "Every Breath You Take",
+  "n_records_seen": 18
+ },
+ {
+  "artist": "The Police",
+  "title": "Don't Stand So Close to Me",
+  "n_records_seen": 15
+ },
+ {
+  "artist": "The Police",
+  "title": "If You Love Somebody Set Them Free",
+  "n_records_seen": 10
+ },
+ {
+  "artist": "The Police",
+  "title": "Roxanne",
+  "n_records_seen": 7
+ },
+ {
+  "artist": "The Police",
+  "title": "Can't Stand Losing You",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "The Police",
+  "title": "De Do Do Do, De Da Da Da",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "The Police",
+  "title": "Every Breath You Take (The Police)",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "The Police",
+  "title": "If You Love Somebhody Set Them Free",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "The Police",
+  "title": "If You Love Somebody Set Them",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "The Police",
+  "title": "King Of Pain",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Dire Straits",
+  "title": "Where Do You Think You're Going?",
+  "n_records_seen": 8
+ },
+ {
+  "artist": "Dire Straits",
+  "title": "Water Of Love",
+  "n_records_seen": 6
+ },
+ {
+  "artist": "Dire Straits",
+  "title": "Expresso Love",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Dire Straits",
+  "title": "When It Comes To You",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Dire Straits",
+  "title": "You And Your Friend",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Dire Straits",
+  "title": "If I Had You",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Dire Straits",
+  "title": "Love Over Gold",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Dire Straits",
+  "title": "(02) [Dire Straits] Water of love",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Dire Straits",
+  "title": "(05) [Dire Straits] Southbound again",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Dire Straits",
+  "title": "(09) [Dire Straits] Lions",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "U2",
+  "title": "Beautiful Day",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "U2",
+  "title": "Elevation",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "U2",
+  "title": "Vertigo",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "U2",
+  "title": "Desire",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "U2",
+  "title": "Electrical Storm (Directors Cut)",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "U2",
+  "title": "Every Breaking Wave",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "U2",
+  "title": "lemon",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "U2",
+  "title": "Mysterious Ways",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "U2",
+  "title": "New Year's Day",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "U2",
+  "title": "One",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Guns N' Roses",
+  "title": "You Could Be Mine",
+  "n_records_seen": 11
+ },
+ {
+  "artist": "Guns N' Roses",
+  "title": "Used To Love Her",
+  "n_records_seen": 6
+ },
+ {
+  "artist": "Guns N' Roses",
+  "title": "Shadow Of Your Love",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Guns N' Roses",
+  "title": "THINK ABOUT YOU",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Guns N' Roses",
+  "title": "This I Love",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Guns N' Roses",
+  "title": "Don't Cry",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Guns N' Roses",
+  "title": "Since I Don't Have You",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Guns N' Roses",
+  "title": "You ain't the first",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Guns N' Roses",
+  "title": "Civil War",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Guns N' Roses",
+  "title": "Estranged",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Metallica",
+  "title": "One",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "Metallica",
+  "title": "Nothing Else Matters",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Metallica",
+  "title": "Am I Evil",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Metallica",
+  "title": "Breadfan",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Metallica",
+  "title": "Disposable Heroes",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Metallica",
+  "title": "Hit the Lights",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Metallica",
+  "title": "Jump in the Fire",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Metallica",
+  "title": "Blackened",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Metallica",
+  "title": "Damage",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Metallica",
+  "title": "Enter Sandman",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "AC/DC",
+  "title": "Thunderstruck",
+  "n_records_seen": 6
+ },
+ {
+  "artist": "AC/DC",
+  "title": "Let Me Put My Love Into You",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "AC/DC",
+  "title": "Shot of Love",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "AC/DC",
+  "title": "Love Bomb",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "AC/DC",
+  "title": "Love Hungry Man",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "AC/DC",
+  "title": "Love at First Feel",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "AC/DC",
+  "title": "Moneytalks",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "AC/DC",
+  "title": "T.N.T.",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "AC/DC",
+  "title": "08-Love bomb",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "AC/DC",
+  "title": "Anything Goes",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Def Leppard",
+  "title": "Have You Ever Needed Someone So Bad",
+  "n_records_seen": 7
+ },
+ {
+  "artist": "Def Leppard",
+  "title": "love bites",
+  "n_records_seen": 6
+ },
+ {
+  "artist": "Def Leppard",
+  "title": "Rock! Rock! (Till You Drop)",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Def Leppard",
+  "title": "When Love & Hate Collide",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Def Leppard",
+  "title": "Make Love Like A Man",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Def Leppard",
+  "title": "Miss You In A Heartbeat",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Def Leppard",
+  "title": "Photograph (Def Leppard x Armand Van Helden)",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Def Leppard",
+  "title": "Animal",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Def Leppard",
+  "title": "Girl Like You",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Def Leppard",
+  "title": "Have You Ever Needed Someone S",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Aerosmith",
+  "title": "Love In An Elevator",
+  "n_records_seen": 9
+ },
+ {
+  "artist": "Aerosmith",
+  "title": "Cryin",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Aerosmith",
+  "title": "Dream On",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Aerosmith",
+  "title": "Love me two times",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Aerosmith",
+  "title": "Amazing",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Aerosmith",
+  "title": "Falling In Love",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Aerosmith",
+  "title": "Movin' Out",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Aerosmith",
+  "title": "Pink",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Aerosmith",
+  "title": "Angel",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Aerosmith",
+  "title": "Angel (Aerosmith)",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Bruce Springsteen",
+  "title": "Tunnel Of Love",
+  "n_records_seen": 10
+ },
+ {
+  "artist": "Bruce Springsteen",
+  "title": "Brilliant Disguise",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Bruce Springsteen",
+  "title": "Secret Garden",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Bruce Springsteen",
+  "title": "The River",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Bruce Springsteen",
+  "title": "Atlantic City",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Bruce Springsteen",
+  "title": "Blood Brothers",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Bruce Springsteen",
+  "title": "Brilliant",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Bruce Springsteen",
+  "title": "Cautious Man",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Bruce Springsteen",
+  "title": "Dancing In the Dark",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Bruce Springsteen",
+  "title": "I'll Work for Your Love",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Billy Joel",
+  "title": "To Make You Feel My Love",
+  "n_records_seen": 10
+ },
+ {
+  "artist": "Billy Joel",
+  "title": "You May Be Right",
+  "n_records_seen": 9
+ },
+ {
+  "artist": "Billy Joel",
+  "title": "Just The Way You Are",
+  "n_records_seen": 7
+ },
+ {
+  "artist": "Billy Joel",
+  "title": "Vienna",
+  "n_records_seen": 6
+ },
+ {
+  "artist": "Billy Joel",
+  "title": "Honesty",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Billy Joel",
+  "title": "And So It Goes",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Billy Joel",
+  "title": "Only The Good Die Young",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Billy Joel",
+  "title": "Uptown Girl",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Billy Joel",
+  "title": "We Didn't Start the Fire",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Billy Joel",
+  "title": "All About Soul",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Lionel Richie",
+  "title": "You Are",
+  "n_records_seen": 10
+ },
+ {
+  "artist": "Lionel Richie",
+  "title": "Just Put Some Love In Your Heart",
+  "n_records_seen": 7
+ },
+ {
+  "artist": "Lionel Richie",
+  "title": "My Love",
+  "n_records_seen": 7
+ },
+ {
+  "artist": "Lionel Richie",
+  "title": "Serves You Right",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Lionel Richie",
+  "title": "(DON'T WANNA LOSE YOU)",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Lionel Richie",
+  "title": "(DO IT TO ME)",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Lionel Richie",
+  "title": "(HELLO)",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Lionel Richie",
+  "title": "I Call It Love",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Lionel Richie",
+  "title": "Lady",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Lionel Richie",
+  "title": "LOVE, OH LOVE",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "George Michael",
+  "title": "Careless Whisper",
+  "n_records_seen": 7
+ },
+ {
+  "artist": "George Michael",
+  "title": "Somebody To Love",
+  "n_records_seen": 7
+ },
+ {
+  "artist": "George Michael",
+  "title": "I Can't Make You Love Me",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "George Michael",
+  "title": "Fast Love",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "George Michael",
+  "title": "As ( George Michael And Mary J.Blige )",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "George Michael",
+  "title": "Careless Whisper (George Michael)",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "George Michael",
+  "title": "Fantasy",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "George Michael",
+  "title": "George Michael-Careless Whisper",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "George Michael",
+  "title": "George Michael-Fantasy",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "George Michael",
+  "title": "George Michael-Father Figure",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Wham!",
+  "title": "Wake Me Up Before You Go-Go",
+  "n_records_seen": 37
+ },
+ {
+  "artist": "Wham!",
+  "title": "Wham Rap!",
+  "n_records_seen": 21
+ },
+ {
+  "artist": "Wham!",
+  "title": "Wham Rap! (Enjoy What You Do?)",
+  "n_records_seen": 19
+ },
+ {
+  "artist": "Wham!",
+  "title": "Last Christmas",
+  "n_records_seen": 9
+ },
+ {
+  "artist": "Wham!",
+  "title": "Careless Whisper",
+  "n_records_seen": 6
+ },
+ {
+  "artist": "Wham!",
+  "title": "Love Machine",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Wham!",
+  "title": "Freedom",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Wham!",
+  "title": "Blue (Armed with Love)",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Wham!",
+  "title": "In Love with Love",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Wham!",
+  "title": "The edge of heaven",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Tina Turner",
+  "title": "What's Love Got To Do With It",
+  "n_records_seen": 6
+ },
+ {
+  "artist": "Tina Turner",
+  "title": "I Don't Wanna Lose You",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Tina Turner",
+  "title": "It's Only Love",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Tina Turner",
+  "title": "It Takes Two",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Tina Turner",
+  "title": "Missing You",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Tina Turner",
+  "title": "It's Only Love (Bryan Adams With Tina Turner)",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Tina Turner",
+  "title": "You Can't Stop Me Loving You",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Tina Turner",
+  "title": "A Fool in Love",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Tina Turner",
+  "title": "Addicted To Love",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Tina Turner",
+  "title": "BE TENDER WITH ME BABY",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Janet Jackson",
+  "title": "Come Give Your Love to Me",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Janet Jackson",
+  "title": "That's The Way Love Goes",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Janet Jackson",
+  "title": "Young Love",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Janet Jackson",
+  "title": "Love and My Best Friend",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Janet Jackson",
+  "title": "1-02 102-janet_jackson-nasty",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Janet Jackson",
+  "title": "1-10 110-janet_jackson-escapade",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Janet Jackson",
+  "title": "2-06 206-janet_jackson-runaway",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Janet Jackson",
+  "title": "2-17 217-janet_jackson-feedback",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Janet Jackson",
+  "title": "Because Of Love",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Janet Jackson",
+  "title": "BURNITUP!",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Mariah Carey",
+  "title": "I Want To Know What Love Is",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Mariah Carey",
+  "title": "Love Takes Time",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Mariah Carey",
+  "title": "Emotions",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Mariah Carey",
+  "title": "Vision Of Love",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Mariah Carey",
+  "title": "Alone In Love",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Mariah Carey",
+  "title": "Hero",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Mariah Carey",
+  "title": "My Love",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Mariah Carey",
+  "title": "All In Your Mind",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Mariah Carey",
+  "title": "Butterfly",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Mariah Carey",
+  "title": "Bye Bye",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Celine Dion",
+  "title": "All By Myself",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Celine Dion",
+  "title": "Call the Man",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Celine Dion",
+  "title": "CELINE DION-The power of drea",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Celine Dion",
+  "title": "CELINE DION-Why oh why",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Celine Dion",
+  "title": "Céline dion-Beauty and the beast",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Celine Dion",
+  "title": "Céline dion-If I were you",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Celine Dion",
+  "title": "Céline dion-If you asked me to",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Celine Dion",
+  "title": "Céline dion-Love can move mountains",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Celine Dion",
+  "title": "I Surrender",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Celine Dion",
+  "title": "If Walls Could Talk",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Backstreet Boys",
+  "title": "Incomplete",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Backstreet Boys",
+  "title": "01-02 Quit Playing Games",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Backstreet Boys",
+  "title": "01-03 As Long as You Love Me",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Backstreet Boys",
+  "title": "01-07 Hey Mr. DJ (Keep Playin' This Song)",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Backstreet Boys",
+  "title": "01-08 I'll Never Break Your Heart",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Backstreet Boys",
+  "title": "01-11 Set Adrift on Memory Bliss",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Backstreet Boys",
+  "title": "Backstreet_Boys_01__The_Call",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Backstreet Boys",
+  "title": "Backstreet_Boys_02__Shape_Of_My_Heart",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Backstreet Boys",
+  "title": "Backstreet_Boys_05__I_Promise_You[1]",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Backstreet Boys",
+  "title": "Backstreet Boys-I Want It That Way",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "NSYNC",
+  "title": "I Need Love",
+  "n_records_seen": 11
+ },
+ {
+  "artist": "NSYNC",
+  "title": "Bye Bye Bye",
+  "n_records_seen": 6
+ },
+ {
+  "artist": "NSYNC",
+  "title": "Crazy for You",
+  "n_records_seen": 6
+ },
+ {
+  "artist": "NSYNC",
+  "title": "You Got It",
+  "n_records_seen": 6
+ },
+ {
+  "artist": "NSYNC",
+  "title": "Feel the Love",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "NSYNC",
+  "title": "It's Gonna Be Me",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "NSYNC",
+  "title": "God Must Have Spent a Little More Time on You",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "NSYNC",
+  "title": "16-I WANT YOU BACK",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "NSYNC",
+  "title": "For the Girl Who Has Everythin*NSYNC",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "NSYNC",
+  "title": "God Must Have Spent a Little M*NSYNC",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Britney Spears",
+  "title": "I Love Rock 'N' Roll",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Britney Spears",
+  "title": "Bombastic Love",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Britney Spears",
+  "title": "Can't make you love me",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Britney Spears",
+  "title": "Criminal",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Britney Spears",
+  "title": "Everytime",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Britney Spears",
+  "title": "Gimme More",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Britney Spears",
+  "title": "I Will Still Love You",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Britney Spears",
+  "title": "Sometimes",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Britney Spears",
+  "title": "Stronger",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Britney Spears",
+  "title": "Work Bitch",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Christina Aguilera",
+  "title": "Blessed ( 1999 )",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Christina Aguilera",
+  "title": "Christina Aguilera-Christina Aguilera-Reflection-320",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Christina Aguilera",
+  "title": "Come On Over ( 1999 )",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Christina Aguilera",
+  "title": "Genie In A Bottle ( 1999 )",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Christina Aguilera",
+  "title": "Genio Atrapado",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Christina Aguilera",
+  "title": "Hurt",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Christina Aguilera",
+  "title": "I Turn to You ( 1999 )",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Christina Aguilera",
+  "title": "Love For All Seasons ( 1999 )",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Christina Aguilera",
+  "title": "Obvious ( 1999 )",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Christina Aguilera",
+  "title": "Reflection",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Spice Girls",
+  "title": "Spice Up Your Life",
+  "n_records_seen": 10
+ },
+ {
+  "artist": "Spice Girls",
+  "title": "Who Do You Think You Are?",
+  "n_records_seen": 9
+ },
+ {
+  "artist": "Spice Girls",
+  "title": "Let Love Lead the Way",
+  "n_records_seen": 8
+ },
+ {
+  "artist": "Spice Girls",
+  "title": "Love Thing",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "Spice Girls",
+  "title": "Wannabe",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "Spice Girls",
+  "title": "The Lady Is A Vamp",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Spice Girls",
+  "title": "Goodbye",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Spice Girls",
+  "title": "If You Can't Dance",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Spice Girls",
+  "title": "Say You Will Be There",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Spice Girls",
+  "title": "Become 1",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Destiny's Child",
+  "title": "Dangerously In Love",
+  "n_records_seen": 10
+ },
+ {
+  "artist": "Destiny's Child",
+  "title": "Brown Eyes",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Destiny's Child",
+  "title": "Bills, Bills, Bills",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Destiny's Child",
+  "title": "Cater 2 U",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Destiny's Child",
+  "title": "Bootylicious",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Destiny's Child",
+  "title": "Lose My Breath",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Destiny's Child",
+  "title": "Love",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Destiny's Child",
+  "title": "Bug A Boo",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Destiny's Child",
+  "title": "If",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Destiny's Child",
+  "title": "Jumpin', Jumpin",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "TLC",
+  "title": "Diggin' On You",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "TLC",
+  "title": "Creep",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "TLC",
+  "title": "Dear Lie",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "TLC",
+  "title": "Turntable",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "TLC",
+  "title": "Waterfalls",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "TLC",
+  "title": "Way Back",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "TLC",
+  "title": "Ain't 2 Proud 2 Beg",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "TLC",
+  "title": "Baby-Baby-Baby",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "TLC",
+  "title": "Girl Talk",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "TLC",
+  "title": "Good Love",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Nirvana",
+  "title": "Dumb",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Nirvana",
+  "title": "Lithium",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Nirvana",
+  "title": "About A Girl",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Nirvana",
+  "title": "All Apologies",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Nirvana",
+  "title": "Blew",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Nirvana",
+  "title": "Breed",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Nirvana",
+  "title": "Curmudgeon",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Nirvana",
+  "title": "Heart-Shaped Box",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Nirvana",
+  "title": "In Bloom",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Nirvana",
+  "title": "Nirvana-Sliver",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Pearl Jam",
+  "title": "Last Kiss",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Pearl Jam",
+  "title": "Black",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Pearl Jam",
+  "title": "Daughter",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Pearl Jam",
+  "title": "Sirens",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Pearl Jam",
+  "title": "Alive",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Pearl Jam",
+  "title": "Better Man",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Pearl Jam",
+  "title": "Comatose (Pearl Jam)",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Pearl Jam",
+  "title": "Dark Matter",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Pearl Jam",
+  "title": "Even Flow",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Pearl Jam",
+  "title": "Future Days",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Red Hot Chili Peppers",
+  "title": "Why Don't You Love Me",
+  "n_records_seen": 7
+ },
+ {
+  "artist": "Red Hot Chili Peppers",
+  "title": "Dark Necessities",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Red Hot Chili Peppers",
+  "title": "Californication",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Red Hot Chili Peppers",
+  "title": "Can't Stop",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Red Hot Chili Peppers",
+  "title": "Scar Tissue",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Red Hot Chili Peppers",
+  "title": "Sick Love",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Red Hot Chili Peppers",
+  "title": "Under The Bridge",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Red Hot Chili Peppers",
+  "title": "Dani California",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Red Hot Chili Peppers",
+  "title": "Go Robot",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Red Hot Chili Peppers",
+  "title": "I Love All of You",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Green Day",
+  "title": "03- Chump",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Green Day",
+  "title": "01- Warning",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Green Day",
+  "title": "02- Brat",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Green Day",
+  "title": "05- Castaway",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Green Day",
+  "title": "06- Misery",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Green Day",
+  "title": "09- Android",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Green Day",
+  "title": "09- Jackass",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Green Day",
+  "title": "09- Rest",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Green Day",
+  "title": "09- Uptight",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Green Day",
+  "title": "11- Jinx",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Oasis",
+  "title": "Wonderwall",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Oasis",
+  "title": "Champagne Supernova",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Oasis",
+  "title": "Be Here Now",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Oasis",
+  "title": "Cast No Shadow",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Oasis",
+  "title": "Cigarettes & Alcohol",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Oasis",
+  "title": "Don't Go Away",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Oasis",
+  "title": "Go Let It Out",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Oasis",
+  "title": "Hello",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Oasis",
+  "title": "Hey Now",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Oasis",
+  "title": "Lyla",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Blur",
+  "title": "I'm just a killer for your love",
+  "n_records_seen": 16
+ },
+ {
+  "artist": "Blur",
+  "title": "(25th Anniversary Sampler)",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Blur",
+  "title": "Beetlebum",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Blur",
+  "title": "Girls And Boys",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Blur",
+  "title": "Parklife",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Blur",
+  "title": "10.I'm just a killer for you love",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Blur",
+  "title": "Bad day (blur)",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Blur",
+  "title": "Country House",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Blur",
+  "title": "Cowboy Song",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Blur",
+  "title": "Essex Dogs",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Radiohead",
+  "title": "True Love Waits",
+  "n_records_seen": 9
+ },
+ {
+  "artist": "Radiohead",
+  "title": "Creep",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "Radiohead",
+  "title": "Daydreaming",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Radiohead",
+  "title": "Lozenge of love",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Radiohead",
+  "title": "Fake Plastic Trees",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Radiohead",
+  "title": "High and Dry",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Radiohead",
+  "title": "House of Cards",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Radiohead",
+  "title": "Just",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Radiohead",
+  "title": "Karma Police",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Radiohead",
+  "title": "Lotus Flower",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "The Cranberries",
+  "title": "Analyse",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "The Cranberries",
+  "title": "Cordell",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "The Cranberries",
+  "title": "Dying in the sun",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "The Cranberries",
+  "title": "Got It",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "The Cranberries",
+  "title": "How",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "The Cranberries",
+  "title": "Just my imagination",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "The Cranberries",
+  "title": "Linger",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "The Cranberries",
+  "title": "Pretty",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "The Cranberries",
+  "title": "Ridiculous Thoughts",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "The Cranberries",
+  "title": "Shattered",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "No Doubt",
+  "title": "Don't Speak",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "No Doubt",
+  "title": "A Little Something Refreshing",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "No Doubt",
+  "title": "Ache",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "No Doubt",
+  "title": "Brand New Day",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "No Doubt",
+  "title": "Doormat",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "No Doubt",
+  "title": "Get On The Ball",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "No Doubt",
+  "title": "Hella Good",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "No Doubt",
+  "title": "I'm Just A Girl",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "No Doubt",
+  "title": "Move On",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "No Doubt",
+  "title": "No Doubt--Doormat",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Alanis Morissette",
+  "title": "Head Over Feet",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Alanis Morissette",
+  "title": "Ironic",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Alanis Morissette",
+  "title": "Let's Do It (Let's Fall in Love)",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Alanis Morissette",
+  "title": "Thank U",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Alanis Morissette",
+  "title": "01-alanis_morissette-eight_easy_steps-[www.sample.b6.to]",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Alanis Morissette",
+  "title": "03-alanis_morissette-excuses-[www.sample.b6.to]",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Alanis Morissette",
+  "title": "06-alanis_morissette-not_all_me-[www.sample.b6.to]",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Alanis Morissette",
+  "title": "07-alanis_morissette-so_called_chaos-[www.sample.b6.to]",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Alanis Morissette",
+  "title": "08-alanis_morissette-this_grudge-[www.sample.b6.to]",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Alanis Morissette",
+  "title": "09-alanis_morissette-spineless-[www.sample.b6.to]",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Sheryl Crow",
+  "title": "If It Makes You Happy",
+  "n_records_seen": 16
+ },
+ {
+  "artist": "Sheryl Crow",
+  "title": "Love Is A Good Thing",
+  "n_records_seen": 15
+ },
+ {
+  "artist": "Sheryl Crow",
+  "title": "Picture (Kid Rock",
+  "n_records_seen": 9
+ },
+ {
+  "artist": "Sheryl Crow",
+  "title": "All I Wanna Do",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Sheryl Crow",
+  "title": "Change Would Do You Good",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Sheryl Crow",
+  "title": "Love is Free",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Sheryl Crow",
+  "title": "Picture",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Sheryl Crow",
+  "title": "A Change Would Do You Good",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Sheryl Crow",
+  "title": "All I Wanna To Do",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Sheryl Crow",
+  "title": "Hard to Make a Stand",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Goo Goo Dolls",
+  "title": "iris",
+  "n_records_seen": 6
+ },
+ {
+  "artist": "Goo Goo Dolls",
+  "title": "Let Love in",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Goo Goo Dolls",
+  "title": "I Wanna Destroy You",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Goo Goo Dolls",
+  "title": "Stay With You",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Goo Goo Dolls",
+  "title": "Black Balloon",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Goo Goo Dolls",
+  "title": "Long Way Down",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Goo Goo Dolls",
+  "title": "Slide",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Goo Goo Dolls",
+  "title": "Better Days",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Goo Goo Dolls",
+  "title": "Here Is Gone",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Goo Goo Dolls",
+  "title": "Naked",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Matchbox Twenty",
+  "title": "If You’re Gone",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "Matchbox Twenty",
+  "title": "3AM",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Matchbox Twenty",
+  "title": "Push",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Matchbox Twenty",
+  "title": "Bent",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Matchbox Twenty",
+  "title": "How Far We've Come",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Matchbox Twenty",
+  "title": "Long Day",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Matchbox Twenty",
+  "title": "Unwell",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Matchbox Twenty",
+  "title": "A.M.",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Matchbox Twenty",
+  "title": "AM",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Matchbox Twenty",
+  "title": "Back 2 Good",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Third Eye Blind",
+  "title": "Semi-Charmed Life",
+  "n_records_seen": 6
+ },
+ {
+  "artist": "Third Eye Blind",
+  "title": "Jumper",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Third Eye Blind",
+  "title": "Days Late",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Third Eye Blind",
+  "title": "Graduate",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Third Eye Blind",
+  "title": "HOW'S IT GOING TO BE",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Third Eye Blind",
+  "title": "Losing A Whole Year",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Third Eye Blind",
+  "title": "narcolepsy",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Third Eye Blind",
+  "title": "Anything",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Third Eye Blind",
+  "title": "Bonfire",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Third Eye Blind",
+  "title": "Deep Inside of You",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Smash Mouth",
+  "title": "Hold You High",
+  "n_records_seen": 9
+ },
+ {
+  "artist": "Smash Mouth",
+  "title": "All Star",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "Smash Mouth",
+  "title": "Whole Lotta Love",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "Smash Mouth",
+  "title": "Walkin' On The Sun",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Smash Mouth",
+  "title": "Walking On The Sun",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Smash Mouth",
+  "title": "Camelot",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Smash Mouth",
+  "title": "Can't Get Enough Of You Baby",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Smash Mouth",
+  "title": "I'm A Believer",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Smash Mouth",
+  "title": "Out Of Love",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Smash Mouth",
+  "title": "Defeat You",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Linkin Park",
+  "title": "Wisdom, Justice, And Love",
+  "n_records_seen": 6
+ },
+ {
+  "artist": "Linkin Park",
+  "title": "Crawling",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Linkin Park",
+  "title": "Numb",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Linkin Park",
+  "title": "Lost",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Linkin Park",
+  "title": "Papercut",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Linkin Park",
+  "title": "Carousel",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Linkin Park",
+  "title": "Casualty",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Linkin Park",
+  "title": "Faint",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Linkin Park",
+  "title": "Figure.09",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Linkin Park",
+  "title": "Given up",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Evanescence",
+  "title": "What You Want",
+  "n_records_seen": 13
+ },
+ {
+  "artist": "Evanescence",
+  "title": "My Immortal",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Evanescence",
+  "title": "Lithium",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Evanescence",
+  "title": "Sweet Sacrifice",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Evanescence",
+  "title": "Better Without You",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Evanescence",
+  "title": "Bring Me to Life",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Evanescence",
+  "title": "Imperfection",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Evanescence",
+  "title": "Say You Will",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Evanescence",
+  "title": "Who Will You Follow",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Evanescence",
+  "title": "Call Me When You're Sober",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Blink-182",
+  "title": "Feeling This",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "Blink-182",
+  "title": "I Miss You",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "Blink-182",
+  "title": "FELL IN LOVE",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Blink-182",
+  "title": "Always",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Blink-182",
+  "title": "Adam's Song",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Blink-182",
+  "title": "Down",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Blink-182",
+  "title": "All The Small Things",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Blink-182",
+  "title": "blink 182 obvious",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Blink-182",
+  "title": "DANCE WITH ME",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Blink-182",
+  "title": "EDGING",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Foo Fighters",
+  "title": "Love Dies Young",
+  "n_records_seen": 11
+ },
+ {
+  "artist": "Foo Fighters",
+  "title": "Everlong",
+  "n_records_seen": 6
+ },
+ {
+  "artist": "Foo Fighters",
+  "title": "The Pretender",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Foo Fighters",
+  "title": "Best Of You",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Foo Fighters",
+  "title": "Big Me",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Foo Fighters",
+  "title": "These Days",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Foo Fighters",
+  "title": "Alone+Easy Target",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Foo Fighters",
+  "title": "DOA",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Foo Fighters",
+  "title": "Everlong [The Essential Foo Fighters, 2022]",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Foo Fighters",
+  "title": "I'll Stick Around",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "The Killers",
+  "title": "Somebody Told Me",
+  "n_records_seen": 9
+ },
+ {
+  "artist": "The Killers",
+  "title": "When You Were Young",
+  "n_records_seen": 8
+ },
+ {
+  "artist": "The Killers",
+  "title": "The Man",
+  "n_records_seen": 7
+ },
+ {
+  "artist": "The Killers",
+  "title": "Here With Me",
+  "n_records_seen": 6
+ },
+ {
+  "artist": "The Killers",
+  "title": "Smile Like You Mean It",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "The Killers",
+  "title": "Joseph, Better You Than Me",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "The Killers",
+  "title": "Leave The Bourbon On The Shelf",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "The Killers",
+  "title": "Ruby, Don't Take Your Love To Town",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "The Killers",
+  "title": "Believe Me Natalie",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "The Killers",
+  "title": "Don't Shoot Me Santa",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Coldplay",
+  "title": "ALL MY LOVE",
+  "n_records_seen": 6
+ },
+ {
+  "artist": "Coldplay",
+  "title": "True Love",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "Coldplay",
+  "title": "Yellow",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Coldplay",
+  "title": "All My Love Pnau X Coldplay",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Coldplay",
+  "title": "One I Love",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Coldplay",
+  "title": "Paradise",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Coldplay",
+  "title": "ALL MY LOVE (PNAU x Coldplay) (PNAU x Coldplay)",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Coldplay",
+  "title": "Biutyful",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Coldplay",
+  "title": "Clocks",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Coldplay",
+  "title": "Don't Panic",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Muse",
+  "title": "Neutron Star Collision (Love Is Forever)",
+  "n_records_seen": 7
+ },
+ {
+  "artist": "Muse",
+  "title": "Hate This & I'll Love You",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Muse",
+  "title": "Hysteria",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Muse",
+  "title": "Madness",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Muse",
+  "title": "Resistance",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Muse",
+  "title": "Starlight",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Muse",
+  "title": "Uprising",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Muse",
+  "title": "Algorithm",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Muse",
+  "title": "Darkshines",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Muse",
+  "title": "Execution Commentary",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Arctic Monkeys",
+  "title": "That's Where You're Wrong",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Arctic Monkeys",
+  "title": "Who The Fuck Are Arctic Monkeys?",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Arctic Monkeys",
+  "title": "505 lyrics",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Arctic Monkeys",
+  "title": "A Certain Romance",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Arctic Monkeys",
+  "title": "Arabella",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Arctic Monkeys",
+  "title": "Brianstorm",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Arctic Monkeys",
+  "title": "Cornerstone",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Arctic Monkeys",
+  "title": "Dancing Shoes",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Arctic Monkeys",
+  "title": "Despair In The Departure Lounge",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Arctic Monkeys",
+  "title": "Fright Lined Dining Room",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "The Strokes",
+  "title": "Between Love & Hate",
+  "n_records_seen": 8
+ },
+ {
+  "artist": "The Strokes",
+  "title": "Falling out of Love",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "The Strokes",
+  "title": "Reptilia",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "The Strokes",
+  "title": "Selfless",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "The Strokes",
+  "title": "Someday",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "The Strokes",
+  "title": "Last Nite",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "The Strokes",
+  "title": "Ode To The Mets",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "The Strokes",
+  "title": "You Talk Way Too Much",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "The Strokes",
+  "title": "At The Door",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "The Strokes",
+  "title": "Bad Decisions",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Franz Ferdinand",
+  "title": "Cheating On You",
+  "n_records_seen": 10
+ },
+ {
+  "artist": "Franz Ferdinand",
+  "title": "Love and Destroy",
+  "n_records_seen": 6
+ },
+ {
+  "artist": "Franz Ferdinand",
+  "title": "Love Illumination",
+  "n_records_seen": 6
+ },
+ {
+  "artist": "Franz Ferdinand",
+  "title": "Do You Want To",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Franz Ferdinand",
+  "title": "Take Me Out",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Franz Ferdinand",
+  "title": "This Fire",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Franz Ferdinand",
+  "title": "Feel The Love Go",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Franz Ferdinand",
+  "title": "Jacqueline",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Franz Ferdinand",
+  "title": "Michael",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Franz Ferdinand",
+  "title": "No You Girls",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Kings of Leon",
+  "title": "True Love Way",
+  "n_records_seen": 13
+ },
+ {
+  "artist": "Kings of Leon",
+  "title": "Sex on Fire",
+  "n_records_seen": 6
+ },
+ {
+  "artist": "Kings of Leon",
+  "title": "When You See Yourself, Are You Far Away",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Kings of Leon",
+  "title": "I Love You All the Time (Play It Forward Campaign)",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Kings of Leon",
+  "title": "I Want You",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Kings of Leon",
+  "title": "I Love You All the Time",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Kings of Leon",
+  "title": "Use Somebody",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Kings of Leon",
+  "title": "Wait For Me",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Kings of Leon",
+  "title": "A Wave",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Kings of Leon",
+  "title": "Be Somebody",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Snow Patrol",
+  "title": "Chasing Cars",
+  "n_records_seen": 6
+ },
+ {
+  "artist": "Snow Patrol",
+  "title": "What If This Is All The Love You Ever Get?",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Snow Patrol",
+  "title": "Never Gonna Fall in Love Again",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Snow Patrol",
+  "title": "Crazy In Love",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Snow Patrol",
+  "title": "Make Love To Me Forever",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Snow Patrol",
+  "title": "Run",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Snow Patrol",
+  "title": "The Weight Of Love",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Snow Patrol",
+  "title": "All",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Snow Patrol",
+  "title": "Fifteen Minutes Old",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Snow Patrol",
+  "title": "Make Love To Me Forever ~ Snow Patrol",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Keane",
+  "title": "Everybody's Changing",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Keane",
+  "title": "Atlantic",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Keane",
+  "title": "A Bad Dream",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Keane",
+  "title": "Bedshaped",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Keane",
+  "title": "Crystal Ball",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Keane",
+  "title": "Disconnected",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Keane",
+  "title": "Hamburg Song",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Keane",
+  "title": "Love Actually",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Keane",
+  "title": "My Shadow",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Keane",
+  "title": "Perfect Symmetry",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "OneRepublic",
+  "title": "Love Runs Out",
+  "n_records_seen": 10
+ },
+ {
+  "artist": "OneRepublic",
+  "title": "Rich Love",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "OneRepublic",
+  "title": "Counting Stars",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "OneRepublic",
+  "title": "Need Your Love",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "OneRepublic",
+  "title": "Apologize",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "OneRepublic",
+  "title": "Rescue Me",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "OneRepublic",
+  "title": "Secrets",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "OneRepublic",
+  "title": "Somebody To Love",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "OneRepublic",
+  "title": "Sunshine",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "OneRepublic",
+  "title": "Connection",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Maroon 5",
+  "title": "Girls Like You",
+  "n_records_seen": 15
+ },
+ {
+  "artist": "Maroon 5",
+  "title": "This Love",
+  "n_records_seen": 12
+ },
+ {
+  "artist": "Maroon 5",
+  "title": "Animals",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "Maroon 5",
+  "title": "Love Somebody",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "Maroon 5",
+  "title": "Maps",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "Maroon 5",
+  "title": "Memories",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Maroon 5",
+  "title": "Won't Go Home Without You",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Maroon 5",
+  "title": "Love is Like",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Maroon 5",
+  "title": "Sunday Morning",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Maroon 5",
+  "title": "Lost",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "The Fray",
+  "title": "You Found Me",
+  "n_records_seen": 42
+ },
+ {
+  "artist": "The Fray",
+  "title": "How To Save A Life",
+  "n_records_seen": 35
+ },
+ {
+  "artist": "The Fray",
+  "title": "Over My Head (Cable Car)",
+  "n_records_seen": 18
+ },
+ {
+  "artist": "The Fray",
+  "title": "Look After You",
+  "n_records_seen": 13
+ },
+ {
+  "artist": "The Fray",
+  "title": "to Go",
+  "n_records_seen": 11
+ },
+ {
+  "artist": "The Fray",
+  "title": "Love Don't Die",
+  "n_records_seen": 8
+ },
+ {
+  "artist": "The Fray",
+  "title": "over my head",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "The Fray",
+  "title": "Heartless",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "The Fray",
+  "title": "Never Say Never",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "The Fray",
+  "title": "Time Well Wasted",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Paramore",
+  "title": "The Only Exception",
+  "n_records_seen": 6
+ },
+ {
+  "artist": "Paramore",
+  "title": "Stop This Song (Love Sick Melody)",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "Paramore",
+  "title": "Still Into You",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Paramore",
+  "title": "Decode",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Paramore",
+  "title": "Ignorance",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Paramore",
+  "title": "Ain't It Fun",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Paramore",
+  "title": "Anklebiters",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Paramore",
+  "title": "Be Alone",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Paramore",
+  "title": "crushcrushcrush",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Paramore",
+  "title": "Daydreaming",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Fall Out Boy",
+  "title": "Love From The Other Side",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "Fall Out Boy",
+  "title": "Centuries",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Fall Out Boy",
+  "title": "The carpal tunnel of love",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Fall Out Boy",
+  "title": "Formula for Love",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Fall Out Boy",
+  "title": "Immortals",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Fall Out Boy",
+  "title": "dance dance",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Fall Out Boy",
+  "title": "Immortals (From \"Big Hero 6\")",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Fall Out Boy",
+  "title": "Love, Sex, Death",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Fall Out Boy",
+  "title": "Love Will Tear Us Apart",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Fall Out Boy",
+  "title": "Alone Together",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "My Chemical Romance",
+  "title": "I Don't Love You",
+  "n_records_seen": 16
+ },
+ {
+  "artist": "My Chemical Romance",
+  "title": "Helena",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "My Chemical Romance",
+  "title": "Cancer",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "My Chemical Romance",
+  "title": "Disenchanted",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "My Chemical Romance",
+  "title": "Teenagers",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "My Chemical Romance",
+  "title": "01-my_chemical_romance-the_end_-_www.file24ever.com",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "My Chemical Romance",
+  "title": "Desolation Row",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "My Chemical Romance",
+  "title": "Famous Last Words",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "My Chemical Romance",
+  "title": "Mama",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "My Chemical Romance",
+  "title": "Our Lady of Sorrows",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Panic! At The Disco",
+  "title": "High Hopes",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Panic! At The Disco",
+  "title": "House of Memories",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Panic! At The Disco",
+  "title": "I Write Sins Not Tragedies",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Panic! At The Disco",
+  "title": "Always",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Panic! At The Disco",
+  "title": "Girl That You Love",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Panic! At The Disco",
+  "title": "Don't Let The Light Go Out",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Panic! At The Disco",
+  "title": "(Fuck A) Silver Lining",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Panic! At The Disco",
+  "title": "Golden Days",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Panic! At The Disco",
+  "title": "I Constantly Thank God For Esteban",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Panic! At The Disco",
+  "title": "King Of The Clouds",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Avril Lavigne",
+  "title": "Complicated",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "Avril Lavigne",
+  "title": "I Fell In Love With The Devil",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "Avril Lavigne",
+  "title": "Love Sux",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Avril Lavigne",
+  "title": "Cannonball",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Avril Lavigne",
+  "title": "Girlfriend",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Avril Lavigne",
+  "title": "I Love You",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Avril Lavigne",
+  "title": "Tomorrow",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Avril Lavigne",
+  "title": "What The Hell",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Avril Lavigne",
+  "title": "All I Wanted",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Avril Lavigne",
+  "title": "Anything But Ordinary",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Kelly Clarkson",
+  "title": "The Trouble With Love Is",
+  "n_records_seen": 6
+ },
+ {
+  "artist": "Kelly Clarkson",
+  "title": "Because Of You",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Kelly Clarkson",
+  "title": "Already Gone",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Kelly Clarkson",
+  "title": "Before Your Love",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Kelly Clarkson",
+  "title": "Catch My Breath",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Kelly Clarkson",
+  "title": "Love so Soft",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Kelly Clarkson",
+  "title": "Stronger (What Doesn't Kill You)",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Kelly Clarkson",
+  "title": "Underneath the Tree",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Kelly Clarkson",
+  "title": "Because of You (Kelly Clarkson)",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Kelly Clarkson",
+  "title": "Behind These Hazel Eyes",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Pink",
+  "title": "Let Me Let You Know",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Pink",
+  "title": "Love Song",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Pink",
+  "title": "The Truth About Love",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Pink",
+  "title": "Blow Me",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Pink",
+  "title": "Can't Take Me Home",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Pink",
+  "title": "Dont Let Me Get Me",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Pink",
+  "title": "Family Portrait",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Pink",
+  "title": "funhouse",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Pink",
+  "title": "Is It Love",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Pink",
+  "title": "Kids in Love",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Beyonce",
+  "title": "Schoolin' Life",
+  "n_records_seen": 6
+ },
+ {
+  "artist": "Beyonce",
+  "title": "My Heart Still Beats [*]",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Beyonce",
+  "title": "Baby Boy",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Beyonce",
+  "title": "Get Me Bodied",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Beyonce",
+  "title": "All Night",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Beyonce",
+  "title": "Be with You",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Beyonce",
+  "title": "Blue",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Beyonce",
+  "title": "Drunk In Love",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Beyonce",
+  "title": "Heaven",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Beyonce",
+  "title": "Jealous",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Rihanna",
+  "title": "Diamonds",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Rihanna",
+  "title": "Disturbia",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Rihanna",
+  "title": "Born Again",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Rihanna",
+  "title": "Farewell",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Rihanna",
+  "title": "Lift Me Up",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Rihanna",
+  "title": "Man Down",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Rihanna",
+  "title": "Needed Me",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Rihanna",
+  "title": "Rude Boy",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Rihanna",
+  "title": "S",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Rihanna",
+  "title": "S&M",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Alicia Keys",
+  "title": "Girl on Fire",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Alicia Keys",
+  "title": "No One",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Alicia Keys",
+  "title": "Show Me Love",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Alicia Keys",
+  "title": "Fallin",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Alicia Keys",
+  "title": "Love Looks Better",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Alicia Keys",
+  "title": "Teenage Love Affair",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Alicia Keys",
+  "title": "Underdog",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Alicia Keys",
+  "title": "11-When You Really Love Someone",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Alicia Keys",
+  "title": "A womens worth",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Alicia Keys",
+  "title": "Doesn't Mean Anything",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Usher",
+  "title": "I'll Show You Love",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "Usher",
+  "title": "Slow Love",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "Usher",
+  "title": "Good Kisser",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Usher",
+  "title": "Burn",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Usher",
+  "title": "Climax",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Usher",
+  "title": "DJ Got Us Fallin' In Love",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Usher",
+  "title": "Good Love",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Usher",
+  "title": "Kissing Strangers",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Usher",
+  "title": "Let Me",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Usher",
+  "title": "Love Was Here",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Justin Timberlake",
+  "title": "Like I Love You",
+  "n_records_seen": 13
+ },
+ {
+  "artist": "Justin Timberlake",
+  "title": "Mirrors",
+  "n_records_seen": 7
+ },
+ {
+  "artist": "Justin Timberlake",
+  "title": "My Love",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Justin Timberlake",
+  "title": "Summer Love",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Justin Timberlake",
+  "title": "Drink You Away",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Justin Timberlake",
+  "title": "Selfish",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Justin Timberlake",
+  "title": "Drown",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Justin Timberlake",
+  "title": "Holy Grail",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Justin Timberlake",
+  "title": "Love Sex Magic",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Justin Timberlake",
+  "title": "(Oh No) What You Got",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Nelly Furtado",
+  "title": "I'm Like A Bird",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Nelly Furtado",
+  "title": "Maneater",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Nelly Furtado",
+  "title": "Promiscuous",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Nelly Furtado",
+  "title": "Baby Girl",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Nelly Furtado",
+  "title": "Do It",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Nelly Furtado",
+  "title": "Fotografía",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Nelly Furtado",
+  "title": "Hey, Man!",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Nelly Furtado",
+  "title": "I Will Make U Cry",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Nelly Furtado",
+  "title": "Legend",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Nelly Furtado",
+  "title": "Manos Al Aire",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Gwen Stefani",
+  "title": "Cool",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Gwen Stefani",
+  "title": "The Sweet Escape",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Gwen Stefani",
+  "title": "Happy Anywhere",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Gwen Stefani",
+  "title": "Luxurious",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Gwen Stefani",
+  "title": "Rich Girl",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Gwen Stefani",
+  "title": "Bubble Pop Electric",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Gwen Stefani",
+  "title": "Harajuku Girls",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Gwen Stefani",
+  "title": "Hollaback Girl",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Gwen Stefani",
+  "title": "In The Morning",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Gwen Stefani",
+  "title": "Crash",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Black Eyed Peas",
+  "title": "Where Is The Love?",
+  "n_records_seen": 14
+ },
+ {
+  "artist": "Black Eyed Peas",
+  "title": "Boom Boom Pow",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Black Eyed Peas",
+  "title": "Don't Lie",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Black Eyed Peas",
+  "title": "Hey Mama",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Black Eyed Peas",
+  "title": "My Humps",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Black Eyed Peas",
+  "title": "Shut Up",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Black Eyed Peas",
+  "title": "Bebot",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Black Eyed Peas",
+  "title": "BIG LOVE",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Black Eyed Peas",
+  "title": "I Gotta Feeling",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Black Eyed Peas",
+  "title": "Love You Long Time",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Eminem",
+  "title": "No Love",
+  "n_records_seen": 8
+ },
+ {
+  "artist": "Eminem",
+  "title": "Love The Way You Lie",
+  "n_records_seen": 6
+ },
+ {
+  "artist": "Eminem",
+  "title": "Crazy In Love",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Eminem",
+  "title": "Evil",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Eminem",
+  "title": "Godzilla",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Eminem",
+  "title": "Habits",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Eminem",
+  "title": "Not Afraid",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Eminem",
+  "title": "Venom",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Eminem",
+  "title": "Bad One",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Eminem",
+  "title": "Eminem-Im Eminem Freestyle",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "50 Cent",
+  "title": "A Baltimore Love Thing",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "50 Cent",
+  "title": "All His Love",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "50 Cent",
+  "title": "Disco Inferno",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "50 Cent",
+  "title": "Hustler's Ambition",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "50 Cent",
+  "title": "Window Shopper",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "50 Cent",
+  "title": "A Baltimore Love Thing (11)",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "50 Cent",
+  "title": "Amusement Park",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "50 Cent",
+  "title": "Baltimore Love Thing",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "50 Cent",
+  "title": "Big Rich Town",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "50 Cent",
+  "title": "Birthday",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Kanye West",
+  "title": "Love Lockdown",
+  "n_records_seen": 8
+ },
+ {
+  "artist": "Kanye West",
+  "title": "I Love It",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Kanye West",
+  "title": "I Love Kanye",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Kanye West",
+  "title": "Heartless",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Kanye West",
+  "title": "Homecoming",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Kanye West",
+  "title": "Hurricane",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Kanye West",
+  "title": "POWER",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Kanye West",
+  "title": "ALL THE LOVE",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Kanye West",
+  "title": "Bound 2",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Kanye West",
+  "title": "Donda",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Jay-Z",
+  "title": "Crazy In Love",
+  "n_records_seen": 6
+ },
+ {
+  "artist": "Jay-Z",
+  "title": "Heart of the City (Ain't No Love)",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "Jay-Z",
+  "title": "Empire State Of Mind",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Jay-Z",
+  "title": "Big Pimpin",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Jay-Z",
+  "title": "I Just Wanna Love U (Give It 2 Me)",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Jay-Z",
+  "title": "The Story of O.J.",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Jay-Z",
+  "title": "Young Forever",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Jay-Z",
+  "title": "Entrepreneur",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Jay-Z",
+  "title": "Hard Knock Life",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Jay-Z",
+  "title": "I Just Wanna Love U",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Drake",
+  "title": "God's Plan",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Drake",
+  "title": "Club Paradise",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Drake",
+  "title": "Don’t Worry",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Drake",
+  "title": "Energy",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Drake",
+  "title": "FAMILY MATTERS",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Drake",
+  "title": "Flight's Booked",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Drake",
+  "title": "Headlines",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Drake",
+  "title": "Hotline Bling",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Drake",
+  "title": "Janice STFU",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Drake",
+  "title": "Losses",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Kendrick Lamar",
+  "title": "LOVE.",
+  "n_records_seen": 12
+ },
+ {
+  "artist": "Kendrick Lamar",
+  "title": "HUMBLE.",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Kendrick Lamar",
+  "title": "You Don't Like",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Kendrick Lamar",
+  "title": "DNA.",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Kendrick Lamar",
+  "title": "Is It Love",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Kendrick Lamar",
+  "title": "You Ain't Gotta Lie (Momma Said)",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Kendrick Lamar",
+  "title": "Complexion (A Zulu Love)",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Kendrick Lamar",
+  "title": "Cut You Off",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Kendrick Lamar",
+  "title": "ELEMENT.",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Kendrick Lamar",
+  "title": "Go Off",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Nicki Minaj",
+  "title": "Anaconda",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "Nicki Minaj",
+  "title": "MEGATRON",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Nicki Minaj",
+  "title": "Barbie Dreams",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Nicki Minaj",
+  "title": "Chun-Li",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Nicki Minaj",
+  "title": "Envy",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Nicki Minaj",
+  "title": "Fly",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Nicki Minaj",
+  "title": "Fractions",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Nicki Minaj",
+  "title": "Freedom",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Nicki Minaj",
+  "title": "FTCU",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Nicki Minaj",
+  "title": "Ganja Burn",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Lady Gaga",
+  "title": "Abracadabra",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Lady Gaga",
+  "title": "Applause",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Lady Gaga",
+  "title": "Disease",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Lady Gaga",
+  "title": "Venus",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Lady Gaga",
+  "title": "Americano",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Lady Gaga",
+  "title": "Bad Romance",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Lady Gaga",
+  "title": "Government Hooker",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Lady Gaga",
+  "title": "Hold My Hand",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Lady Gaga",
+  "title": "Judas",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Lady Gaga",
+  "title": "LoveGame",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Katy Perry",
+  "title": "Love Me",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "Katy Perry",
+  "title": "ALL THE LOVE",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Katy Perry",
+  "title": "Firework",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Katy Perry",
+  "title": "Roar",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Katy Perry",
+  "title": "Unconditionally",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Katy Perry",
+  "title": "Harleys In Hawaii",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Katy Perry",
+  "title": "Who You Love",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Katy Perry",
+  "title": "Wide Awake",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Katy Perry",
+  "title": "All You Need Is Love",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Katy Perry",
+  "title": "Dark Horse",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Taylor Swift",
+  "title": "Bad Blood",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Taylor Swift",
+  "title": "Begin Again",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Taylor Swift",
+  "title": "Blank Space",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Taylor Swift",
+  "title": "cardigan",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Taylor Swift",
+  "title": "Delicate",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Taylor Swift",
+  "title": "Fearless",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Taylor Swift",
+  "title": "Fifteen",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Taylor Swift",
+  "title": "Fortnight",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Taylor Swift",
+  "title": "Love Story",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Taylor Swift",
+  "title": "Mine",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Adele",
+  "title": "Skyfall",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Adele",
+  "title": "My Little Love",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Adele",
+  "title": "Rolling in the Deep",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Adele",
+  "title": "Send My Love (To Your New Lover)",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Adele",
+  "title": "Adele-First Love",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Adele",
+  "title": "Chasing Pavements",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Adele",
+  "title": "First Love",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Adele",
+  "title": "Hello",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Adele",
+  "title": "Love In The Dark",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Adele",
+  "title": "Love Is A Game",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Amy Winehouse",
+  "title": "Rehab",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Amy Winehouse",
+  "title": "Back To Black",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Amy Winehouse",
+  "title": "Stronger Than Me",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Amy Winehouse",
+  "title": "Addicted",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Amy Winehouse",
+  "title": "Best friend",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Amy Winehouse",
+  "title": "Body And Soul",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Amy Winehouse",
+  "title": "Close to the front",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Amy Winehouse",
+  "title": "F**k Me Pumps",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Amy Winehouse",
+  "title": "Fuck Me Pumps",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Amy Winehouse",
+  "title": "In My Bed",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Bruno Mars",
+  "title": "grenade",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Bruno Mars",
+  "title": "Billionaire",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Bruno Mars",
+  "title": "Finesse",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Bruno Mars",
+  "title": "24K Magic",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Bruno Mars",
+  "title": "Chunky",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Bruno Mars",
+  "title": "If I Knew",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Bruno Mars",
+  "title": "Mirror",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Bruno Mars",
+  "title": "Natalie",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Bruno Mars",
+  "title": "Perm",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Bruno Mars",
+  "title": "Runaway Baby",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Ed Sheeran",
+  "title": "Give Me Love",
+  "n_records_seen": 8
+ },
+ {
+  "artist": "Ed Sheeran",
+  "title": "Happier",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Ed Sheeran",
+  "title": "Photograph",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Ed Sheeran",
+  "title": "Afire Love",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Ed Sheeran",
+  "title": "Love In Slow Motion",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Ed Sheeran",
+  "title": "Bloodstream",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Ed Sheeran",
+  "title": "Perfect",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Ed Sheeran",
+  "title": "Azizam",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Ed Sheeran",
+  "title": "Boat",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Ed Sheeran",
+  "title": "Forever My Love",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Sam Smith",
+  "title": "I Feel Love",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Sam Smith",
+  "title": "Like I Can",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Sam Smith",
+  "title": "Love Me More",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Sam Smith",
+  "title": "Diamonds",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Sam Smith",
+  "title": "Promises",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Sam Smith",
+  "title": "Who We Love",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Sam Smith",
+  "title": "Dance (‘Til You Love Someone Else)",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Sam Smith",
+  "title": "Fire On Fire",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Sam Smith",
+  "title": "Gloria (Track)",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Sam Smith",
+  "title": "I'm Not The Only One",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Lana Del Rey",
+  "title": "Love",
+  "n_records_seen": 11
+ },
+ {
+  "artist": "Lana Del Rey",
+  "title": "Groupie Love",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "Lana Del Rey",
+  "title": "Ultraviolence",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Lana Del Rey",
+  "title": "CARMEN",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Lana Del Rey",
+  "title": "Fuck it I love you",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Lana Del Rey",
+  "title": "Love song",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Lana Del Rey",
+  "title": "Blue Jeans",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Lana Del Rey",
+  "title": "Burning Desire",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Lana Del Rey",
+  "title": "Dealer",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Lana Del Rey",
+  "title": "Doin' Time",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Lorde",
+  "title": "The Love Club",
+  "n_records_seen": 12
+ },
+ {
+  "artist": "Lorde",
+  "title": "Royals",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "Lorde",
+  "title": "Team",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "Lorde",
+  "title": "Buzzcut Season",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Lorde",
+  "title": "Biting Down",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Lorde",
+  "title": "Bravado",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Lorde",
+  "title": "Perfect Places",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Lorde",
+  "title": "Ribs",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Lorde",
+  "title": "25.Everybody Wants To Rule The World",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Lorde",
+  "title": "Glory And Gore",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Sia",
+  "title": "Gimme Love",
+  "n_records_seen": 7
+ },
+ {
+  "artist": "Sia",
+  "title": "I Forgive You",
+  "n_records_seen": 6
+ },
+ {
+  "artist": "Sia",
+  "title": "Chandelier",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "Sia",
+  "title": "Snowman",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Sia",
+  "title": "The Girl You Lost To Cocaine",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Sia",
+  "title": "You Can Do Anything (MTG DA SIA)",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Sia",
+  "title": "Alive",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Sia",
+  "title": "Breathe Me",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Sia",
+  "title": "Elastic Heart",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Sia",
+  "title": "Fame Won’t Love You",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Imagine Dragons",
+  "title": "Love",
+  "n_records_seen": 7
+ },
+ {
+  "artist": "Imagine Dragons",
+  "title": "Believer",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Imagine Dragons",
+  "title": "Love Of Mine",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Imagine Dragons",
+  "title": "Imagine Dragons-Love",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Imagine Dragons",
+  "title": "Radioactive",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Imagine Dragons",
+  "title": "Whatever It Takes",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Imagine Dragons",
+  "title": "Bad Liar",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Imagine Dragons",
+  "title": "Blur",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Imagine Dragons",
+  "title": "Bones",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Imagine Dragons",
+  "title": "Cutthroat",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Twenty One Pilots",
+  "title": "Can't Help Falling In Love",
+  "n_records_seen": 9
+ },
+ {
+  "artist": "Twenty One Pilots",
+  "title": "Chlorine",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Twenty One Pilots",
+  "title": "Choker",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Twenty One Pilots",
+  "title": "Overcompensate",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Twenty One Pilots",
+  "title": "Ride",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Twenty One Pilots",
+  "title": "Stressed Out",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Twenty One Pilots",
+  "title": "Bandito",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Twenty One Pilots",
+  "title": "Can't Help Falling in Love [Studio]",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Twenty One Pilots",
+  "title": "Doubt",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Twenty One Pilots",
+  "title": "Goner",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "The Weeknd",
+  "title": "Hardest To Love",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "The Weeknd",
+  "title": "How Do I Make You Love Me?",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "The Weeknd",
+  "title": "Love Me Harder",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "The Weeknd",
+  "title": "CREW LOVE",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "The Weeknd",
+  "title": "Gone",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "The Weeknd",
+  "title": "Love in the Sky",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "The Weeknd",
+  "title": "Next",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "The Weeknd",
+  "title": "Reminder",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "The Weeknd",
+  "title": "Sacrifice",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "The Weeknd",
+  "title": "Secrets",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Ariana Grande",
+  "title": "hate that i made you love me",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Ariana Grande",
+  "title": "Let Me Love You",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Ariana Grande",
+  "title": "All My Love",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Ariana Grande",
+  "title": "breathin",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Ariana Grande",
+  "title": "bye",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Ariana Grande",
+  "title": "needy",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Ariana Grande",
+  "title": "we can't be friends (wait for your love)",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Ariana Grande",
+  "title": "Ariana_Grande_Best_Mistake",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Ariana Grande",
+  "title": "bloodline",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Ariana Grande",
+  "title": "everytime",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Justin Bieber",
+  "title": "Love Me",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "Justin Bieber",
+  "title": "Ghost",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Justin Bieber",
+  "title": "As Long As You Love Me",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Justin Bieber",
+  "title": "Love Yourself (PURPOSE : The Movement)",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Justin Bieber",
+  "title": "Anyone",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Justin Bieber",
+  "title": "Boyfriend",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Justin Bieber",
+  "title": "LOVE SONG",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Justin Bieber",
+  "title": "Company",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Justin Bieber",
+  "title": "DAISIES",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Justin Bieber",
+  "title": "Despacito",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Selena Gomez",
+  "title": "Selfish Love",
+  "n_records_seen": 6
+ },
+ {
+  "artist": "Selena Gomez",
+  "title": "Same Old Love",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "Selena Gomez",
+  "title": "Lose You To Love Me",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Selena Gomez",
+  "title": "Bad Liar",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Selena Gomez",
+  "title": "Boyfriend",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Selena Gomez",
+  "title": "Come",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Selena Gomez",
+  "title": "Come & Get It",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Selena Gomez",
+  "title": "Feel Me",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Selena Gomez",
+  "title": "Good For You",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Selena Gomez",
+  "title": "Hands To Myself",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Shawn Mendes",
+  "title": "Summer of Love (Shawn Mendes & Tainy)",
+  "n_records_seen": 9
+ },
+ {
+  "artist": "Shawn Mendes",
+  "title": "Stitches",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Shawn Mendes",
+  "title": "Act Like You Love Me",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Shawn Mendes",
+  "title": "Summer Of Love",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Shawn Mendes",
+  "title": "Teach Me How To Love",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Shawn Mendes",
+  "title": "Wonder",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Shawn Mendes",
+  "title": "15.shawn mendes-in my blood",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Shawn Mendes",
+  "title": "A Little Too Much",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Shawn Mendes",
+  "title": "Imagination",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Shawn Mendes",
+  "title": "In My Blood",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Charlie Puth",
+  "title": "Dangerously",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Charlie Puth",
+  "title": "Attention",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Charlie Puth",
+  "title": "BOY",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Charlie Puth",
+  "title": "Charlie Be Quiet!",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Charlie Puth",
+  "title": "Empty Cups",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Charlie Puth",
+  "title": "Hero",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Charlie Puth",
+  "title": "How Long",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Charlie Puth",
+  "title": "LA Girls",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Charlie Puth",
+  "title": "Light Switch",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Charlie Puth",
+  "title": "Lipstick",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Dua Lipa",
+  "title": "Thinking ’Bout You",
+  "n_records_seen": 10
+ },
+ {
+  "artist": "Dua Lipa",
+  "title": "New Love",
+  "n_records_seen": 7
+ },
+ {
+  "artist": "Dua Lipa",
+  "title": "Love Again",
+  "n_records_seen": 6
+ },
+ {
+  "artist": "Dua Lipa",
+  "title": "Happy For You",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "Dua Lipa",
+  "title": "Physical",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "Dua Lipa",
+  "title": "Houdini",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Dua Lipa",
+  "title": "My Love",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Dua Lipa",
+  "title": "IDGAF",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Dua Lipa",
+  "title": "Training Season",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Dua Lipa",
+  "title": "Anything For Love",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Billie Eilish",
+  "title": "CHIHIRO",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Billie Eilish",
+  "title": "TV",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Billie Eilish",
+  "title": "bad guy",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Billie Eilish",
+  "title": "BITTERSUITE (BILLIE BY FINNEAS) [5qIUoTIHwac]",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Billie Eilish",
+  "title": "BLUE",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Billie Eilish",
+  "title": "CHIHIRO (BILLIE BY FINNEAS)",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Billie Eilish",
+  "title": "ilomilo",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Billie Eilish",
+  "title": "LUNCH",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Billie Eilish",
+  "title": "LUNCH (BILLIE BY FINNEAS)",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Billie Eilish",
+  "title": "Oxytocin",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Harry Styles",
+  "title": "Love Of My Life",
+  "n_records_seen": 10
+ },
+ {
+  "artist": "Harry Styles",
+  "title": "Falling",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "Harry Styles",
+  "title": "Sign of the Times",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Harry Styles",
+  "title": "Cinema",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Harry Styles",
+  "title": "Daylight",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Harry Styles",
+  "title": "Kiwi",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Harry Styles",
+  "title": "Matilda",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Harry Styles",
+  "title": "Watermelon Sugar",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Harry Styles",
+  "title": "Adore You",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Harry Styles",
+  "title": "Carolina",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "One Direction",
+  "title": "Love You Goodbye",
+  "n_records_seen": 12
+ },
+ {
+  "artist": "One Direction",
+  "title": "One Thing",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "One Direction",
+  "title": "Summer Love",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "One Direction",
+  "title": "Little Things",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "One Direction",
+  "title": "Strong",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "One Direction",
+  "title": "Fireproof",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "One Direction",
+  "title": "History",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "One Direction",
+  "title": "Infinity",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "One Direction",
+  "title": "Kiss You",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "One Direction",
+  "title": "Little Things (One Direction)",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Post Malone",
+  "title": "Fallin’ In Love",
+  "n_records_seen": 11
+ },
+ {
+  "artist": "Post Malone",
+  "title": "Circles",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "Post Malone",
+  "title": "wow",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Post Malone",
+  "title": "Better Now",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Post Malone",
+  "title": "Chemical",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Post Malone",
+  "title": "Congratulations",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Post Malone",
+  "title": "Falling in love",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Post Malone",
+  "title": "Go Flex",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Post Malone",
+  "title": "Hateful",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Post Malone",
+  "title": "Hollywood's Bleeding",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Doja Cat",
+  "title": "Streets",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Doja Cat",
+  "title": "Woman",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Doja Cat",
+  "title": "Vegas",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Doja Cat",
+  "title": "Addiction",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Doja Cat",
+  "title": "Candy",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Doja Cat",
+  "title": "Casual",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Doja Cat",
+  "title": "Control",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Doja Cat",
+  "title": "Demons",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Doja Cat",
+  "title": "Freak",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Doja Cat",
+  "title": "Gun",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Olivia Rodrigo",
+  "title": "love is embarrassing",
+  "n_records_seen": 7
+ },
+ {
+  "artist": "Olivia Rodrigo",
+  "title": "expectations",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Olivia Rodrigo",
+  "title": "brutal",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Olivia Rodrigo",
+  "title": "drivers license",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Olivia Rodrigo",
+  "title": "happier",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Olivia Rodrigo",
+  "title": "lacy",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Olivia Rodrigo",
+  "title": "less",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Olivia Rodrigo",
+  "title": "stupid song",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Olivia Rodrigo",
+  "title": "traitor",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Olivia Rodrigo",
+  "title": "vampire",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Lizzo",
+  "title": "Blame It On Your Love",
+  "n_records_seen": 6
+ },
+ {
+  "artist": "Lizzo",
+  "title": "About Damn Time",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Lizzo",
+  "title": "Cuz I Love You",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Lizzo",
+  "title": "I Love You Bitch",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Lizzo",
+  "title": "Love In Real Life",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Lizzo",
+  "title": "Special",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Lizzo",
+  "title": "Be Loved (Am I Ready)",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Lizzo",
+  "title": "Boys",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Lizzo",
+  "title": "Crybaby",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Lizzo",
+  "title": "Good As Hell",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Halsey",
+  "title": "Bad At Love",
+  "n_records_seen": 14
+ },
+ {
+  "artist": "Halsey",
+  "title": "Nightmare",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Halsey",
+  "title": "Sorry",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Halsey",
+  "title": "Strange Love",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Halsey",
+  "title": "Gasoline",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Halsey",
+  "title": "Graveyard",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Halsey",
+  "title": "Love Is Madness",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Halsey",
+  "title": "Without Me",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Halsey",
+  "title": "3am",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Halsey",
+  "title": "Alone",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Camila Cabello",
+  "title": "Shameless",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "Camila Cabello",
+  "title": "This Love",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Camila Cabello",
+  "title": "Liar",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Camila Cabello",
+  "title": "Love Incredible",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Camila Cabello",
+  "title": "Beautiful",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Camila Cabello",
+  "title": "Consequences (orchestra)",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Camila Cabello",
+  "title": "Consequences",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Camila Cabello",
+  "title": "Dream of You",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Camila Cabello",
+  "title": "Easy",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Camila Cabello",
+  "title": "First Man",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Khalid",
+  "title": "Love Lies",
+  "n_records_seen": 10
+ },
+ {
+  "artist": "Khalid",
+  "title": "Please Don't Fall In Love With Me",
+  "n_records_seen": 6
+ },
+ {
+  "artist": "Khalid",
+  "title": "Location",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Khalid",
+  "title": "Better",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Khalid",
+  "title": "Seasons",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Khalid",
+  "title": "Aabar Dekha Habe",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Khalid",
+  "title": "Another Sad Love Song",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Khalid",
+  "title": "Coaster",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Khalid",
+  "title": "Himaloy",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Khalid",
+  "title": "Hopeless",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "SZA",
+  "title": "Love Galore",
+  "n_records_seen": 9
+ },
+ {
+  "artist": "SZA",
+  "title": "Love Language",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "SZA",
+  "title": "Saturn",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "SZA",
+  "title": "Snooze",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "SZA",
+  "title": "Special",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "SZA",
+  "title": "Blind",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "SZA",
+  "title": "BMF",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "SZA",
+  "title": "Crybaby",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "SZA",
+  "title": "F2F",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "SZA",
+  "title": "Good Days",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Sabrina Carpenter",
+  "title": "Almost Love",
+  "n_records_seen": 8
+ },
+ {
+  "artist": "Sabrina Carpenter",
+  "title": "When Did You Get Hot?",
+  "n_records_seen": 8
+ },
+ {
+  "artist": "Sabrina Carpenter",
+  "title": "Espresso",
+  "n_records_seen": 6
+ },
+ {
+  "artist": "Sabrina Carpenter",
+  "title": "Nonsense",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Sabrina Carpenter",
+  "title": "You Need Me Now?",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Sabrina Carpenter",
+  "title": "Bring Your Love",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Sabrina Carpenter",
+  "title": "Manchild",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Sabrina Carpenter",
+  "title": "Skin",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Sabrina Carpenter",
+  "title": "Taste",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Sabrina Carpenter",
+  "title": "things i wish you said",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Chappell Roan",
+  "title": "Picture You",
+  "n_records_seen": 18
+ },
+ {
+  "artist": "Chappell Roan",
+  "title": "Love Me Anyway",
+  "n_records_seen": 11
+ },
+ {
+  "artist": "Chappell Roan",
+  "title": "Good Luck, Babe!",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Chappell Roan",
+  "title": "The Subway",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Chappell Roan",
+  "title": "After Midnight",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Chappell Roan",
+  "title": "Casual",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Chappell Roan",
+  "title": "HOT TO GO!",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Chappell Roan",
+  "title": "Bad for You",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Chappell Roan",
+  "title": "Femininomenon",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Chappell Roan",
+  "title": "The Giver",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Hozier",
+  "title": "My Love Will Never Die",
+  "n_records_seen": 7
+ },
+ {
+  "artist": "Hozier",
+  "title": "Whole Lotta Love",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Hozier",
+  "title": "nobody",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Hozier",
+  "title": "Sedated",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Hozier",
+  "title": "Someone New",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Hozier",
+  "title": "abstract",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Hozier",
+  "title": "butchered tongue",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Hozier",
+  "title": "Cherry Wine",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Hozier",
+  "title": "de selby",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Hozier",
+  "title": "Foreigner's God",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Lewis Capaldi",
+  "title": "Wish You The Best",
+  "n_records_seen": 14
+ },
+ {
+  "artist": "Lewis Capaldi",
+  "title": "Someone You Loved",
+  "n_records_seen": 13
+ },
+ {
+  "artist": "Lewis Capaldi",
+  "title": "Before You Go",
+  "n_records_seen": 9
+ },
+ {
+  "artist": "Lewis Capaldi",
+  "title": "Something In The Heavens",
+  "n_records_seen": 7
+ },
+ {
+  "artist": "Lewis Capaldi",
+  "title": "Love The Hell Out Of You",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "Lewis Capaldi",
+  "title": "Bruises",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Lewis Capaldi",
+  "title": "Grace",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Lewis Capaldi",
+  "title": "Leaving My Love Behind",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Lewis Capaldi",
+  "title": "Stay Love",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Lewis Capaldi",
+  "title": "Love The Hell Out Of You (From 'It Ends With Us')",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Tame Impala",
+  "title": "Eventually",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Tame Impala",
+  "title": "Let It Happen",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Tame Impala",
+  "title": "Loser",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Tame Impala",
+  "title": "Lost in Yesterday",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Tame Impala",
+  "title": "Love Paranoia",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Tame Impala",
+  "title": "Nangs",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Tame Impala",
+  "title": "Apocalypse Dreams",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Tame Impala",
+  "title": "Borderline",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Tame Impala",
+  "title": "Cause I'm A Man",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Tame Impala",
+  "title": "Dracula",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Florence + The Machine",
+  "title": "Cosmic love",
+  "n_records_seen": 10
+ },
+ {
+  "artist": "Florence + The Machine",
+  "title": "You've Got The Love",
+  "n_records_seen": 7
+ },
+ {
+  "artist": "Florence + The Machine",
+  "title": "Addicted To Love",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Florence + The Machine",
+  "title": "Blinding",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Florence + The Machine",
+  "title": "Between Two Lungs",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Florence + The Machine",
+  "title": "Big God",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Florence + The Machine",
+  "title": "Dog Days Are Over",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Florence + The Machine",
+  "title": "Drumming Song",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Florence + The Machine",
+  "title": "Falling",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Florence + The Machine",
+  "title": "Florence Machine",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Mumford & Sons",
+  "title": "I Will Wait",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Mumford & Sons",
+  "title": "Roll Away Your Stone",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Mumford & Sons",
+  "title": "Awake My Soul",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Mumford & Sons",
+  "title": "Carry On",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Mumford & Sons",
+  "title": "Ghosts That We Knew",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Mumford & Sons",
+  "title": "Guiding Light",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Mumford & Sons",
+  "title": "Hopeless Wanderer",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Mumford & Sons",
+  "title": "Liar",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Mumford & Sons",
+  "title": "Little Lion Man",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Mumford & Sons",
+  "title": "Lover Of The Light",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "The Lumineers",
+  "title": "Stubborn Love",
+  "n_records_seen": 20
+ },
+ {
+  "artist": "The Lumineers",
+  "title": "It Wasn't Easy To Be Happy For You",
+  "n_records_seen": 6
+ },
+ {
+  "artist": "The Lumineers",
+  "title": "Ho Hey",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "The Lumineers",
+  "title": "A Song For You",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "The Lumineers",
+  "title": "Ophelia",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "The Lumineers",
+  "title": "Have You Ever Seen the Rain",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "The Lumineers",
+  "title": "Sleep On The Floor",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "The Lumineers",
+  "title": "Spotless",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "The Lumineers",
+  "title": "This Must Be The Place",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "The Lumineers",
+  "title": "07-Stubborn Love",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Vance Joy",
+  "title": "You",
+  "n_records_seen": 9
+ },
+ {
+  "artist": "Vance Joy",
+  "title": "Mess is Mine",
+  "n_records_seen": 7
+ },
+ {
+  "artist": "Vance Joy",
+  "title": "Riptide",
+  "n_records_seen": 6
+ },
+ {
+  "artist": "Vance Joy",
+  "title": "I’m with You",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Vance Joy",
+  "title": "Call If You Need Me",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Vance Joy",
+  "title": "Fire and the Flood",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Vance Joy",
+  "title": "Georgia",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Vance Joy",
+  "title": "Saturday Sun",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Vance Joy",
+  "title": "Every Side Of You",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Vance Joy",
+  "title": "Everybody Needs Someone",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "James Bay",
+  "title": "If You Ever Want To Be In Love",
+  "n_records_seen": 8
+ },
+ {
+  "artist": "James Bay",
+  "title": "Funeral",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "James Bay",
+  "title": "Let It Go",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "James Bay",
+  "title": "Chasing Stars",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "James Bay",
+  "title": "Silent Love",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "James Bay",
+  "title": "Us",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "James Bay",
+  "title": "wild love",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "James Bay",
+  "title": "Better",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "James Bay",
+  "title": "Chew On My Heart",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "James Bay",
+  "title": "Hold Back The River",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "George Ezra",
+  "title": "Hold My Girl",
+  "n_records_seen": 6
+ },
+ {
+  "artist": "George Ezra",
+  "title": "Love Somebody Else",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "George Ezra",
+  "title": "Budapest",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "George Ezra",
+  "title": "Shotgun",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "George Ezra",
+  "title": "All My Love",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "George Ezra",
+  "title": "Barcelona",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "George Ezra",
+  "title": "Fell In Love At The End of The World",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "George Ezra",
+  "title": "Anyone For You (Tiger Lily)",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "George Ezra",
+  "title": "Benjamin Twine",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "George Ezra",
+  "title": "Don't Give Up",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Tom Odell",
+  "title": "Another Love",
+  "n_records_seen": 25
+ },
+ {
+  "artist": "Tom Odell",
+  "title": "Half As Good As You",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "Tom Odell",
+  "title": "lose you again",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "Tom Odell",
+  "title": "Black Friday",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Tom Odell",
+  "title": "The End",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Tom Odell",
+  "title": "Behind the Rose",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Tom Odell",
+  "title": "Can't Pretend",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Tom Odell",
+  "title": "Can't Pretend (at Dean Street Studios)",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Tom Odell",
+  "title": "If You Wanna Love Somebody",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Tom Odell",
+  "title": "Smiling All the Way Back Home",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Calvin Harris",
+  "title": "Summer",
+  "n_records_seen": 6
+ },
+ {
+  "artist": "Calvin Harris",
+  "title": "I Need Your Love",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "Calvin Harris",
+  "title": "I Found You",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Calvin Harris",
+  "title": "This Is What You Came For",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Calvin Harris",
+  "title": "Blame",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Calvin Harris",
+  "title": "How Deep Is Your Love",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Calvin Harris",
+  "title": "Outside",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Calvin Harris",
+  "title": "Thinking About You",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Calvin Harris",
+  "title": "We Found Love",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Calvin Harris",
+  "title": "Bounce",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Avicii",
+  "title": "Waiting For Love",
+  "n_records_seen": 10
+ },
+ {
+  "artist": "Avicii",
+  "title": "Hope There's Someone (Avicii By Avicii)",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Avicii",
+  "title": "You Be Love",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Avicii",
+  "title": "Addicted To You (Avicii By Avicii)",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Avicii",
+  "title": "Dear Boy (Avicii By Avicii)",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Avicii",
+  "title": "Hey Brother (Avicii By Avicii)",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Avicii",
+  "title": "Lay Me Down (Avicii By Avicii)",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Avicii",
+  "title": "Liar Liar (Avicii By Avicii)",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Avicii",
+  "title": "Shame On Me (Avicii By Avicii)",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Avicii",
+  "title": "You Make Me (Avicii By Avicii)",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "David Guetta",
+  "title": "Without You",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "David Guetta",
+  "title": "lovers on the sun",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "David Guetta",
+  "title": "Club Can't Handle Me",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "David Guetta",
+  "title": "Club Can't Handle Me (From the Step Up 3D Soundtrack)",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "David Guetta",
+  "title": "Shot Me Down",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "David Guetta",
+  "title": "Titanium (David Guetta",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "David Guetta",
+  "title": "Club Can’t Handle Me [From \"Step Up 3D\"]",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "David Guetta",
+  "title": "Conversations in the Dark (John Legend vs. David Guetta)",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "David Guetta",
+  "title": "Everytime We Touch",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "David Guetta",
+  "title": "Family Affair (Dance For Me)",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "The Chainsmokers",
+  "title": "Who Do You Love",
+  "n_records_seen": 7
+ },
+ {
+  "artist": "The Chainsmokers",
+  "title": "Paris",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "The Chainsmokers",
+  "title": "Somebody",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "The Chainsmokers",
+  "title": "Closer",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "The Chainsmokers",
+  "title": "High",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "The Chainsmokers",
+  "title": "I Love U",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "The Chainsmokers",
+  "title": "Love Is Kind",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "The Chainsmokers",
+  "title": "Young",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "The Chainsmokers",
+  "title": "Beach House",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "The Chainsmokers",
+  "title": "Honest",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Zedd",
+  "title": "Stay The Night",
+  "n_records_seen": 12
+ },
+ {
+  "artist": "Zedd",
+  "title": "Break Free",
+  "n_records_seen": 7
+ },
+ {
+  "artist": "Zedd",
+  "title": "Clarity",
+  "n_records_seen": 7
+ },
+ {
+  "artist": "Zedd",
+  "title": "The Middle",
+  "n_records_seen": 7
+ },
+ {
+  "artist": "Zedd",
+  "title": "Find You",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Zedd",
+  "title": "I Want You To Know",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Zedd",
+  "title": "Let Me Love You",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Zedd",
+  "title": "Starving",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Zedd",
+  "title": "Stay",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Zedd",
+  "title": "Beautiful Now",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Marshmello",
+  "title": "Leave Before You Love Me",
+  "n_records_seen": 7
+ },
+ {
+  "artist": "Marshmello",
+  "title": "Hate The Other Side",
+  "n_records_seen": 6
+ },
+ {
+  "artist": "Marshmello",
+  "title": "FEEL SOMETHING",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Marshmello",
+  "title": "Alone",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Marshmello",
+  "title": "Danger",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Marshmello",
+  "title": "You",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Marshmello",
+  "title": "Fell In Love",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Marshmello",
+  "title": "Happier",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Marshmello",
+  "title": "OK Not to Be OK",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Marshmello",
+  "title": "Shockwave",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Clean Bandit",
+  "title": "Real Love",
+  "n_records_seen": 9
+ },
+ {
+  "artist": "Clean Bandit",
+  "title": "I Miss You",
+  "n_records_seen": 8
+ },
+ {
+  "artist": "Clean Bandit",
+  "title": "Everything But You",
+  "n_records_seen": 7
+ },
+ {
+  "artist": "Clean Bandit",
+  "title": "Tell Me Where U Go",
+  "n_records_seen": 6
+ },
+ {
+  "artist": "Clean Bandit",
+  "title": "Don't Leave Me Lonely",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "Clean Bandit",
+  "title": "Baby",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Clean Bandit",
+  "title": "Rockabye",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Clean Bandit",
+  "title": "Tears",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Clean Bandit",
+  "title": "Tell Me",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Clean Bandit",
+  "title": "Rather Be",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Gorillaz",
+  "title": "With Love To An Ex",
+  "n_records_seen": 14
+ },
+ {
+  "artist": "Gorillaz",
+  "title": "On Melancholy Hill",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Gorillaz",
+  "title": "Stylo",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Gorillaz",
+  "title": "Feel Good inc",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Gorillaz",
+  "title": "Clint Eastwood",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Gorillaz",
+  "title": "DARE",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Gorillaz",
+  "title": "Starshine",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Gorillaz",
+  "title": "El Mańana",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Gorillaz",
+  "title": "hong kong",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Gorillaz",
+  "title": "man research (clapper)",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Daft Punk",
+  "title": "Around the World",
+  "n_records_seen": 9
+ },
+ {
+  "artist": "Daft Punk",
+  "title": "Digital Love",
+  "n_records_seen": 9
+ },
+ {
+  "artist": "Daft Punk",
+  "title": "Make Love",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "Daft Punk",
+  "title": "One More Time",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Daft Punk",
+  "title": "Digital Love (Digital Dub)",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Daft Punk",
+  "title": "Something About Us (Love Theme From Interstella 5555)",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Daft Punk",
+  "title": "Superheroes",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Daft Punk",
+  "title": "Harder, Better, Faster, Stronger",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Daft Punk",
+  "title": "Oh Yeah",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Daft Punk",
+  "title": "Robot Rock",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Johnny Cash",
+  "title": "Give My Love to Rose",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "Johnny Cash",
+  "title": "I Love You Because",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Johnny Cash",
+  "title": "There You Go",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Johnny Cash",
+  "title": "Hurt",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Johnny Cash",
+  "title": "A Thing Called Love",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Johnny Cash",
+  "title": "Train of Love",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Johnny Cash",
+  "title": "Folsom Prison Blues",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Johnny Cash",
+  "title": "Frankie's Man, Johnny",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Johnny Cash",
+  "title": "Get Rhythm",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Johnny Cash",
+  "title": "God's Gonna Cut You Down",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Dolly Parton",
+  "title": "I Will Always Love You",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "Dolly Parton",
+  "title": "Jolene",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "Dolly Parton",
+  "title": "Don’t Call It Love",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Dolly Parton",
+  "title": "But You Know I Love You",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Dolly Parton",
+  "title": "But You Know That I Love You",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Dolly Parton",
+  "title": "Circle Of Love",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Dolly Parton",
+  "title": "Eagle When She Flies",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Dolly Parton",
+  "title": "Fool for Your Love",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Dolly Parton",
+  "title": "I'll Oilwells Love You",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Dolly Parton",
+  "title": "Islands In The Stream (Kenny Rogers & Dolly Parton)",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Shania Twain",
+  "title": "honey, i'm home",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Shania Twain",
+  "title": "is there life after love",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Shania Twain",
+  "title": "Love Gets Me Everytime",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Shania Twain",
+  "title": "man! i feel like a woman",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Shania Twain",
+  "title": "raining on our love",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Shania Twain",
+  "title": "you're still the one",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Shania Twain",
+  "title": "Any Man Of Mine",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Shania Twain",
+  "title": "Crime Of The Century_Shania Twain",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Shania Twain",
+  "title": "Hate To Love",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Shania Twain",
+  "title": "leaving is the only way out",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Carrie Underwood",
+  "title": "Love Wins",
+  "n_records_seen": 9
+ },
+ {
+  "artist": "Carrie Underwood",
+  "title": "If I Didn’t Love You",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Carrie Underwood",
+  "title": "Before He Cheats",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Carrie Underwood",
+  "title": "Goodbye Earl",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Carrie Underwood",
+  "title": "I'm Gonna Love You",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Carrie Underwood",
+  "title": "Jesus, Take The Wheel",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Carrie Underwood",
+  "title": "Leave Love Alone",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Carrie Underwood",
+  "title": "O How I Love Jesus",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Carrie Underwood",
+  "title": "The Champion",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Carrie Underwood",
+  "title": "Blown Away",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Luke Combs",
+  "title": "Beautiful Crazy",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "Luke Combs",
+  "title": "Love You Anyway",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Luke Combs",
+  "title": "Forever After All",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Luke Combs",
+  "title": "One Number Away",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Luke Combs",
+  "title": "Hurricane",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Luke Combs",
+  "title": "When It Rains It Pours",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Luke Combs",
+  "title": "Better Together",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Luke Combs",
+  "title": "Days Like These",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Luke Combs",
+  "title": "Dear Today",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Luke Combs",
+  "title": "Houston, We Got a Problem",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Morgan Wallen",
+  "title": "Love Somebody",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Morgan Wallen",
+  "title": "Cigarettes",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Morgan Wallen",
+  "title": "Cowgirls",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Morgan Wallen",
+  "title": "Devil Don’t Know",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Morgan Wallen",
+  "title": "I Got Better",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Morgan Wallen",
+  "title": "If You Were Mine",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Morgan Wallen",
+  "title": "I'm The Problem",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Morgan Wallen",
+  "title": "Just In Case",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Morgan Wallen",
+  "title": "Smile",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Morgan Wallen",
+  "title": "Summers",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Kacey Musgraves",
+  "title": "What Are You Doing New Year's Eve?",
+  "n_records_seen": 6
+ },
+ {
+  "artist": "Kacey Musgraves",
+  "title": "A Spoonful Of Sugar",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Kacey Musgraves",
+  "title": "Can't Help Falling in Love",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Kacey Musgraves",
+  "title": "Overtime",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Kacey Musgraves",
+  "title": "Glittery (From The Kacey Musgraves Christmas Show)",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Kacey Musgraves",
+  "title": "Fix You",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Kacey Musgraves",
+  "title": "Mele Kalikimaka (From The Kacey Musgraves Christmas Show)",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Kacey Musgraves",
+  "title": "A Spoonful of Sugar (Mary Poppins)",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Kacey Musgraves",
+  "title": "Apologize",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Kacey Musgraves",
+  "title": "breadwinner",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Bob Marley",
+  "title": "Is This Love",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Bob Marley",
+  "title": "So Jah S'eh (From \"Bob Marley: One Love\" Soundtrack)",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Bob Marley",
+  "title": "Bad Card",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Bob Marley",
+  "title": "buffalo soldier",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Bob Marley",
+  "title": "Forever Loving Jah",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Bob Marley",
+  "title": "Pimper's Paradise",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Bob Marley",
+  "title": "Real Situation",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Bob Marley",
+  "title": "Red Red Wine",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Bob Marley",
+  "title": "Roots (1986)",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Bob Marley",
+  "title": "Running Away",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Frank Sinatra",
+  "title": "I Love You Baby",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Frank Sinatra",
+  "title": "Love And Marriage",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Frank Sinatra",
+  "title": "Tell Her (You Love Her Each Day)",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Frank Sinatra",
+  "title": "The Way You Look Tonight",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Frank Sinatra",
+  "title": "Falling in Love With Love",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Frank Sinatra",
+  "title": "I'll Be Seeing You",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Frank Sinatra",
+  "title": "I've Got You Under Myskin (Momentos Con Frank Sinatra)",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Frank Sinatra",
+  "title": "Love Me",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Frank Sinatra",
+  "title": "My Way",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Frank Sinatra",
+  "title": "Sinatra, Frank- The Very Thought Of You",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Elvis Presley",
+  "title": "Can't Help Falling In Love",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "Elvis Presley",
+  "title": "Burning Love",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Elvis Presley",
+  "title": "Heartbreak Hotel",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Elvis Presley",
+  "title": "Hound Dog",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Elvis Presley",
+  "title": "Suspicious Minds",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Elvis Presley",
+  "title": "Amazin' Grace",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Elvis Presley",
+  "title": "Are You Lonesome Tonight?",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Elvis Presley",
+  "title": "Don't",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Elvis Presley",
+  "title": "Elvis Presley-Blue Suede Shoes",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Elvis Presley",
+  "title": "Hurt (Elvis Presley)",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Ray Charles",
+  "title": "Blues",
+  "n_records_seen": 13
+ },
+ {
+  "artist": "Ray Charles",
+  "title": "Ain't That Love",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "Ray Charles",
+  "title": "Bye Bye, Love",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Ray Charles",
+  "title": "Hallelujah I Love Her So",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Ray Charles",
+  "title": "Hit The Road Jack",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Ray Charles",
+  "title": "This Love Of Mine",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Ray Charles",
+  "title": "Crazy Love",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Ray Charles",
+  "title": "Crying Time",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Ray Charles",
+  "title": "Funny (but I Still Love You)",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Ray Charles",
+  "title": "I Got A Woman",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Aretha Franklin",
+  "title": "I Never Loved A Man (The Way I Love You)",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "Aretha Franklin",
+  "title": "Baby, I Love You",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Aretha Franklin",
+  "title": "Freeway of Love",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Aretha Franklin",
+  "title": "I Say a Little Prayer",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Aretha Franklin",
+  "title": "Respect",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Aretha Franklin",
+  "title": "Who Need You?",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Aretha Franklin",
+  "title": "Love for Sale",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Aretha Franklin",
+  "title": "Think",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Aretha Franklin",
+  "title": "You Are My Sunshine",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Aretha Franklin",
+  "title": "(You Make Me Feel Like) A Natural Woman",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Marvin Gaye",
+  "title": "How Sweet It Is (To Be Loved By You",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Marvin Gaye",
+  "title": "Just To Keep You Satisfied",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Marvin Gaye",
+  "title": "You Are Everything (Marvin Gaye & Diana Ross)",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Marvin Gaye",
+  "title": "I Love You Yes I Do",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Marvin Gaye",
+  "title": "I Want You",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Marvin Gaye",
+  "title": "Interview",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Marvin Gaye",
+  "title": "Sexual Healing",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Marvin Gaye",
+  "title": "Your Precious Love",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Marvin Gaye",
+  "title": "Don't knock my love",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Marvin Gaye",
+  "title": "Falling In Love Again",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Simon & Garfunkel",
+  "title": "Bye Bye Love",
+  "n_records_seen": 9
+ },
+ {
+  "artist": "Simon & Garfunkel",
+  "title": "You Can Tell The World",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "Simon & Garfunkel",
+  "title": "YOU DON'T KNOW WHERE YOUR INTEREST LIES",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Simon & Garfunkel",
+  "title": "Why Don't You Write Me",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Simon & Garfunkel",
+  "title": "59Th Street Bridge Song (Feelin' groovy)",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Simon & Garfunkel",
+  "title": "At the Zoo [The Essential Simon & Garfunkel, 2003]",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Simon & Garfunkel",
+  "title": "Baby Driver [The Essential Simon & Garfunkel, 2003]",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Simon & Garfunkel",
+  "title": "Bleecker Street [The Essential Simon & Garfunkel, 2003]",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Simon & Garfunkel",
+  "title": "Bridge Over Troubled Water",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Simon & Garfunkel",
+  "title": "Cecilia [The Essential Simon & Garfunkel, 2003]",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Creedence Clearwater Revival",
+  "title": "Have You Ever Seen The Rain",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "Creedence Clearwater Revival",
+  "title": "Long As I Can See The Light",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Creedence Clearwater Revival",
+  "title": "Bad Moon Rising",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Creedence Clearwater Revival",
+  "title": "Fortunate Son",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Creedence Clearwater Revival",
+  "title": "Run Through The Jungle",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Creedence Clearwater Revival",
+  "title": "Cotton Fields",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Creedence Clearwater Revival",
+  "title": "Have You Ever Seen the Rain (For the Love of Dogs)",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Creedence Clearwater Revival",
+  "title": "Hey Tonight",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Creedence Clearwater Revival",
+  "title": "Susie Q",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Creedence Clearwater Revival",
+  "title": "Suzie Q.",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "The Beach Boys",
+  "title": "Good Vibrations",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "The Beach Boys",
+  "title": "Crack at Your Love",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "The Beach Boys",
+  "title": "California Dreamin",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "The Beach Boys",
+  "title": "Forever",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "The Beach Boys",
+  "title": "Honkin' Down The Highway",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "The Beach Boys",
+  "title": "She Believes in Love Again",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "The Beach Boys",
+  "title": "Surfin' U.S.A.",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "The Beach Boys",
+  "title": "the night was so young",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "The Beach Boys",
+  "title": "Aren't You Glad",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "The Beach Boys",
+  "title": "Do You Wanna Dance?",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Cher",
+  "title": "Believe",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "Cher",
+  "title": "But I Can Love You More",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Cher",
+  "title": "But I Can't Love You More",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Cher",
+  "title": "If I Could Turn Back Time",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Cher",
+  "title": "My Love",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Cher",
+  "title": "There But for Fortune",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Cher",
+  "title": "Beat Goes On (Sonny And Cher )",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Cher",
+  "title": "Christmas (Baby Please Come Home)",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Cher",
+  "title": "Dangerous Times",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Cher",
+  "title": "Fernando",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Bonnie Tyler",
+  "title": "Holding Out For A Hero",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "Bonnie Tyler",
+  "title": "Making Love (Out of Nothing at All)",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Bonnie Tyler",
+  "title": "All I Need Is Love",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Bonnie Tyler",
+  "title": "Hey Love",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Bonnie Tyler",
+  "title": "Love of a Rolling Stone",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Bonnie Tyler",
+  "title": "Total Eclipse of the Heart",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Bonnie Tyler",
+  "title": "Bye Bye Now My Sweet Love",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Bonnie Tyler",
+  "title": "First Love",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Bonnie Tyler",
+  "title": "Give Me Your Love",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Bonnie Tyler",
+  "title": "I Believe in Your Sweet Love",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Kate Bush",
+  "title": "Hounds of Love",
+  "n_records_seen": 13
+ },
+ {
+  "artist": "Kate Bush",
+  "title": "Love And Anger",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Kate Bush",
+  "title": "Babooshka",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Kate Bush",
+  "title": "Cloudbusting",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Kate Bush",
+  "title": "Lyra",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Kate Bush",
+  "title": "Oh to Be in Love",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Kate Bush",
+  "title": "And So Is Love",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Kate Bush",
+  "title": "Army Dreamers",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Kate Bush",
+  "title": "Breathing",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Kate Bush",
+  "title": "Deeper Understanding",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Eurythmics",
+  "title": "Love Is a Stranger",
+  "n_records_seen": 8
+ },
+ {
+  "artist": "Eurythmics",
+  "title": "Miracle of love",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Eurythmics",
+  "title": "The Miracle of Love",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Eurythmics",
+  "title": "Who's That Girl",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Eurythmics",
+  "title": "I Need a Man",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Eurythmics",
+  "title": "Missionary Man",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Eurythmics",
+  "title": "Thorn In My Side",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Eurythmics",
+  "title": "Again",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Eurythmics",
+  "title": "Angel",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Eurythmics",
+  "title": "Don't Ask Me Why",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Roxette",
+  "title": "It Must Have Been Love",
+  "n_records_seen": 17
+ },
+ {
+  "artist": "Roxette",
+  "title": "The Look",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "Roxette",
+  "title": "How Do You Do!",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Roxette",
+  "title": "Joyride",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Roxette",
+  "title": "Listen To Your Heart",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Roxette",
+  "title": "Neverending Love",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Roxette",
+  "title": "Crash! Boom! Bang!",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Roxette",
+  "title": "Dressed For Success",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Roxette",
+  "title": "Dressed for success''.mp3",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Roxette",
+  "title": "Fading Like A Flower",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Natalie Imbruglia",
+  "title": "Torn )",
+  "n_records_seen": 11
+ },
+ {
+  "artist": "Natalie Imbruglia",
+  "title": "Shiver",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "Natalie Imbruglia",
+  "title": "Beautiful Love",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Natalie Imbruglia",
+  "title": "Wishing I was there",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Natalie Imbruglia",
+  "title": "Big Mistake",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Natalie Imbruglia",
+  "title": "Counting Down the Days",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Natalie Imbruglia",
+  "title": "Glorious",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Natalie Imbruglia",
+  "title": "Impressed",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Natalie Imbruglia",
+  "title": "Intuition",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Natalie Imbruglia",
+  "title": "Just Drive",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Ellie Goulding",
+  "title": "Love Me Like You Do",
+  "n_records_seen": 20
+ },
+ {
+  "artist": "Ellie Goulding",
+  "title": "New Love",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Ellie Goulding",
+  "title": "Burn",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Ellie Goulding",
+  "title": "How Long Will I Love You",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Ellie Goulding",
+  "title": "Lights",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Ellie Goulding",
+  "title": "Love Me Like You Do [blank]",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Ellie Goulding",
+  "title": "Save My Love",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Ellie Goulding",
+  "title": "Every time you go",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Ellie Goulding",
+  "title": "I Know You Care",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Ellie Goulding",
+  "title": "I Need Your Love",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Rita Ora",
+  "title": "Fall In Love",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "Rita Ora",
+  "title": "Let You Love Me",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "Rita Ora",
+  "title": "Love And War",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "Rita Ora",
+  "title": "Body On Me",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Rita Ora",
+  "title": "You Only Love Me",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Rita Ora",
+  "title": "Anywhere",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Rita Ora",
+  "title": "Barricades",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Rita Ora",
+  "title": "Love Ain't It",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Rita Ora",
+  "title": "Praising You",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Rita Ora",
+  "title": "Your Song",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Jessie J",
+  "title": "I Want Love",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Jessie J",
+  "title": "Who You Are",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Jessie J",
+  "title": "Casualty Of Love",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Jessie J",
+  "title": "Flashlight",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Jessie J",
+  "title": "Masterpiece",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Jessie J",
+  "title": "Price Tag",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Jessie J",
+  "title": "Bang Bang",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Jessie J",
+  "title": "Do It Like A Dude",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Jessie J",
+  "title": "Flashlight (from Pitch Perfect 2)",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Jessie J",
+  "title": "Love Will Save The World",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Little Mix",
+  "title": "Love Me Like You",
+  "n_records_seen": 6
+ },
+ {
+  "artist": "Little Mix",
+  "title": "Secret Love Song",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "Little Mix",
+  "title": "Black Magic",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Little Mix",
+  "title": "Wasabi",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Little Mix",
+  "title": "Little Me",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Little Mix",
+  "title": "Love Me or Leave Me",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Little Mix",
+  "title": "Touch",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Little Mix",
+  "title": "Confetti",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Little Mix",
+  "title": "Hair",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Little Mix",
+  "title": "Holiday",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Zara Larsson",
+  "title": "Symphony",
+  "n_records_seen": 15
+ },
+ {
+  "artist": "Zara Larsson",
+  "title": "All the Time",
+  "n_records_seen": 9
+ },
+ {
+  "artist": "Zara Larsson",
+  "title": "Never Forget You",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "Zara Larsson",
+  "title": "Lush Life",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Zara Larsson",
+  "title": "Stateside + Zara Larsson",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Zara Larsson",
+  "title": "Uncover",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Zara Larsson",
+  "title": "Ain't My Fault",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Zara Larsson",
+  "title": "This One's for You",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Zara Larsson",
+  "title": "Only You",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Zara Larsson",
+  "title": "WOW",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Tones and I",
+  "title": "DANCE MONKEY",
+  "n_records_seen": 13
+ },
+ {
+  "artist": "Tones and I",
+  "title": "Need You To Love Me",
+  "n_records_seen": 10
+ },
+ {
+  "artist": "Tones and I",
+  "title": "NEVER SEEN THE RAIN",
+  "n_records_seen": 9
+ },
+ {
+  "artist": "Tones and I",
+  "title": "The Kids Are Coming",
+  "n_records_seen": 7
+ },
+ {
+  "artist": "Tones and I",
+  "title": "YOU DON'T KNOW MY NAME",
+  "n_records_seen": 6
+ },
+ {
+  "artist": "Tones and I",
+  "title": "(Can’t Get You) Off My Mind",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Tones and I",
+  "title": "Dreaming",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Tones and I",
+  "title": "Bad Child",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Tones and I",
+  "title": "CHANT",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Tones and I",
+  "title": "FLY AWAY",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Glass Animals",
+  "title": "Gooey",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Glass Animals",
+  "title": "Heat Waves",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Glass Animals",
+  "title": "How I Learned To Love The Bomb",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Glass Animals",
+  "title": "I Can't Make You Fall in Love Again",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Glass Animals",
+  "title": "Your Love (Déjà Vu)",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Glass Animals",
+  "title": "Youth",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Glass Animals",
+  "title": ":: White Roses",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Glass Animals",
+  "title": "A Tear In Space",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Glass Animals",
+  "title": "Black Mambo",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Glass Animals",
+  "title": "Cane Shuga",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Gotye",
+  "title": "Somebody That I Used To Know",
+  "n_records_seen": 11
+ },
+ {
+  "artist": "Gotye",
+  "title": "The Way You Talk",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Gotye",
+  "title": "True to You",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Gotye",
+  "title": "Don't Worry We'll Be Watching You",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Gotye",
+  "title": "Hearts A Mess",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Gotye",
+  "title": "Learnalilgivinanlovin",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Gotye",
+  "title": "Thanks for Your Time",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Gotye",
+  "title": "The Only Thing I Know (Instr)",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Gotye",
+  "title": "Wonder Why You Want Her",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Gotye",
+  "title": "Coming Back",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Train",
+  "title": "Drops Of Jupiter (Tell Me)",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Train",
+  "title": "Drive By",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Train",
+  "title": "If You Leave",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Train",
+  "title": "Get To Me",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Train",
+  "title": "Hey, Soul Sister",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Train",
+  "title": "Thank You",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Train",
+  "title": "Bruises",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Train",
+  "title": "Call Me Sir",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Train",
+  "title": "I Wish You Would",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Train",
+  "title": "It's About You",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Jason Mraz",
+  "title": "Hey Love",
+  "n_records_seen": 6
+ },
+ {
+  "artist": "Jason Mraz",
+  "title": "The Woman I Love",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "Jason Mraz",
+  "title": "I Won't Give Up",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Jason Mraz",
+  "title": "I'm Yours",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Jason Mraz",
+  "title": "Love Someone",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Jason Mraz",
+  "title": "Could I Love You Any More",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Jason Mraz",
+  "title": "Have It All",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Jason Mraz",
+  "title": "Lucky",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Jason Mraz",
+  "title": "Geek In The Pink",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Jason Mraz",
+  "title": "I'm Yours (Jason Mraz)",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "John Legend",
+  "title": "Love Me Now",
+  "n_records_seen": 8
+ },
+ {
+  "artist": "John Legend",
+  "title": "Bigger Love",
+  "n_records_seen": 6
+ },
+ {
+  "artist": "John Legend",
+  "title": "All Of Me",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "John Legend",
+  "title": "Nervous",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "John Legend",
+  "title": "Ordinary People",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "John Legend",
+  "title": "Preach",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "John Legend",
+  "title": "Used to Love U",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "John Legend",
+  "title": "All of Me (John Legend)",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "John Legend",
+  "title": "Bigger Love (Recorded at home for Deezer)",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "John Legend",
+  "title": "Bridge Over Troubled Water",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Miley Cyrus",
+  "title": "Hands Of Love",
+  "n_records_seen": 7
+ },
+ {
+  "artist": "Miley Cyrus",
+  "title": "Flowers",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Miley Cyrus",
+  "title": "Forgiveness And Love",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Miley Cyrus",
+  "title": "Love Money Party",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Miley Cyrus",
+  "title": "Jaded",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Miley Cyrus",
+  "title": "Malibu",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Miley Cyrus",
+  "title": "Midnight Sky",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Miley Cyrus",
+  "title": "My Heart Beats for Love",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Miley Cyrus",
+  "title": "River",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Miley Cyrus",
+  "title": "Wrecking Ball",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Demi Lovato",
+  "title": "I Love Me",
+  "n_records_seen": 6
+ },
+ {
+  "artist": "Demi Lovato",
+  "title": "Tell Me You Love Me",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "Demi Lovato",
+  "title": "Heart Attack",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Demi Lovato",
+  "title": "Without the Love",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Demi Lovato",
+  "title": "Anyone",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Demi Lovato",
+  "title": "Cool for the Summer",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Demi Lovato",
+  "title": "Instruction",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Demi Lovato",
+  "title": "Stone Cold",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Demi Lovato",
+  "title": "Give Your Heart a Break",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Demi Lovato",
+  "title": "I'm Ready",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Jonas Brothers",
+  "title": "Only Human",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Jonas Brothers",
+  "title": "Sucker",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Jonas Brothers",
+  "title": "01-jonas_brothers-s.o.s.",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Jonas Brothers",
+  "title": "02-jonas_brothers-hold_on",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Jonas Brothers",
+  "title": "03-jonas_brothers-goodnight_and_goodbye",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Jonas Brothers",
+  "title": "05-jonas_brothers-hello_beautiful",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Jonas Brothers",
+  "title": "07-jonas_brothers-australia",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Jonas Brothers",
+  "title": "08-jonas_brothers-games",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Jonas Brothers",
+  "title": "10-jonas_brothers-inseparable",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Jonas Brothers",
+  "title": "11-jonas_brothers-just_friends",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Teddy Swims",
+  "title": "Lose Control",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Teddy Swims",
+  "title": "The Door",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Teddy Swims",
+  "title": "I Can't Make You Love Me",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Teddy Swims",
+  "title": "Let Me Love you (Remasterizado)",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Teddy Swims",
+  "title": "Love for a Minute",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Teddy Swims",
+  "title": "Only Love Can Hurt Like This",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Teddy Swims",
+  "title": "Amazing",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Teddy Swims",
+  "title": "Bad Dreams",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Teddy Swims",
+  "title": "Better",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Teddy Swims",
+  "title": "Devil in a Dress",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Benson Boone",
+  "title": "Hello Love",
+  "n_records_seen": 7
+ },
+ {
+  "artist": "Benson Boone",
+  "title": "Beautiful Things",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "Benson Boone",
+  "title": "Love of Mine",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Benson Boone",
+  "title": "To Love Someone",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Benson Boone",
+  "title": "Death Wish Love",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Benson Boone",
+  "title": "Cry",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Benson Boone",
+  "title": "Death Wish Love (From Twisters: The Album)",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Benson Boone",
+  "title": "Ghost Town",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Benson Boone",
+  "title": "In the Stars",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Benson Boone",
+  "title": "Before You",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Noah Kahan",
+  "title": "Draw You Out",
+  "n_records_seen": 10
+ },
+ {
+  "artist": "Noah Kahan",
+  "title": "Someone Like You",
+  "n_records_seen": 6
+ },
+ {
+  "artist": "Noah Kahan",
+  "title": "Stick Season",
+  "n_records_seen": 6
+ },
+ {
+  "artist": "Noah Kahan",
+  "title": "All My Love",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "Noah Kahan",
+  "title": "Tough",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Noah Kahan",
+  "title": "Hurt Somebody",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Noah Kahan",
+  "title": "Doors",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Noah Kahan",
+  "title": "Forever",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Noah Kahan",
+  "title": "Halloween",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Noah Kahan",
+  "title": "New Perspective",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Gracie Abrams",
+  "title": "I Love You, I’m Sorry",
+  "n_records_seen": 16
+ },
+ {
+  "artist": "Gracie Abrams",
+  "title": "I miss you, I’m sorry",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "Gracie Abrams",
+  "title": "Close To You",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Gracie Abrams",
+  "title": "Gave You I Gave You I",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Gracie Abrams",
+  "title": "Mess It Up",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Gracie Abrams",
+  "title": "Tough Love",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Gracie Abrams",
+  "title": "Blowing Smoke",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Gracie Abrams",
+  "title": "Cool",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Gracie Abrams",
+  "title": "Feels Like",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Gracie Abrams",
+  "title": "I should hate you",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Tate McRae",
+  "title": "I know love",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Tate McRae",
+  "title": "u love u",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Tate McRae",
+  "title": "ANYTHING BUT LOVE",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Tate McRae",
+  "title": "greedy",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Tate McRae",
+  "title": "No I’m not in love",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Tate McRae",
+  "title": "exes",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Tate McRae",
+  "title": "rubberband",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Tate McRae",
+  "title": "stupid",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Tate McRae",
+  "title": "calgary",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Tate McRae",
+  "title": "chaotic",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Pitbull",
+  "title": "International Love",
+  "n_records_seen": 9
+ },
+ {
+  "artist": "Pitbull",
+  "title": "DJ Got Us Fallin' In Love",
+  "n_records_seen": 6
+ },
+ {
+  "artist": "Pitbull",
+  "title": "Bon, Bon",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Pitbull",
+  "title": "Damn I Love Miami",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Pitbull",
+  "title": "Don't Stop The Party",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Pitbull",
+  "title": "Feel This Moment",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Pitbull",
+  "title": "Fireball",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Pitbull",
+  "title": "Fuego",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Pitbull",
+  "title": "Get It Started",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Pitbull",
+  "title": "Give Me Everything",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Flo Rida",
+  "title": "Feels Right (I Love It)",
+  "n_records_seen": 8
+ },
+ {
+  "artist": "Flo Rida",
+  "title": "I Don't Like It, I Love It",
+  "n_records_seen": 6
+ },
+ {
+  "artist": "Flo Rida",
+  "title": "Right Round",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Flo Rida",
+  "title": "There Goes My Baby",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Flo Rida",
+  "title": "Good Feeling",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Flo Rida",
+  "title": "Feels Right (I Love It) [Moonshine & Honey]",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Flo Rida",
+  "title": "I Cry",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Flo Rida",
+  "title": "Low",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Flo Rida",
+  "title": "Whistle",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Flo Rida",
+  "title": "Let It Roll",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Kesha",
+  "title": "Your Love Is My Drug",
+  "n_records_seen": 10
+ },
+ {
+  "artist": "Kesha",
+  "title": "Finding You",
+  "n_records_seen": 6
+ },
+ {
+  "artist": "Kesha",
+  "title": "Thinking of You",
+  "n_records_seen": 6
+ },
+ {
+  "artist": "Kesha",
+  "title": "Wherever You Are",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "Kesha",
+  "title": "Body Talks",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Kesha",
+  "title": "Only Love Can Save Us Now",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Kesha",
+  "title": "Chasing Rainbows",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Kesha",
+  "title": "Fancy Like",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Kesha",
+  "title": "Hunt You Down",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Kesha",
+  "title": "JOYRIDE.",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Bebe Rexha",
+  "title": "In the Name of Love",
+  "n_records_seen": 6
+ },
+ {
+  "artist": "Bebe Rexha",
+  "title": "I’m Not High, I’m in Love",
+  "n_records_seen": 5
+ },
+ {
+  "artist": "Bebe Rexha",
+  "title": "Last Hurrah",
+  "n_records_seen": 4
+ },
+ {
+  "artist": "Bebe Rexha",
+  "title": "Deep In Your Love",
+  "n_records_seen": 3
+ },
+ {
+  "artist": "Bebe Rexha",
+  "title": "I'm a Mess",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Bebe Rexha",
+  "title": "Knees",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Bebe Rexha",
+  "title": "19.I'm Not High, I'm In Love",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Bebe Rexha",
+  "title": "63.I'm Not High, I'm In Love",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Bebe Rexha",
+  "title": "American Citizen (from the Netflix Series _We The People_)",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Bebe Rexha",
+  "title": "Baby, I'm Jealous",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Alan Walker",
+  "title": "Out Of Love",
+  "n_records_seen": 10
+ },
+ {
+  "artist": "Alan Walker",
+  "title": "Dancing in love",
+  "n_records_seen": 6
+ },
+ {
+  "artist": "Alan Walker",
+  "title": "Alone",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Alan Walker",
+  "title": "Not You",
+  "n_records_seen": 2
+ },
+ {
+  "artist": "Alan Walker",
+  "title": "Alan Walker-135",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Alan Walker",
+  "title": "Alan Walker&Georgia Ku-Don't You Hold Me Down",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Alan Walker",
+  "title": "Alan Walker&ISAK-Sorry",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Alan Walker",
+  "title": "Alan Walker-Energy",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Alan Walker",
+  "title": "Alan Walker-Faded",
+  "n_records_seen": 1
+ },
+ {
+  "artist": "Alan Walker",
+  "title": "Alan Walker-Faded(Restrung)",
+  "n_records_seen": 1
+ }
+]
