@@ -285,3 +285,10 @@ word-sync tie preference (±0.03) switched to an album-timed entry (#29667344, 2
    of the separated-vocal activity envelope vs the LRC singing mask over lag −3 s … +max(15 s, |Δduration|+5 s);
    accept peak if it beats the best non-adjacent peak by ≥ 15 %; then fine onset matching around it. Clamp
    for this case ±20 s (normal ±1.5 s).
+
+## A7. Sync states + provenance (sync-v2)
+`sync.auto.state` gains `"provisional"` (lyrics shown with the provisional offset; UI shows "Syncing…",
+renderer unchanged) between `measuring` and `locked`. If a provisional alignment is later rejected the backend
+emits offset 0 / `measuring` and the UI may briefly fade word highlighting. `lyrics.loaded` gains
+`timing_source` ∈ `word_synced_lrc|line_synced_lrc|lyricsfile|acoustic_alignment|syllable_estimate` (per payload;
+frontend may ignore). Proposed later: `sync.map` (piecewise segments) — not yet frozen.
