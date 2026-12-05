@@ -1,5 +1,5 @@
 {
-  "data_dir": "C:\\Users\\Nezad\\AppData\\Local\\Temp\\starlyrics-secpoc-csychk_5",
+  "data_dir": "%TEMP%\\starlyrics-secpoc-csychk_5",
   "pid": 36708,
   "server": {
     "address": "http://127.0.0.1:14392/",
