@@ -2,11 +2,11 @@
 // Pure functions: never mutate the payload. Only the first word's time (= line start_ms) is real;
 // the UI labels these songs "Line sync · words estimated". First word = start_ms + small lead-in.
 
-const MS_PER_SYLLABLE = 600; // cap only: slow singing must not be overtaken
-const SPAN_OF_LINE = 0.95;
+const MS_PER_SYLLABLE = 400; // cap only: slow singing must not be overtaken
+const SPAN_OF_LINE = 0.7;
 const LEAD_IN_MS = 0;        // was 120; removed: looked late on screen (auto-sync handles LRC bias)
-const MIN_GAP_MS = 120;
-const PAUSE_WEIGHT = 0.6; // extra weight after , . ? ! ; :
+const MIN_GAP_MS = 180;
+const PAUSE_WEIGHT = 1.2; // extra weight after , . ? ! ; :
 const MAX_WORD_CHARS = 48;
 
 /** Rough English syllable count: vowel groups, silent trailing 'e', min 1. */
