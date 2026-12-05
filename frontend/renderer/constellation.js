@@ -290,6 +290,13 @@ export function createConstellation(canvas) {
       }
       m.age[i] = age;
       const born = age >= 0;
+      // long lines: an earlier sub-constellation soft-fades when the next group's first star is born
+      if (m.scatter && w.li === cur && cur >= 0) {
+        const gs = L[cur].grpStarts, g = w.grp;
+        let gfT = 1;
+        for (let k = g + 1; k < gs.length; k++) if (pos >= gs[k]) { gfT = 1 - clamp01((pos - gs[k]) / DISSOLVE_MS); break; }
+        w.gf = gfT;
+      } else w.gf = 1;
       // fresh births are animated by age; catch-up after a seek / late load fades in quickly
       if (born && age < BIRTH_MS) w.wv = 1;
       else w.wv = approach(w.wv, born ? 1 : 0, born ? 9 : 18, dt);
@@ -365,7 +372,8 @@ export function createConstellation(canvas) {
    *  User feedback 2026-12-05: a delayed fade made words look ~0.3 s late — labels must land on the beat. */
   function labelBirth(m, idx) {
     const age = m.age[idx];
-    return m.words[idx].wv * (age < 0 ? 1 : clamp01(age / 40));
+    const w = m.words[idx];
+    return w.wv * (w.gf ?? 1) * (age < 0 ? 1 : clamp01(age / 40));
   }
 
   function drawConstellation(m, ox, oy, c, activeIdx, cur, pos, twAmp, dissLine = -1, dissT = 0) {
@@ -401,7 +409,7 @@ export function createConstellation(canvas) {
           m.px[idx] = sx + w.lx * hw + w.lgx + (w.ly ? w.shift * hw : 0);
           m.py[idx] = sy + w.ly * hh + w.lgy;
           const age = m.age[idx];
-          m.wa[idx] = w.wv * (age < 0 ? 1 : Math.min(1, age / 60));
+          m.wa[idx] = w.wv * w.gf * (age < 0 ? 1 : Math.min(1, age / 60));
           m.vis[idx] = m.wa[idx] > 0.004 ? 1 : 0;
         }
         continue;
@@ -506,7 +514,7 @@ export function createConstellation(canvas) {
       const w = words[activeIdx];
       const la = m.lineL[w.li] * G;
       const prev = activeIdx - 1;
-      if (prev >= 0 && words[prev].li === w.li && m.vis[prev]) {
+      if (prev >= 0 && words[prev].li === w.li && words[prev].grp === w.grp && m.vis[prev]) {
         const age = m.age[activeIdx];
         const f = age < 0 ? 1 : Math.min(1, age / LINK_DRAW_MS);
         const x0 = m.sx[prev], y0 = m.sy[prev];

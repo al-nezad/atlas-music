@@ -86,7 +86,7 @@ export function buildModel(lyrics, opt) {
         words.push({
           text: it.text, li: lines.length, row: 0,
           x: p.sx, y: p.sy, w: it.w, h: it.h,
-          sx0: p.sx, sy0: p.sy, lx: p.lx, ly: p.ly, lgx: p.lgx, lgy: p.lgy, shift: p.shift,
+          sx0: p.sx, sy0: p.sy, lx: p.lx, ly: p.ly, lgx: p.lgx, lgy: p.lgy, shift: p.shift, grp: p.grp, gf: 1,
           ox: 0, ox2: 0, oy: 0, oy2: 0,
           start: it.start ?? (wordTimed ? lStart : null),
           end: it.end ?? (next?.start ?? (wordTimed ? lEnd : null)),
@@ -96,7 +96,10 @@ export function buildModel(lyrics, opt) {
           st: 0, act: 0, popT: 9, wv: 0,
         });
       });
-      const line = { id: lineId, start: lStart, end: lEnd, cx: 0, cy: 0, hh: 0, x1, y1, x2, y2, w0, n: items.length, rows: [items.map((_, i) => w0 + i)] };
+      // sub-constellation start times (first word of each group) for the soft hand-over inside a line
+      const grpStarts = [];
+      pos.forEach((p, i) => { if (grpStarts[p.grp] == null) grpStarts[p.grp] = items[i].start ?? lStart ?? 0; });
+      const line = { id: lineId, start: lStart, end: lEnd, cx: 0, cy: 0, hh: 0, x1, y1, x2, y2, w0, n: items.length, rows: [items.map((_, i) => w0 + i)], grpStarts };
       lines.push(line);
       prev = line;
       continue;
@@ -195,7 +198,7 @@ export function buildModel(lyrics, opt) {
         fq: rng.range(0.7, 1.9),
         ph2: rng.range(0, Math.PI * 2),
         fq2: rng.range(1.3, 3.1),
-        st: 0, act: 0, popT: 9, wv: 0,
+        st: 0, act: 0, popT: 9, wv: 0, grp: 0, gf: 1,
       });
     });
     const line = {
@@ -234,12 +237,12 @@ export function buildModel(lyrics, opt) {
     seen.add(key); la.push(a); lb.push(b); lt.push(t); return true;
   };
   lines.forEach((l, i) => {
-    for (let j = 1; j < l.n; j++) add(l.w0 + j - 1, l.w0 + j, LINK_SEQ);
+    for (let j = 1; j < l.n; j++) if (words[l.w0 + j - 1].grp === words[l.w0 + j].grp) add(l.w0 + j - 1, l.w0 + j, LINK_SEQ);
     const nx = lines[i + 1];
     if (nx && !scatter) add(l.w0 + l.n - 1, nx.w0, LINK_BRIDGE);
   });
   const deg = new Uint8Array(n);
-  const maxD2 = scatter ? 0 : cfg.maxDist * cfg.maxDist; // scatter: only the sung-order chain (criss-cross)
+  const maxD2 = 0; // secondary (nearest-neighbour) links removed: only the sung-order chain is drawn
   lines.forEach((l, i) => {
     const cand = [];
     const nx = cfg.secSameLineOnly ? null : lines[i + 1];
