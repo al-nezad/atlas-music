@@ -325,3 +325,23 @@ Decisions (user, 2026-12-06): core installer small; Auto-sync pack downloaded on
 - **A8 additions:** `app.state` payload gains `"version":"1.0.0"` (from VERSION). New command `app.open_release_page {}`:
   opens ONLY the release URL obtained by the backend's own update check (https://github.com/al-nezad/starlyrics/releases/…,
   host/path validated); never a URL supplied by the page. No-op (`ok:false NOT_SUPPORTED`) when no update is known.
+
+## A9. Intro gate — never show lyrics before the singer (v1.0.2, user P0; ChatGPT review 2026-12-06)
+"The playback clock decides when lyrics advance; the sync engine decides when lyrics may appear."
+- New `sync.auto.state` **"waiting_vocals"** (offset 0, plus `"gate":{"lrc_first_ms":int,"window_end_ms":int}`):
+  emitted at track start (and after a seek to before the first lyric line) whenever audio capture is possible
+  (with or without the Auto-sync pack). While it holds, the frontend shows NO lyric stars (ambient sky +
+  UI text "Waiting for vocals…").
+- **Model-free vocal-onset gate** (numpy on the loopback, CPU < 3 % of a core, no pack needed): 25 ms frames,
+  10 ms hop, 16 kHz mono; features 300–3400 Hz band energy vs rolling baseline (+5 dB), spectral flatness
+  0.08–0.65, harmonicity, flux; combined score with hysteresis; "sustained" = ≥ 400 ms active within 600 ms.
+- **Duration-gap prior** D = media_len − lrc_len (weight up for titles with Official Video/MV/Music Video).
+- Release rules (first that applies): (1) a provisional/locked aligner offset exists → use it (normal states);
+  (2) sustained vocal onset t_v within [lrc_first − 3 s, lrc_first + max(D,0) + 5 s] → provisional offset
+  = t_v − lrc_first (clamped to that window), state "provisional", `reason:"vocal_onset"`; (3) failsafe: if
+  media position passes lrc_first + max(D,0) + 8 s with no onset → release with album timing (offset 0,
+  state "measuring"/"unavailable" as before). Never hold lyrics longer than that.
+- With the pack: Gaussian prior centred on the onset/D estimate (σ ≈ 4 s, 8 s if weak) added to the aligner
+  score; first coarse attempt after 2–4 s of detected vocals; full search stays the fallback.
+- Metrics (B4 intro benchmark): lyrics before the first sung line = 0 occurrences; false onset < 5 %;
+  provisional offset within ±500 ms.
