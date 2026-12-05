@@ -301,8 +301,8 @@ Decisions (user, 2026-12-06): core installer small; Auto-sync pack downloaded on
   (`%LOCALAPPDATA%\Programs\StarLyrics`, Start menu, optional desktop + "Start with Windows", uninstaller,
   AppMutex = the app's single-instance mutex). WebView2 runtime check with a friendly message.
 - **Tray icon** (star) + menu: Show StarLyrics · Auto-sync on/off · Power profile ▸ Performance/Balanced/Battery ·
-  Start with Windows · Check for updates · Exit. Close (X) → minimize to taskbar; Exit only from tray / Alt+F4? no:
-  Alt+F4 = same as X. Exit from tray menu quits.
+  Start with Windows · Check for updates · Exit. Close (X) and Alt+F4 → minimize to taskbar;
+  "Exit" in the tray menu quits.
 - **Settings** additions (persisted, validated): `power_profile` ∈ performance|balanced|battery (default balanced),
   `start_with_windows` bool, `check_updates` bool (default true). Renderer: balanced/performance 60 fps,
   battery 30 fps (`renderer.setPower`).
