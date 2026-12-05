@@ -35,14 +35,14 @@ class SettingsTest(unittest.TestCase):
 
     def test_validation(self):
         s = SettingsStore(self.path)
-        for key, value in [('offset_ms', 2001), ('offset_ms', -2001), ('offset_ms', True), ('offset_ms', '1'),
+        for key, value in [('offset_ms', 60001), ('offset_ms', -60001), ('offset_ms', True), ('offset_ms', '1'),
                            ('mode', 'big'), ('mode', 1), ('always_on_top', 1), ('always_on_top', 'true'),
                            ('nope', 1), ('__class__', 1)]:
             with self.assertRaises(SettingsError, msg=(key, value)):
                 s.update(key, value)
         self.assertEqual(s.snapshot(), DEFAULTS)
-        self.assertEqual(s.update('offset_ms', 2000)['offset_ms'], 2000)
-        self.assertEqual(s.update('offset_ms', -2000)['offset_ms'], -2000)
+        self.assertEqual(s.update('offset_ms', 60000)['offset_ms'], 60000)
+        self.assertEqual(s.update('offset_ms', -60000)['offset_ms'], -60000)
 
     def test_corrupt_file_recovers_and_keeps_bad_copy(self):
         self.path.parent.mkdir(parents=True)

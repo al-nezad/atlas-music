@@ -56,6 +56,7 @@ class EventHub:
         self.pulses_overwritten = 0
         self.pulse_eval_ms: collections.deque = collections.deque(maxlen=600)
         self.app_version: str | None = None   # set by the App (VERSION file)
+        self.observer = None                  # observer(name, frozen_payload) after each non-lossy emit
         self.emitted: dict[str, int] = {}   # per-event-name counts (names only, no payloads)
         if autostart:
             self.start()
@@ -122,6 +123,15 @@ class EventHub:
         except (TypeError, ValueError):
             log.error('emit: payload for %s is not JSON-serializable; dropped', name)
             return
+        self._deliver(name, frozen, script)
+        obs = self.observer
+        if obs is not None and not self._stopped:
+            try:
+                obs(name, frozen)          # e.g. per-track offset memory (may emit settings.changed)
+            except Exception as e:
+                log.error('event observer failed: %s', type(e).__name__)
+
+    def _deliver(self, name: str, frozen: Any, script: str) -> None:
         with self._cond:
             if self._stopped:
                 return

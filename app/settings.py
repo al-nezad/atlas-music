@@ -20,7 +20,7 @@ log = logging.getLogger('starlyrics.settings')
 DEFAULTS: dict[str, Any] = {'offset_ms': 0, 'mode': 'full', 'always_on_top': False, 'auto_sync': True,
                             'power_profile': 'balanced', 'start_with_windows': False, 'check_updates': True}
 POWER_PROFILES = ('performance', 'balanced', 'battery')
-OFFSET_MIN, OFFSET_MAX = -2000, 2000
+OFFSET_MIN, OFFSET_MAX = -60000, 60000   # +-60 s: music videos with long intros (no Auto-sync pack)
 MODES = ('full', 'mini')
 MAX_FILE_BYTES = 64 * 1024
 

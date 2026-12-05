@@ -32,6 +32,7 @@ from .hardening import HardeningError, TeardownRaceFilter, TruncatingFilter, ins
 from .delivery import EventHub
 from . import startup
 from .paths import FRONTEND_INDEX, ICON_FILE, app_version, resolve_paths
+from .track_offsets import OffsetTracker, TrackOffsets
 from .tray import Tray
 from .updater import Updater, is_release_url
 from .settings import SettingsStore
@@ -129,6 +130,10 @@ class App:
         self.bridge.on_setting_changed = self._setting_changed
         self.bridge.open_release_page = self.open_release_page
         self.updater = Updater(self.version, on_change=self._update_changed)
+        # Per-track manual offset (LRCLIB id + duration bucket), %APPDATA%\StarLyrics\track_offsets.json
+        self.offsets = TrackOffsets(self.paths.roaming_dir / 'track_offsets.json')
+        self.offset_tracker = OffsetTracker(self.offsets, self._apply_track_offset)
+        self.hub.observer = self.offset_tracker.on_event
         self.tray: Tray | None = None
         self._exiting = False
         self._visible: bool | None = None
@@ -217,8 +222,19 @@ class App:
             log.warning('service.%s failed: %s', method, type(e).__name__)
             return False
 
+    def _apply_track_offset(self, value: int) -> None:
+        if self.settings.get('offset_ms') == value:
+            return
+        try:
+            self.settings.update('offset_ms', value)
+        except Exception:
+            return
+        self.hub.emit('settings.changed', self.settings.snapshot())
+
     def _setting_changed(self, key: str, value) -> None:
-        if key == 'auto_sync':
+        if key == 'offset_ms':
+            self.offset_tracker.on_user_offset(value)
+        elif key == 'auto_sync':
             self.autosync.refresh()
         elif key == 'power_profile':
             self._call_service('set_power_profile', value)
@@ -461,6 +477,7 @@ def main(argv: list[str] | None = None) -> int:
         configure_webview(webview, debug)
         app = App(debug=debug, selftest=selftest, fake=fake)
         app.settings.load()
+        app.offsets.load()
         app.start_service()
         try:
             app.create_window(webview)

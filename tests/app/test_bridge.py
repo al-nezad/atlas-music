@@ -174,7 +174,7 @@ class BridgeTest(unittest.TestCase):
         self.assertEqual(self.hub.latest('settings.changed')['offset_ms'], -300)
         self.settings.flush()
         self.assertEqual(json.loads(self.settings.path.read_text())['offset_ms'], -300)
-        for bad in [2001, -2001, '5', True, None, 100.5, float('nan')]:
+        for bad in [60001, -60001, '5', True, None, 100.5, float('nan')]:
             raw = env('settings.update', {'key': 'offset_ms', 'value': bad}) if bad == bad else \
                 '{"protocol":"1.0","type":"command","name":"settings.update","request_id":"r","payload":{"key":"offset_ms","value":NaN}}'
             self.assertErr(raw)
