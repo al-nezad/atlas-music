@@ -218,6 +218,13 @@ export function createSettingsPanel(opts) {
     open, close, render,
     toggle() { if (panel.hidden) open(); else close(); },
     isOpen: () => !panel.hidden,
+    /** Open on the Auto-sync section (e.g. from "Auto · not installed"). */
+    focusAutoSync() {
+      open();
+      sAuto.scrollIntoView({ block: 'nearest' });
+      const target = [bInstall, bRetry, bCancel, bRemove].find((b) => !b.hidden) || swAuto;
+      target.focus({ preventScroll: true });
+    },
     setPack(p) { packState = p && typeof p === 'object' ? p : null; renderPack(); },
     setUpdate(u) {
       update = u && typeof u === 'object' ? u : null;

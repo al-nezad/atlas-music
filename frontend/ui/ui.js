@@ -153,7 +153,10 @@ export function mountUI(root, ctx) {
   swLabel.textContent = 'Auto-sync';
   bAuto.append(swTrack, swLabel);
   const autoValue = el('span', 'sl-auto-value', { 'aria-live': 'polite' });
-  autoRow.append(bAuto, autoValue);
+  const autoLink = el('button', 'sl-btn sl-auto-link', { type: 'button', title: 'Auto-sync isn\u2019t installed \u2014 open Settings to download it', 'aria-label': 'Auto-sync not installed. Open Settings to download it.' });
+  autoLink.textContent = 'Auto \u00b7 not installed';
+  autoLink.hidden = true;
+  autoRow.append(bAuto, autoValue, autoLink);
   offset.append(offRow, autoRow, offHint);
 
   /* ---------- auto-sync listening indicator (under the status chip) ---------- */
@@ -276,6 +279,7 @@ export function mountUI(root, ctx) {
   });
   root.append(settings.el);
   bGear.addEventListener('click', () => settings.toggle());
+  autoLink.addEventListener('click', () => settings.focusAutoSync());
   const syncSettingsData = (s) => { settings.setPack(s.pack); settings.setUpdate(s.update); settings.setVersion(s.app?.version); };
   syncSettingsData(S());
   const curOffset = () => pendingOffset ?? (S().settings?.offset_ms || 0);
@@ -385,7 +389,10 @@ export function mountUI(root, ctx) {
     bAuto.setAttribute('aria-checked', on ? 'true' : 'false');
     bAuto.classList.toggle('is-on', on);
     setText(autoValue, autoSyncText(on, sync, clock.autoOffsetMs ? clock.autoOffsetMs() : sync?.offset_ms));
-    autoValue.dataset.state = on ? (sync?.state || 'measuring') : 'off';
+    autoValue.dataset.state = on ? (sync?.state || 'waiting') : 'off';
+    const notInstalled = on && sync?.state === 'unavailable' && sync.reason === 'pack_absent';
+    autoLink.hidden = !notInstalled;
+    autoValue.hidden = notInstalled;
     const listening = on && !!s.track && ['measuring', 'provisional', 'locked'].includes(sync?.state);
     listen.hidden = !listening;
     fsListen.hidden = !listening;

@@ -77,8 +77,16 @@ export function autoSyncText(enabled, sync, autoMs) {
   const st = sync?.state;
   if (st === 'locked') return `Auto ${fmtOffset(autoMs ?? sync.offset_ms)} \u00b7 locked`;
   if (st === 'provisional') return `Auto ${fmtOffset(autoMs ?? sync.offset_ms)} · syncing…`;
-  if (st === 'unavailable') return 'Auto \u00b7 unavailable';
-  return 'Auto \u00b7 measuring\u2026';
+  if (st === 'measuring') return 'Auto \u00b7 measuring\u2026';
+  if (st === 'unavailable') {
+    return {
+      pack_absent: 'Auto \u00b7 not installed',
+      unsupported_gpu: 'Auto \u00b7 needs NVIDIA GPU',
+      no_timing: 'Auto \u00b7 not needed (no timing)',
+      disabled: 'Auto \u00b7 off',
+    }[sync.reason] || 'Auto \u00b7 unavailable';
+  }
+  return 'Auto \u00b7 waiting\u2026'; // no sync.auto yet: nothing is being captured
 }
 
 export const SYNCING_HINT = 'Lining lyrics up with the singer…';

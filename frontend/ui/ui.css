@@ -323,3 +323,7 @@ body[data-mode="mini"] .sl-listen, body[data-mode="fullscreen"] .sl-listen { dis
 body[data-mode="mini"] .sl-settings, body[data-mode="fullscreen"] .sl-settings { display: none; }
 @keyframes sl-pop { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 .sl-set-avail:hover:not(:disabled) { color: #fff; background: rgba(255, 36, 79, .5); }
+.sl-auto-link { height: 20px; padding: 0 6px; margin-right: -6px; border-radius: 10px; font-size: 11px; color: var(--sl-sand);
+  text-decoration: underline; text-decoration-color: rgba(255, 36, 79, .7); text-underline-offset: 3px; }
+.sl-auto-link:hover:not(:disabled) { color: var(--sl-white); }
+.sl-auto-value[data-state="unavailable"], .sl-auto-value[data-state="off"], .sl-auto-value[data-state="waiting"] { color: var(--sl-sand-faint); }
