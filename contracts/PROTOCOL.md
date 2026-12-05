@@ -322,3 +322,6 @@ Decisions (user, 2026-12-06): core installer small; Auto-sync pack downloaded on
   restore cached offset/segments as `provisional` within ≤ 250 ms, then verify sparsely (run-to-run noise ±100 ms).
 - **Updates**: on start (if `check_updates`) query GitHub Releases latest for al-nezad/starlyrics, compare
   VERSION; show a small "Update available" item (tray + settings) linking to the release page — never auto-install.
+- **A8 additions:** `app.state` payload gains `"version":"1.0.0"` (from VERSION). New command `app.open_release_page {}`:
+  opens ONLY the release URL obtained by the backend's own update check (https://github.com/al-nezad/starlyrics/releases/…,
+  host/path validated); never a URL supplied by the page. No-op (`ok:false NOT_SUPPORTED`) when no update is known.

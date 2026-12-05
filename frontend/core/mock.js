@@ -14,6 +14,7 @@ export async function startMock(bridge, store, kind) {
   let anchor = Date.now();
   let settings = { offset_ms: 0, mode: 'full', always_on_top: false, auto_sync: true };
   let prevMode = 'full';
+  let packTimer = null;
   // Synthetic 120 BPM audio pulses while in fullscreen (real app: WASAPI loopback in Python).
   let pulseTimer = null, pulseSeq = 0;
   const setPulses = (on) => {
@@ -53,6 +54,8 @@ export async function startMock(bridge, store, kind) {
       if (p.key === 'offset_ms' && Number.isInteger(p.value) && Math.abs(p.value) <= 2000) settings = { ...settings, offset_ms: p.value };
       else if (p.key === 'always_on_top' && typeof p.value === 'boolean') settings = { ...settings, always_on_top: p.value };
       else if (p.key === 'auto_sync' && typeof p.value === 'boolean') settings = { ...settings, auto_sync: p.value };
+      else if (p.key === 'power_profile' && ['performance', 'balanced', 'battery'].includes(p.value)) settings = { ...settings, power_profile: p.value };
+      else if ((p.key === 'start_with_windows' || p.key === 'check_updates') && typeof p.value === 'boolean') settings = { ...settings, [p.key]: p.value };
       else throw 'INVALID_ARGUMENT';
       emit('settings.changed', settings);
     },
@@ -65,6 +68,20 @@ export async function startMock(bridge, store, kind) {
     },
     'window.minimize': () => {},
     'window.close': () => {},
+    // A8: simulated Auto-sync pack download (~3 GB over ~8 s) and release page.
+    'autosync.pack_install': () => {
+      const total = 3.0e9; let done = 0;
+      clearInterval(packTimer);
+      packTimer = setInterval(() => {
+        done = Math.min(total, done + total / 40);
+        const state = done < total ? 'downloading' : 'ready';
+        emit('autosync.pack', { state, progress: done / total, bytes_done: Math.round(done), bytes_total: total, message: null });
+        if (state === 'ready') clearInterval(packTimer);
+      }, 200);
+    },
+    'autosync.pack_cancel': () => { clearInterval(packTimer); emit('autosync.pack', { state: 'absent', progress: 0, bytes_done: 0, bytes_total: 0, message: null }); },
+    'autosync.pack_remove': () => emit('autosync.pack', { state: 'absent', progress: 0, bytes_done: 0, bytes_total: 0, message: null }),
+    'app.open_release_page': () => {},
   };
 
   bridge.setTransport({
@@ -85,7 +102,8 @@ export async function startMock(bridge, store, kind) {
   // Simulate backend start-up: state first, lyrics arrive a bit later, heartbeats every 2 s.
   if (params.get('mode') === 'fullscreen') { settings = { ...settings, mode: 'fullscreen' }; setPulses(true); }
   emit('settings.changed', settings);
-  emit('app.state', { status: track ? 'ready' : 'no_session', message: null });
+  emit('app.state', { status: track ? 'ready' : 'no_session', message: null, version: '1.0.0' });
+  emit('autosync.pack', { state: 'absent', progress: 0, bytes_done: 0, bytes_total: 0, message: null });
   emit('track.changed', track);
   if (track) {
     emit('playback.state', playback());
