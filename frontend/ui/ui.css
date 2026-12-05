@@ -278,3 +278,47 @@ body[data-mode="mini"] .sl-listen, body[data-mode="fullscreen"] .sl-listen { dis
 .sl-fs-listen { width: 6px; height: 6px; margin-right: 8px; border-radius: 50%; flex: none;
   background: var(--sl-crimson); box-shadow: 0 0 6px rgba(255, 36, 79, .8); animation: sl-breathe 2.4s ease-in-out infinite; }
 .sl-auto-value[data-state="provisional"] { color: var(--sl-sand-dim); font-style: italic; }
+
+/* ---------- A8 settings panel ---------- */
+.sl-settings {
+  position: absolute; top: 44px; right: 14px; width: 340px; max-height: calc(100% - 58px); overflow: auto;
+  pointer-events: auto; z-index: 5; padding: 0 0 6px;
+  background: rgba(12, 9, 15, .94); border: 1px solid rgba(255, 36, 79, .45); border-radius: 12px;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, .6), 0 0 22px rgba(176, 0, 53, .25);
+  backdrop-filter: blur(16px); animation: sl-pop .18s var(--sl-ease);
+  user-select: text;
+}
+.sl-set-head { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 8px 8px 16px; background: rgba(12, 9, 15, .96); border-bottom: 1px solid var(--sl-line); }
+.sl-set-title { margin: 0; font-size: 13.5px; font-weight: 600; letter-spacing: .04em; color: var(--sl-white); }
+.sl-set-section { padding: 12px 16px 4px; }
+.sl-set-section + .sl-set-section { border-top: 1px solid rgba(240, 222, 186, .08); }
+.sl-set-h { margin: 0 0 8px; font-size: 10.5px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--sl-sand-faint); }
+.sl-set-row { display: flex; align-items: center; min-height: 28px; }
+.sl-settings .sl-switch { font-size: 12.5px; height: 26px; gap: 9px; }
+.sl-set-hint, .sl-set-line { font-size: 11.5px; line-height: 1.45; color: var(--sl-sand-dim); margin: 6px 0 8px; }
+.sl-set-privacy { color: var(--sl-sand); }
+.sl-pack { margin: 6px 0 8px; padding: 10px 12px; border-radius: 9px; background: rgba(240, 222, 186, .04); border: 1px solid rgba(240, 222, 186, .1); }
+.sl-pack-text { font-size: 12px; color: var(--sl-sand); }
+.sl-pack[data-state="ready"] .sl-pack-text { color: var(--sl-white); }
+.sl-pack[data-state="ready"] .sl-pack-text::before { content: "\2713  "; color: var(--sl-crimson); }
+.sl-pack[data-state="error"] .sl-pack-text { color: #FF8FA4; }
+.sl-pack[data-state="unsupported"] .sl-pack-text { color: var(--sl-sand-dim); }
+.sl-pack-bar { position: relative; height: 4px; margin: 9px 0 5px; border-radius: 2px; background: var(--sl-sand-ghost); overflow: hidden; }
+.sl-pack-fill { height: 100%; width: 0; background: linear-gradient(90deg, var(--sl-crimson-glow), var(--sl-crimson));
+  box-shadow: 0 0 8px rgba(255, 36, 79, .7); transition: width .3s linear; }
+.sl-pack-bytes { font-size: 11px; font-variant-numeric: tabular-nums; color: var(--sl-sand-dim); }
+.sl-pack-btns { display: flex; gap: 6px; margin-top: 8px; }
+.sl-pack-btns:not(:has(.sl-btn:not([hidden]))) { display: none; }
+.sl-set-btn { height: 28px; padding: 0 12px; border-radius: 14px; font-size: 12px; color: var(--sl-sand);
+  border: 1px solid rgba(240, 222, 186, .3); }
+.sl-set-primary { color: var(--sl-white); border-color: rgba(255, 36, 79, .7); background: rgba(176, 0, 53, .3); }
+.sl-set-primary:hover:not(:disabled) { background: rgba(255, 36, 79, .4); }
+.sl-seg { display: flex; padding: 2px; border-radius: 9px; background: rgba(240, 222, 186, .06); border: 1px solid rgba(240, 222, 186, .12); }
+.sl-seg-btn { flex: 1; height: 28px; border-radius: 7px; font-size: 12px; color: var(--sl-sand-dim); }
+.sl-seg-btn.is-on { color: var(--sl-white); background: rgba(255, 36, 79, .3); box-shadow: inset 0 0 0 1px rgba(255, 36, 79, .6); }
+.sl-set-update { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 6px 0 8px; font-size: 11.5px; color: var(--sl-sand-dim); }
+.sl-set-avail { padding: 2px 9px; border-radius: 10px; color: var(--sl-white); background: rgba(255, 36, 79, .3);
+  border: 1px solid rgba(255, 36, 79, .65); }
+body[data-mode="mini"] .sl-settings, body[data-mode="fullscreen"] .sl-settings { display: none; }
+@keyframes sl-pop { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }

@@ -13,6 +13,7 @@ const ICONS = {
   exitfs: [['M9 4v5H4', 'stroke'], ['M20 9h-5V4', 'stroke'], ['M15 20v-5h5', 'stroke'], ['M4 15h5v5', 'stroke']],
   window: [['M3.5 5h17v14h-17z', 'stroke'], ['M3.5 9h17', 'stroke']],
   wave: [['M4 10.5v3', 'stroke'], ['M8 7.5v9', 'stroke'], ['M12 4.5v15', 'stroke'], ['M16 7.5v9', 'stroke'], ['M20 10.5v3', 'stroke']],
+  gear: [['M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8z', 'stroke'], ['M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.85 1.85M16.65 16.65l1.85 1.85M5.5 18.5l1.85-1.85M16.65 7.35l1.85-1.85', 'stroke']],
   minimize: [['M5 12.5h14', 'stroke']],
   close: [['M6.5 6.5l11 11', 'stroke'], ['M17.5 6.5l-11 11', 'stroke']],
   retry: [['M19 12a7 7 0 1 1-2.05-4.95', 'stroke'], ['M19.5 4.5v4.6h-4.6', 'stroke']],

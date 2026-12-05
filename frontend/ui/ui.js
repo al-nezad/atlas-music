@@ -1,6 +1,7 @@
 // StarLyrics UI layer — everything overlaid on the constellation canvas.
 // Contract: contracts/PROTOCOL.md (mountUI(root, ctx)). All data text goes through textContent.
 import { icon, setIcon } from './icons.js';
+import { createSettingsPanel } from './settings.js';
 import {
   OFFSET_STEP, safeArtwork, sourceLabel, fmtTime, fmtOffset, clampOffset,
   chipFor, friendlyError, commandErrorText, autoSyncText, LISTEN_HINT, SYNCING_HINT,
@@ -54,7 +55,7 @@ export function deriveView(s, activeError) {
 }
 
 export function mountUI(root, ctx) {
-  const { store, send, clock } = ctx;
+  const { store, send, clock, bus } = ctx;
   root.classList.add('sl-root');
 
   /* ---------- frame + drag layer ---------- */
@@ -70,10 +71,12 @@ export function mountUI(root, ctx) {
   brand.append(brandStar, brandName);
   const winBtns = el('div', 'sl-winbtns');
   const bMini = button('sl-win', 'Mini player (M)', 'mini', 15);
+  const bGear = button('sl-win', 'Settings', 'gear', 15);
+  bGear.setAttribute('aria-haspopup', 'dialog');
   const bFs = button('sl-win', 'Fullscreen (F11)', 'fullscreen', 15);
   const bMin = button('sl-win', 'Minimize', 'minimize', 15);
   const bClose = button('sl-win sl-win-close', 'Close', 'close', 15);
-  winBtns.append(bFs, bMini, bMin, bClose);
+  winBtns.append(bGear, bFs, bMini, bMin, bClose);
   topbar.append(brand, winBtns);
 
   /* ---------- lyrics status chip (top-right) ---------- */
@@ -252,12 +255,29 @@ export function mountUI(root, ctx) {
   }
   let pendingAuto = null;
   const autoOn = () => pendingAuto ?? (S().settings?.auto_sync !== false);
+  // Generic boolean/enum settings (A8) with optimistic display until settings.changed confirms.
+  const pendingSet = {};
+  const getSetting = (key, def) => (key in pendingSet ? pendingSet[key] : (S().settings?.[key] ?? def));
+  function setSetting(key, value) {
+    pendingSet[key] = value;
+    settings.render();
+    cmd('settings.update', { key, value }).then((r) => { if (!r?.ok) { delete pendingSet[key]; settings.render(); } });
+  }
   function toggleAutoSync() {
     const value = !autoOn();
     pendingAuto = value;
     renderAuto();
     cmd('settings.update', { key: 'auto_sync', value }).then((r) => { if (!r?.ok) { pendingAuto = null; renderAuto(); } });
   }
+
+  const settings = createSettingsPanel({
+    cmd, getSetting, setSetting, autoOn,
+    toggleAutoSync: () => { toggleAutoSync(); settings.render(); },
+  });
+  root.append(settings.el);
+  bGear.addEventListener('click', () => settings.toggle());
+  bus?.on?.('autosync.pack', (p) => settings.setPack(p));
+  bus?.on?.('app.update', (p) => settings.setUpdate(p));
   const curOffset = () => pendingOffset ?? (S().settings?.offset_ms || 0);
   function retry() {
     const t = S().track;
@@ -308,6 +328,7 @@ export function mountUI(root, ctx) {
     wake();
     if (e.ctrlKey || e.altKey || e.metaKey) return;
     if (e.key === 'F11') { e.preventDefault(); if (!e.repeat) toggleFullscreen(); return; }
+    if (e.key === 'Escape' && settings.isOpen()) { e.preventDefault(); settings.close(); return; }
     if (e.key === 'Escape') { if (mode() === 'fullscreen') { e.preventDefault(); exitFullscreen(); } return; }
     const t = e.target;
     if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
@@ -333,7 +354,7 @@ export function mountUI(root, ctx) {
   window.addEventListener('wheel', wake, { passive: true });
   window.addEventListener('focusin', wake);
   document.documentElement.addEventListener('mouseleave', () => { pointerInside = false; overInteractive = false; updateIdle(); });
-  root.addEventListener('mouseover', (e) => { overInteractive = !!e.target.closest?.('button, .sl-bar, .sl-card, .sl-offset, .sl-chip'); });
+  root.addEventListener('mouseover', (e) => { overInteractive = !!e.target.closest?.('button, .sl-bar, .sl-card, .sl-offset, .sl-chip, .sl-settings'); });
   root.addEventListener('mouseout', (e) => { if (!e.relatedTarget || !root.contains(e.relatedTarget)) overInteractive = false; });
 
   function updateIdle() {
@@ -478,6 +499,7 @@ export function mountUI(root, ctx) {
     renderCenter();
     renderOffset();
     renderAuto();
+    if (settings.isOpen()) settings.render();
     setLabel(bMini, s.settings?.mode === 'mini' ? 'Full window (M)' : 'Mini player (M)');
     updateIdle();
   }
@@ -493,6 +515,8 @@ export function mountUI(root, ctx) {
     } else if (key === 'settings') {
       pendingOffset = null;
       pendingAuto = null;
+      for (const k of Object.keys(pendingSet)) delete pendingSet[k];
+      if (s.settings?.mode && s.settings.mode !== 'full') settings.close();
       if (s.settings?.mode && s.settings.mode !== 'fullscreen') windowedMode = s.settings.mode;
     } else if (key === 'error' && s.error?.code === 'AUDIO_UNAVAILABLE') {
       if (!audioToastShown) { audioToastShown = true; showToast('Beat glow unavailable \u2014 couldn\u2019t access system audio'); }
