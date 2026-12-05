@@ -161,3 +161,58 @@ class RingDropTests(unittest.TestCase):
             late = rng.uniform(0, 5) + (rng.uniform(0, 120) if rng.random() < 0.03 else 0)
             ring.write(np.zeros(self.N * self.CH, np.float32).tobytes(), 1e6 + (k + 1) * self.N / self.SR * 1000 + late)
         self.assertEqual(ring.steps + ring.gaps, 0)
+
+
+class OnModeTests(unittest.TestCase):
+    def test_states_within_contract_and_segment_crossing(self):
+        rng = np.random.default_rng(1)
+        lines = make_song(rng)
+
+        def cut(t):
+            if t < 70:
+                return t + 10
+            return None if t < 90 else t - 10
+        env = feats_for(rng, lines, cut, 200)["vocal_db"]
+        a, emitted = drive("on", lines, env, upto_s=190)
+        states = {p["state"] for n, p in emitted if n == "sync.auto"}
+        self.assertTrue(states <= {"measuring", "provisional", "locked", "unavailable"}, states)
+        # the poll-loop publisher follows the playback position across the edit
+        before = a._align_publish(40.0)
+        after = a._align_publish(150.0)
+        self.assertIsNotNone(before)
+        self.assertIsNotNone(after)
+        self.assertAlmostEqual(before["offset_ms"], 10_120, delta=200)
+        self.assertAlmostEqual(after["offset_ms"], -9_880, delta=200)
+
+    def test_rejection_after_emitting_falls_back_to_measuring(self):
+        lines, env = scenario()
+        a, emitted = drive("on", lines, env)
+        a._align.result = None  # engine loses everything (e.g. new evidence rejected it)
+        a._legacy_now = ("measuring", 0, 0.0, 0)
+        p = a._align_publish(100.0)
+        self.assertEqual((p["state"], p["offset_ms"]), ("measuring", 0))
+
+
+class OnModeLegacyNeverLocksTests(unittest.TestCase):
+    def test_legacy_lock_is_not_published_in_on_mode(self):
+        from tests.backend.test_autosync import STARTS_MS, FakeSep, synth_env
+        media_start = 5.0
+        env = synth_env([s / 1000 - media_start + 0.2 for s in STARTS_MS])
+        emitted = []
+        with mock.patch.dict(os.environ, {"STARLYRICS_ALIGN": "on"}):
+            a = AutoSync(lambda n, p: emitted.append(p), lambda: None, separator=FakeSep(env), capture=False)
+        a._tid = "t-1"
+        a._align.offset_now = lambda t: None  # engine has nothing
+        x = np.zeros((2, 45 * 1000), np.float32)
+        for _ in range(3):
+            a.process_window(x, 1000, media_start, STARTS_MS)
+        self.assertTrue(emitted)
+        self.assertTrue(all(p["state"] != LOCKED and p["offset_ms"] == 0 for p in emitted), emitted)
+        # the same input in legacy-only mode does lock (so the test exercises a real legacy lock)
+        emitted2 = []
+        with mock.patch.dict(os.environ, {"STARLYRICS_ALIGN": "off"}):
+            b = AutoSync(lambda n, p: emitted2.append(p), lambda: None, separator=FakeSep(env), capture=False)
+        b._tid = "t-1"
+        for _ in range(3):
+            b.process_window(x, 1000, media_start, STARTS_MS)
+        self.assertTrue(any(p["state"] == LOCKED for p in emitted2))

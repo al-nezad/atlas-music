@@ -35,7 +35,7 @@ from .template import Template, build_template
 class Params:
     grid_s: float = 0.05
     lag_lo_s: float = -10.0         # default search range (extended by the duration gap)
-    lag_hi_s: float = 30.0
+    lag_hi_s: float = 45.0           # long MV intros (lead: cover at least -10 s .. +45 s)
     max_abs_lag_s: float = 150.0
     w_act: float = 1.0
     w_on: float = 0.8
@@ -73,8 +73,24 @@ class Params:
     use_flux: bool = False
     onset_db: bool = False
     gap_max_s: float = 1.5
+    decision: str = "both"          # both (SPRT + decoy) | decoy: what locks a segment
+    unit_gap_s: float = 0.5         # lines closer than this form one phrase unit (not independent evidence)
+    sprt_mu1: float = 2.0           # expected cross-validated z of an aligned unit
+    sprt_alpha: float = 0.01        # tolerated false-lock rate (lock threshold ln((1-beta)/alpha))
+    sprt_alpha_prov: float = 0.05   # ... for the provisional state
+    sprt_beta: float = 0.1          # tolerated missed-lock rate (reject threshold ln(beta/(1-alpha)))
+    sprt_clip: float = 3.0          # one unit can move the LLR at most this much
+    inf_z: float = 2.0
+    lock_inf: int = 3               # informative units needed to lock (not all adjacent)
+    prov_inf: int = 2
+    prov_z: float = 1.5             # decoy z needed for the provisional state
+    prov_obs: int = 3
+    prov_band_s: float = 3.0
+    prior_w: float = 0.6            # offset prior: w * N(expected, prior_sd) + (1 - w) * uniform
+    prior_sd: float = 1.0
     balanced: bool = True
     w_sung: float = 0.7             # sung-on-silence must cost more than gap-on-silence earns
+    w_word: float = 0.0             # weight of the word-onset train (word_synced lyrics)
     onset_pool: int = 12            # frames; onset max-pool (LRC line starts jitter ~200 ms)
 
 
@@ -98,6 +114,10 @@ class Segment:
     refined: int = 0
     local: bool = False             # locked by the near-prior test
     provisional: bool = False       # locked by run-to-run agreement (engine.provisional)
+    llr: float = 0.0                # SPRT log-likelihood ratio over independent phrase units
+    n_units: int = 0
+    n_inf: int = 0                  # informative units (cross-validated z >= INF_Z)
+    sprt: str = "measuring"         # measuring | provisional | locked | rejected
     z_local: float = 0.0
 
     def offset_at(self, t_lyr: float) -> float:
@@ -111,15 +131,23 @@ class Segment:
     def media_t1(self) -> float:
         return self.lyr_t1 + self.offset_at(self.lyr_t1)
 
+    locked_by: str = "measuring"     # final decision: locked | provisional | measuring
+    priors: tuple = (0.0,)
+
     @property
     def locked(self) -> bool:
-        return self.conf >= Params.lock_conf and self.n_obs >= Params.min_obs
+        return self.locked_by == "locked"
+
+    @property
+    def usable(self) -> bool:
+        return self.locked_by in ("locked", "provisional")
 
     def as_dict(self) -> dict:
         return {"lines": [self.first, self.last], "lyr": [round(self.lyr_t0, 2), round(self.lyr_t1, 2)],
                 "offset_ms": int(round(self.offset_at(self.lyr_t0) * 1000)), "rate": round(1.0 + self.b, 4),
                 "conf": round(self.conf, 3), "n_obs": self.n_obs, "z": round(self.z, 2),
-                "margin": round(self.margin, 3), "prom": round(self.prom, 1), "peak": round(self.peak, 3), "refined": self.refined, "local": self.local, "prov": self.provisional}
+                "margin": round(self.margin, 3), "prom": round(self.prom, 1), "peak": round(self.peak, 3), "refined": self.refined, "local": self.local, "prov": self.provisional,
+                "llr": round(self.llr, 2), "units": self.n_units, "inf": self.n_inf, "sprt": self.sprt}
 
 
 @dataclass
@@ -136,15 +164,19 @@ class AlignResult:
     elapsed_ms: float = 0.0
     has_vocals: bool = False
     rate: float = 1.0
+    provisional: bool = False
+    sprt: dict = None
 
     @property
     def conf(self) -> float:
         return max((s.conf for s in self.segments), default=0.0)
 
-    def segment_at_media(self, t_media: float, locked_only: bool = True) -> Segment | None:
+    def segment_at_media(self, t_media: float, locked_only: bool = True, provisional: bool = False):
         """Segment whose mapped span contains t_media; between segments the earlier one (until the next
-        segment's first line is near); before the first one, the first one."""
-        segs = [s for s in self.segments if (s.locked or not locked_only)]
+        segment's first line is near); before the first one, the first one. Only locked segments (plus
+        provisional ones if asked) unless locked_only is False."""
+        segs = [s for s in self.segments
+                if not locked_only or s.locked or (provisional and s.locked_by == "provisional")]
         if not segs:
             return None
         best = segs[0]
@@ -163,7 +195,9 @@ class AlignResult:
 
     def summary(self) -> dict:
         return {"ok": self.ok, "reason": self.reason, "conf": round(self.conf, 3),
-                "covered_s": round(self.covered_s, 1), "rate": self.rate, "ms": round(self.elapsed_ms),
+                "covered_s": round(self.covered_s, 1), "rate": self.rate,
+                "sprt": None if not self.sprt else {k: (round(v, 2) if isinstance(v, float) else v)
+                                                     for k, v in self.sprt.items()}, "ms": round(self.elapsed_ms),
                 "segments": [s.as_dict() for s in self.segments],
                 "deleted": int(np.sum(self.line_deleted)) if self.line_deleted is not None else 0}
 
@@ -185,11 +219,31 @@ class _Evidence:
         padded = np.pad(on, k)
         self.Rs = np.max(np.stack([padded[j:j + on.size] for j in range(2 * k + 1)]), axis=0) if on.size else on
         self.R = on
+        self.W = None  # word-onset train evidence (vocal flux, pooled +-50 ms, minus its mean)
+        if prep.flux is not None and P.w_word > 0:
+            kw = 5
+            fp = np.pad(prep.flux, kw)
+            pooled = np.max(np.stack([fp[j:j + prep.flux.size] for j in range(2 * kw + 1)]), axis=0)
+            self.W = np.where(prep.cov, pooled - float(pooled[prep.cov].mean()), 0.0)
 
     def _idx(self, t: np.ndarray) -> np.ndarray:
         return np.clip(np.rint((t - self.prep.t0) * self.prep.fps).astype(np.int64), 0, self.N)
 
-    def lines(self, s, conf_end, gap_lo, gap_hi, gap_before, off: np.ndarray):
+    def words(self, word_lists: list, off: np.ndarray) -> np.ndarray:
+        """Mean word-onset evidence per line (words after the first; lines without words -> 0)."""
+        out = np.zeros(off.shape)
+        if self.W is None:
+            return out
+        for r, ws in enumerate(word_lists):
+            if ws is None or len(ws) < 2:
+                continue
+            w = np.asarray(ws[1:], dtype=np.float64)[:, None] + off[r][None, :]
+            io = np.rint((w - self.prep.t0) * self.prep.fps).astype(np.int64)
+            ok = (io >= 0) & (io < self.N)
+            out[r] = np.where(ok, self.W[np.clip(io, 0, self.N - 1)], 0.0).mean(axis=0)
+        return out
+
+    def lines(self, s, conf_end, gap_lo, gap_hi, gap_before, off: np.ndarray, word_lists=None):
         """E (n x M), cover (n x M) for lines with offsets `off` (n x M, seconds)."""
         P, fps = self.P, self.prep.fps
         s = s[:, None]
@@ -217,14 +271,19 @@ class _Evidence:
         r = np.where(ok, self.Rs[np.clip(io, 0, max(0, self.N - 1))], 0.0) if self.N else np.zeros_like(off)
         g = np.clip(gap_before / 0.6, 0.3, 1.0)[:, None]
         E = P.w_act * e_act + P.w_on * g * r
+        if word_lists is not None and self.W is not None:
+            E = E + P.w_word * self.words(word_lists, off)
         obs = cover >= P.min_cover
         return np.where(obs, E, 0.0), cover
 
     def template(self, tpl: Template, off: np.ndarray, rows=None):
         if rows is None:
             rows = np.arange(tpl.n)
+        wl = None
+        if tpl.has_words and tpl.word_starts:
+            wl = [tpl.word_starts[i] for i in rows]
         return self.lines(tpl.starts[rows], tpl.conf_end[rows], tpl.gap_lo[rows], tpl.gap_hi[rows],
-                          tpl.gap_before[rows], off)
+                          tpl.gap_before[rows], off, wl)
 
 
 # ====================================================================== DP
@@ -339,7 +398,7 @@ def _scaled(tpl: Template, r: float) -> Template:
         return tpl
     return Template(starts=tpl.starts * r, ends=tpl.ends * r, sung_end=tpl.sung_end * r, conf_end=tpl.conf_end * r,
                     gap_lo=tpl.gap_lo * r, gap_hi=tpl.gap_hi * r, gap_before=tpl.gap_before * r,
-                    word_starts=tpl.word_starts, has_words=tpl.has_words)
+                    word_starts=[np.asarray(w) * r for w in tpl.word_starts], has_words=tpl.has_words)
 
 
 def _theil_sen(t: np.ndarray, d: np.ndarray) -> float:
@@ -382,8 +441,13 @@ def _decoys(tpl: Template, rows: np.ndarray, rng: np.random.Generator, k: int) -
         glo = np.where(np.isfinite(prev), prev + 0.35, st - 3.0)
         ghi = st - 0.25
         gb = np.where(np.isfinite(prev), st - prev, 99.0)
+        words, hw = [], tpl.has_words
+        if hw:  # each decoy line keeps a real line's word train (relative to its start): fair word evidence
+            src = np.concatenate([rows[:-1][perm], rows[-1:]])
+            for k, i in enumerate(src):
+                words.append(np.asarray(tpl.word_starts[i]) - tpl.starts[i] + st[k])
         out.append(Template(starts=st, ends=np.concatenate([st[1:], [st[-1] + 5]]), sung_end=se, conf_end=ce,
-                            gap_lo=glo, gap_hi=ghi, gap_before=gb))
+                            gap_lo=glo, gap_hi=ghi, gap_before=gb, word_starts=words, has_words=hw))
     return out
 
 
@@ -452,6 +516,132 @@ def _score_segment(ev: _Evidence, tpl: Template, seg: Segment, rows: np.ndarray,
     seg.conf = float(zf * mf * nf)
 
 
+def _units(tpl: Template, rows: np.ndarray, gap_s: float) -> list[np.ndarray]:
+    """Phrase units: consecutive lines without a real pause between them are ONE unit of evidence."""
+    out, cur = [], []
+    for i in rows:
+        if cur and tpl.gap_before[i] >= gap_s:
+            out.append(np.array(cur))
+            cur = []
+        cur.append(int(i))
+    if cur:
+        out.append(np.array(cur))
+    return out
+
+
+def _sprt_core(E: np.ndarray, obs: np.ndarray, units: list, deltas: np.ndarray, P: Params) -> dict:
+    """Sequential probability ratio test over cross-validated phrase-unit evidence.
+
+    E, obs: (lines x lags) evidence / captured flags; units: lists of row indexes (phrase units).
+    Each unit u is scored at the lag its *other* units prefer (leave-one-out argmax of the lag profile), so
+    a unit is never judged at an offset it helped choose. Its null distribution is the same unit at every
+    other lag >= alias_s away inside the capture: time-shifted placements and placements on other sections
+    of the same song (wrong-section decoys). z_u = (E_u - median) / robust sd. LLR_u for H1: z ~ N(mu1, 1)
+    vs H0: z ~ N(0, 1) is mu1 z - mu1^2 / 2, clipped. Wald thresholds from (alpha, beta). Locking also
+    needs lock_inf informative units that are not all adjacent."""
+    out = {"llr": 0.0, "n_units": 0, "n_inf": 0, "state": "measuring", "lag": None}
+    Eu, Ou = [], []
+    for u in units:
+        Eu.append(np.where(obs[u], E[u], 0.0).sum(axis=0))
+        Ou.append(obs[u].all(axis=0))
+    if len(Eu) < 2:
+        return out
+    Eu, Ou = np.array(Eu), np.array(Ou)
+    # units captured at the hypothesis (lag 0); lags are compared only where all of them stay captured
+    i0 = int(np.argmin(np.abs(deltas)))
+    live = Ou[:, i0]
+    out["n_units"] = int(live.sum())
+    if out["n_units"] < 2:
+        return out
+    ok = Ou[live].all(axis=0)
+    S = Eu[live].sum(axis=0)
+    kbest = int(np.argmax(np.where(ok, S, -np.inf)))
+    out["lag"] = float(deltas[kbest])
+    llr, inf_idx = 0.0, []
+    for j in np.flatnonzero(live):
+        k = int(np.argmax(np.where(ok, S - Eu[j], -np.inf)))
+        far = Ou[j] & (np.abs(deltas - deltas[k]) >= P.alias_s)
+        if far.sum() < 10:
+            continue
+        null = Eu[j][far]
+        med = float(np.median(null))
+        sd = max(float(np.median(np.abs(null - med))) * 1.4826, 0.05)
+        z = (float(Eu[j][k]) - med) / sd if Ou[j][k] else 0.0
+        llr += float(np.clip(P.sprt_mu1 * z - P.sprt_mu1 ** 2 / 2, -P.sprt_clip, P.sprt_clip))
+        if z >= P.inf_z and abs(deltas[k] - deltas[kbest]) <= 0.25:
+            inf_idx.append(int(j))
+    out["llr"], out["n_inf"] = llr, len(inf_idx)
+    out["spread"] = bool(inf_idx) and (max(inf_idx) - min(inf_idx) + 1) > len(inf_idx)
+    out["state"] = _sprt_state(llr, len(inf_idx), out["spread"], P)
+    return out
+
+
+def _sprt_state(llr: float, n_inf: int, spread: bool, P: Params) -> str:
+    a_lock = np.log((1 - P.sprt_beta) / P.sprt_alpha)
+    a_prov = np.log((1 - P.sprt_beta) / P.sprt_alpha_prov)
+    b_rej = np.log(P.sprt_beta / (1 - P.sprt_alpha))
+    if llr >= a_lock and n_inf >= P.lock_inf and (spread or n_inf >= P.lock_inf + 1):
+        return "locked"
+    if llr >= a_prov and n_inf >= P.prov_inf:
+        return "provisional"
+    if llr <= b_rej:
+        return "rejected"
+    return "measuring"
+
+
+def _prior_surcharge(d: float, priors: list, P: Params) -> float:
+    """ln(prior density at the most expected offset / prior density at d) for the prior
+    w * N(nearest expected offset, prior_sd) + (1 - w) * Uniform(lag range)."""
+    width = max(10.0, P.lag_hi_s - P.lag_lo_s)
+    def dens(x):
+        g = max(np.exp(-0.5 * ((x - p) / P.prior_sd) ** 2) for p in priors) / (np.sqrt(2 * np.pi) * P.prior_sd)
+        return P.prior_w * g + (1 - P.prior_w) / width
+    best = max(dens(p) for p in priors)
+    return float(max(0.0, np.log(best / dens(d))))
+
+
+def _sprt_segment(ev: _Evidence, tpl: Template, seg: Segment, deltas: np.ndarray, P: Params,
+                  priors: list) -> dict:
+    """SPRT for one segment's hypothesis over ALL captured lines inside its lyric span (deleted ones
+    included), leave-one-out per phrase unit; lag search over `deltas` around the segment fit."""
+    rows = np.arange(seg.first, seg.last + 1)
+    base = seg.a + seg.b * (tpl.starts[rows] - seg.tm)
+    E, cover = ev.template(tpl, base[:, None] + deltas[None, :], rows)
+    obs = cover >= P.min_cover
+    keep = np.flatnonzero(obs.any(axis=1))
+    if keep.size < 2:
+        return {"llr": 0.0, "n_units": 0, "n_inf": 0, "state": "measuring", "lag": None}
+    units = [np.array(u) - seg.first for u in _units(tpl, rows[keep], P.unit_gap_s)]
+    out = _sprt_core(E, obs, units, deltas, P)
+    if out["lag"] is not None:
+        d0 = seg.a - seg.b * seg.tm + out["lag"]
+        out["prior_pen"] = _prior_surcharge(d0, priors, P)
+        out["llr"] -= out["prior_pen"]
+        if abs(out["lag"]) > 0.3:  # the units prefer another offset than the segment fit: no support
+            out["n_inf"] = 0
+        out["state"] = _sprt_state(out["llr"], out["n_inf"], out.get("spread", False), P)
+    return out
+
+
+def _sprt_global(ev: _Evidence, tpl: Template, rate: float, grid: np.ndarray, P: Params,
+                 priors: list | None = None) -> dict:
+    """SPRT for one global hypothesis t_media = rate * t + d over ALL captured lines (not a DP-chosen
+    subset: picking which lines form a segment would bias every unit's evidence upward)."""
+    off = (rate - 1.0) * tpl.starts[:, None] + grid[None, :]
+    E, cover = ev.template(tpl, off)
+    obs = cover >= P.min_cover
+    rows = np.flatnonzero(obs.any(axis=1))
+    if rows.size < 2:
+        return {"llr": 0.0, "n_units": 0, "n_inf": 0, "state": "measuring", "lag": None}
+    units = [np.array(u) for u in _units(tpl, rows, P.unit_gap_s)]
+    out = _sprt_core(E, obs, units, grid, P)
+    if priors and out["lag"] is not None:
+        out["prior_pen"] = _prior_surcharge(out["lag"], priors, P)
+        out["llr"] -= out["prior_pen"]
+        out["state"] = _sprt_state(out["llr"], out["n_inf"], out.get("spread", False), P)
+    return out
+
+
 def _score_local(ev: _Evidence, tpl: Template, seg: Segment, rows: np.ndarray, priors: list, rng, P: Params) -> float:
     """Near-prior confidence (fast early lock): when the segment offset sits within +-local_s of a prior
     offset (0 = same timing as the LRC; or the media-vs-LRC duration gap = intro), the hypothesis space is
@@ -490,6 +680,32 @@ def _score_local(ev: _Evidence, tpl: Template, seg: Segment, rows: np.ndarray, p
     seg.z_local = float(z)
     zf = 1.0 / (1.0 + np.exp(-1.5 * (z - P.local_z_center)))
     return float(zf * np.clip(margin / P.local_margin_full, 0.0, 1.0) * min(1.0, k / P.local_min_obs))
+
+
+def _decide(sg: Segment, P: Params, anchored: bool) -> str:
+    """Two independent tests must agree before anything is shown with confidence:
+      - the SPRT over cross-validated phrase units (global hypothesis), with a prior-odds surcharge for
+        offsets far from the expected ones (0 / the media-vs-LRC duration gap);
+      - the song-level decoy test (segment's z against shuffled whole-song decoys).
+    locked: SPRT locked and decoy conf >= lock_conf. provisional: SPRT >= provisional and decoy z >= prov_z.
+    Segments of an edited video that do not carry the global hypothesis lock through the anchored decoy test
+    only while another segment is locked. A rejected SPRT always means measuring (offset 0)."""
+    decoy_ok = sg.conf >= P.lock_conf and sg.n_obs >= P.min_obs
+    if P.decision == "decoy":
+        return "locked" if decoy_ok else "measuring"
+    if sg.sprt == "rejected":
+        return "measuring"
+    if sg.sprt == "locked" and decoy_ok:
+        return "locked"
+    if (sg.sprt in ("locked", "provisional") and sg.z >= P.prov_z and sg.n_obs >= P.prov_obs
+            and min(abs(sg.a - sg.b * sg.tm - p) for p in sg.priors) <= P.prov_band_s):
+        # provisional only near an expected offset (same timing as the LRC, or the media-vs-LRC duration
+        # gap): on 900 real wrong-song trials this cut provisional false alarms from 36 to 6; offsets far
+        # from the prior (long MV intros, edits) need the full lock
+        return "provisional"
+    if sg.sprt == "none" and anchored and decoy_ok:
+        return "locked"
+    return "measuring"
 
 
 def _refine(ev: _Evidence, tpl: Template, i: int, d: float, P: Params) -> float | None:
@@ -640,9 +856,25 @@ def align(feats: dict, lines=None, *, template: Template | None = None, media_du
                         res.line_conf[i] = s.conf * (1.0 if np.isfinite(res.line_refined[i]) else 0.7)
     res.line_deleted = dels
     res.segments = out_segs
-    locked = [s for s in out_segs if s.conf >= P.lock_conf and s.n_obs >= P.min_obs]
-    res.ok = bool(locked)
-    res.reason = "locked" if res.ok else "weak_evidence"
+    res.sprt = None
+    for sg in out_segs:
+        sg.sprt = "none"
+        sg.priors = [0.0, d_prior]
+        if P.decision != "decoy" and sg.n_obs >= 2:
+            g = _sprt_segment(ev, tpl, sg, deltas, P, [0.0, d_prior])
+            sg.sprt, sg.llr, sg.n_units, sg.n_inf = g["state"], g["llr"], g["n_units"], g["n_inf"]
+            if res.sprt is None or sg.n_obs > res.sprt.get("n_obs", 0):
+                res.sprt = dict(g, n_obs=sg.n_obs)
+    for sg in out_segs:  # carriers of the global hypothesis first, then anchored edits
+        if sg.sprt != "none":
+            sg.locked_by = _decide(sg, P, False)
+    anchored = any(sg.locked_by == "locked" for sg in out_segs)
+    for sg in out_segs:
+        if sg.sprt == "none":
+            sg.locked_by = _decide(sg, P, anchored)
+    res.ok = any(sg.locked_by == "locked" for sg in out_segs)
+    res.provisional = (not res.ok) and any(sg.locked_by == "provisional" for sg in out_segs)
+    res.reason = "locked" if res.ok else ("provisional" if res.provisional else "weak_evidence")
     res.elapsed_ms = (time.perf_counter() - t_start) * 1000
     return res
 
@@ -670,8 +902,9 @@ def provisional(res: AlignResult, prev: tuple | None) -> tuple:
         return est
     same_lines = abs(prev[0] - best.first) <= 2
     if same_lines and abs(prev[1] - est[1]) <= PROV_AGREE_S and est[2] > prev[2]:
-        best.conf = max(best.conf, Params.lock_conf)
         best.provisional = True
-        res.ok = True
-        res.reason = "provisional"
+        if best.locked_by == "measuring":
+            best.locked_by = "provisional"
+            res.provisional = True
+            res.reason = "provisional"
     return est

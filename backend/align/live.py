@@ -29,7 +29,8 @@ MIN_COVER_S = 12.0          # first estimate once this much audio of the track i
 SPARSE_EVERY_S = 30.0       # 'on' + locked: re-check cadence
 SPARSE_WINDOW_S = 12.0
 HISTORY = 50
-PROVISIONAL = True        # early lock from run-to-run agreement (engine.provisional)
+HOLD_S = 0.15            # a held lock follows its segment while the estimate stays this close
+PROVISIONAL = False       # run-to-run agreement rule (superseded by the SPRT provisional state)
 
 
 def mode_from_env() -> str:
@@ -50,6 +51,7 @@ class AlignLive:
         self.result: AlignResult | None = None
         self.locked_once = False
         self._prov = None
+        self._held = None
         self.history: list[dict] = []
 
     @property
@@ -62,13 +64,14 @@ class AlignLive:
         self.result = None
         self.locked_once = False
         self._prov = None
+        self._held = None
         self.track = FeatureTrack(gen)
         self.template = None
         starts = (info or {}).get("starts_ms")
         if starts and len(starts) >= 2:
             try:
                 self.template = build_template(starts_ms=starts, ends_ms=info.get("ends_ms"),
-                                               texts=info.get("texts"))
+                                               texts=info.get("texts"), word_starts_ms=info.get("word_starts_ms"))
             except Exception as e:
                 log.warning("align template failed: %s", type(e).__name__)
         md = (info or {}).get("media_duration_ms")
@@ -98,8 +101,10 @@ class AlignLive:
             return None
         if PROVISIONAL:
             self._prov = provisional(res, self._prov)
+        self._hold(res)
         self.result = res
         self.locked_once |= res.ok
+        self.updated = time.monotonic()
         cur = res.segment_at_media(media_now_s) if (media_now_s is not None and res.ok) else None
         rec = {"t": round(time.time(), 1), "gen": gen, "media_s": None if media_now_s is None else round(media_now_s, 1),
                **res.summary(), "offset_now_ms": None if cur is None else int(round(cur.offset_at(
@@ -115,16 +120,42 @@ class AlignLive:
                  None if not legacy else f"{legacy.get('state')} {legacy.get('offset_ms'):+d}ms")
         return res
 
-    def offset_now(self, media_now_s: float) -> tuple[int, float, int] | None:
-        """(offset_ms, confidence, lines) of the locked segment at the playback position, or None."""
+    def _hold(self, res: AlignResult) -> None:
+        """Lock hysteresis: a locked hypothesis (offset at t=0, rate) stays locked on later runs while the
+        segment carrying it is still the engine's estimate (within HOLD_S) and its SPRT is not rejected;
+        the decoy/SPRT statistics fluctuate around their thresholds as audio arrives."""
+        for sg in res.segments:
+            if sg.locked:
+                self._held = (sg.a - sg.b * sg.tm, sg.b)
+                return
+        if self._held is None:
+            return
+        for sg in res.segments:
+            if (abs(sg.a - sg.b * sg.tm - self._held[0]) <= HOLD_S and abs(sg.b - self._held[1]) < 1e-6
+                    and sg.n_obs >= 2):
+                if sg.sprt == "rejected":
+                    self._held = None
+                    return
+                sg.locked_by = "locked"
+                res.ok, res.reason = True, "held"
+                return
+
+    def offset_now(self, media_now_s: float) -> tuple[int, float, int, str] | None:
+        """(offset_ms, confidence, lines, state) for the playback position: the locked segment there, else a
+        provisional one (A7 `provisional`), else None (nothing trustworthy -> caller shows measuring / 0)."""
         res = self.result
-        if res is None or not res.ok:
+        if res is None:
             return None
         s = res.segment_at_media(media_now_s)
+        state = "locked"
+        if s is None:
+            s = res.segment_at_media(media_now_s, provisional=True)
+            state = "provisional"
         if s is None:
             return None
-        return int(round(s.offset_at(media_now_s - s.a) * 1000)), round(float(s.conf), 3), int(s.n_obs)
+        return int(round(s.offset_at(media_now_s - s.a) * 1000)), round(float(s.conf), 3), int(s.n_obs), state
 
     def sparse(self) -> bool:
-        """'on' mode: once locked, Demucs only every SPARSE_EVERY_S on a short window."""
-        return self.mode == "on" and self.locked_once
+        """'on' mode: while the newest result is locked, Demucs only every SPARSE_EVERY_S on a short window;
+        back to the dense cadence as soon as the lock is lost (edit / seek into unknown audio)."""
+        return self.mode == "on" and self.result is not None and self.result.ok

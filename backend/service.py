@@ -640,6 +640,10 @@ class LyricsService:
         timed = [l for l in lines if isinstance(l.get("start_ms"), int) and isinstance(l.get("end_ms"), int)]
         self._sync_info = {"track_id": tid, "starts_ms": [int(l["start_ms"]) for l in timed],
                            "ends_ms": [int(l["end_ms"]) for l in timed], "key": key, "cached": cached,
+                           # for the global aligner's template (sung-length estimate, word onset trains)
+                           "texts": [str(l.get("text") or "") for l in timed],
+                           "word_starts_ms": [[int(w["start_ms"]) for w in (l.get("words") or [])
+                                               if isinstance(w.get("start_ms"), int)] for l in timed],
                            "hints": hints or {}, "media_duration_ms": duration}
 
     def _current(self, tid: str, gen: int) -> bool:

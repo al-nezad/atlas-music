@@ -223,6 +223,7 @@ class Prepared:
     has_vocals: bool
     separation_db: float
     covered_s: float
+    flux: np.ndarray | None = None  # vocal spectral flux, 0..2 (p95-normalised), 0 where unknown
 
 
 def otsu(x: np.ndarray, bins: int = 128) -> float:
@@ -291,8 +292,19 @@ def prepare(feats: dict, use_flux: bool = False, onset_db: bool = False) -> Prep
         p = np.percentile(fl[cov], 95) if n_cov else 0.0
         if p > 0:
             onset = onset + 0.3 * np.clip(fl / p, 0.0, 1.5) * act
+    flux = None
+    if feats.get("onset") is not None and n_cov:
+        fl = np.asarray(feats["onset"], dtype=np.float64)[: db.size]
+        if fl.size < db.size:
+            fl = np.concatenate([fl, np.full(db.size - fl.size, np.nan)])
+        okf = cov & np.isfinite(fl)
+        if okf.sum() > fps:
+            p95 = float(np.percentile(fl[okf], 95))
+            if p95 > 0:
+                flux = np.where(okf, np.clip(fl / p95, 0.0, 2.0), 0.0)
     if not has:
         act_c = np.zeros_like(act_c)
         onset = np.zeros_like(onset)
+        flux = None
     return Prepared(t0=float(feats.get("t0", 0.0)), fps=fps, cov=cov, act=act, act_c=act_c, onset=onset,
-                    has_vocals=has, separation_db=sep, covered_s=n_cov / fps)
+                    has_vocals=has, separation_db=sep, covered_s=n_cov / fps, flux=flux)

@@ -57,10 +57,65 @@ def _lines_from_row(row: dict) -> list[dict]:
     return out
 
 
+_CACHE_INDEX: dict | None = None
+
+
+def lines_from_cache(lrclib_id, cache: Path = ROOT / ".eval" / "lrclib_cache") -> list[dict] | None:
+    """Full lines (text + word times when the record has a lyricsfile) for an LRCLIB id from the QA cache."""
+    global _CACHE_INDEX
+    import gzip
+    if lrclib_id is None or not cache.exists():
+        return None
+    if _CACHE_INDEX is None:
+        _CACHE_INDEX = {}
+        for p in cache.rglob("*.json.gz"):
+            try:
+                d = json.loads(gzip.open(p).read())
+            except Exception:
+                continue
+            stack = [d]
+            while stack:
+                o = stack.pop()
+                if isinstance(o, dict):
+                    if "id" in o and ("syncedLyrics" in o or "lyricsfile" in o):
+                        _CACHE_INDEX.setdefault(str(o["id"]), o)
+                    stack.extend(o.values())
+                elif isinstance(o, list):
+                    stack.extend(o)
+    rec = _CACHE_INDEX.get(str(lrclib_id))
+    if rec is None:
+        return None
+    from ..parser import parse_lrc as parse_lrc_full, parse_lyricsfile
+    try:
+        if isinstance(rec.get("lyricsfile"), str) and rec.get("lyricsfile"):
+            status, lines = parse_lyricsfile(rec["lyricsfile"])
+            if lines and any(l.get("start_ms") is not None for l in lines):
+                return lines
+        if isinstance(rec.get("syncedLyrics"), str):
+            return parse_lrc_full(rec["syncedLyrics"])
+    except Exception:
+        return None
+    return None
+
+
+def lrc_duration_from_cache(lrclib_id) -> float | None:
+    lines_from_cache(lrclib_id)  # builds the index
+    rec = (_CACHE_INDEX or {}).get(str(lrclib_id))
+    try:
+        return float(rec.get("duration")) if rec and rec.get("duration") else None
+    except (TypeError, ValueError):
+        return None
+
+
 def load_lines(path: Path, npz: Path, case: str | None):
     if path.suffix == ".jsonl":
         row = _jsonl_row(path, npz, case)
-        return _lines_from_row(row), row
+        full = lines_from_cache(((row.get("lyrics") or {}).get("match") or {}).get("lrclib_id"))
+        hashed = _lines_from_row(row)
+        # the cached record must be the one the app showed (same line starts)
+        if full and [l["start_ms"] for l in full if l.get("start_ms") is not None][:5] ==                 [l["start_ms"] for l in hashed][:5]:
+            return [l for l in full if l.get("start_ms") is not None and l.get("text")], row
+        return hashed, row
     obj = json.loads(path.read_text(encoding="utf-8"))
     return lines_from_json(obj), None
 
@@ -189,77 +244,112 @@ VOCAL_REF_MS = {5512759: 250}   # Blinding Lights, QA verify_weeknd_audio_v1 (9 
 EXTRA_CASES = {"verify_weeknd_audio": "the_weeknd_blinding_lights__audio__fHI8X4OXluQ"}
 
 
+def _truth(results_dir: Path) -> dict:
+    """QA per-case vocal-onset reference (b3_audio_truth.jsonl): median(vocal onset - shown line start)."""
+    out = {}
+    f = results_dir / "b3_audio_truth.jsonl"
+    if f.exists():
+        for r in _rows(f):
+            po = r.get("payload_onset") or {}
+            if po.get("median_ms") is not None:
+                out[r["case"]] = (float(po["median_ms"]), po.get("mad_ms"), po.get("n"))
+    return out
+
+
+def scan(feats: dict, tpl, md, step: float = 8.0, params: Params | None = None, ld: float | None = None) -> dict:
+    """Replay the capture at the live cadence: first provisional / locked capture time and final state."""
+    db = feats["vocal_db"]
+    from .live import AlignLive
+    hold = AlignLive("shadow")
+    hold._held = None
+    out = {"prov_s": None, "lock_s": None, "final": None, "final_state": "measuring", "states": []}
+    p = 2 * step
+    while True:
+        n = min(db.size, int(p * feats["fps"]))
+        g = dict(feats, vocal_db=np.concatenate([db[:n], np.full(db.size - n, np.nan)]))
+        r = align(g, template=tpl, media_duration_s=md, lrc_duration_s=ld, params=params)
+        hold._hold(r)  # same lock hysteresis as the live runner
+        t = feats["t0"] + n / feats["fps"]
+        sl = r.segment_at_media(t)
+        sp = sl or r.segment_at_media(t, provisional=True)
+        st = "locked" if sl else ("provisional" if sp else "measuring")
+        off = None if sp is None else int(round(sp.offset_at(t - sp.a) * 1000))
+        out["states"].append((round(p), st, off))
+        if sp is not None and out["prov_s"] is None:
+            out["prov_s"] = round(p)
+        if sl is not None and out["lock_s"] is None:
+            out["lock_s"] = round(p)
+        out["final"], out["final_state"] = off, st
+        if n >= db.size:
+            break
+        p += step
+    return out
+
+
 def table_all(live_jsonl: Path, out_md: Path | None, params: Params | None = None) -> str:
-    """Running table over every live case with a feature file: legacy vs engine vs the reference.
-    MV with a paired audio case -> QA local-window reference (per line). Audio case -> QA vocal-onset
-    reference when known (VOCAL_REF_MS), else no error columns (the LRC is not ground truth)."""
+    """Running table: every live case with a feature file, engine (live-cadence replay) vs legacy vs QA's
+    vocal-onset reference (b3_audio_truth.jsonl payload_onset median: vocal onset - shown line start)."""
     feat_dir = live_jsonl.parent.parent / "features"
-    all_rows = _rows(live_jsonl)
-    rows = [r for r in all_rows if r.get("features") and (feat_dir / r["features"]).exists()]
-    for npz in sorted(feat_dir.glob("*.npz")):
-        for prefix, src in EXTRA_CASES.items():
-            row = next((x for x in all_rows if x.get("case") == src), None)
-            if npz.name.startswith(prefix) and row is not None:
-                rows.append(dict(row, case=npz.stem, features=npz.name, kind="audio", auto_final=None,
-                                 _lyrics_case=src))
-    by_song: dict = {}
-    for r in rows:
-        by_song.setdefault((r["song"]["artist"], r["song"]["title"]), []).append(r)
+    truth = _truth(live_jsonl.parent)
+    rows = [r for r in _rows(live_jsonl) if r.get("features") and (feat_dir / r["features"]).exists()
+            and (r.get("lyrics") or {}).get("lines")]
     L = ["# Global aligner (backend/align) vs legacy AutoSync on live feature files", "",
          "Generated by `python -m backend.align.evaluate --all`. Offsets in ms (positive = lyrics later). "
-         "`new@end` = engine offset at the end of the capture (locked segment; `-` = rejected, so 0). "
-         "`lock@` = capture seconds until the first lock (5 s prefix scan, no provisional rule). "
-         "Errors = |line start shown - reference| (MAE / P90 over reference lines).", "",
-         "| case | kind | lrc | legacy | new@end | conf | lock@ | segs | reference | MAE raw | MAE legacy | MAE new | P90 new |",
-         "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+         "Reference = QA vocal-onset median vs the shown LRC (`b3_audio_truth.jsonl`, payload_onset; MAD in "
+         "brackets: MV references are only approximately constant). Engine = live-cadence replay (8 s steps) "
+         "of the capture; `prov@` / `lock@` = seconds after the first sung line (estimated from the reference) "
+         "when the engine first shows a provisional / locked offset. Errors = |offset - reference|; "
+         "a rejected engine shows offset 0.", "",
+         "| case | kind | lrc | reference | legacy | err legacy | engine final | state | err engine | prov@ | lock@ |",
+         "|---|---|---|---|---|---|---|---|---|---|---|"]
+    agg = {"audio": [], "mv": []}
     for r in rows:
         npz = feat_dir / r["features"]
         kind = r.get("kind")
         lrc_id = ((r.get("lyrics") or {}).get("match") or {}).get("lrclib_id")
-        partner = None
-        if kind == "mv":
-            partner = next((x["case"] for x in by_song[(r["song"]["artist"], r["song"]["title"])]
-                            if x.get("kind") == "audio" and not x.get("_lyrics_case")), None)
-        vref = VOCAL_REF_MS.get(lrc_id) if kind == "audio" else None
         try:
-            ev = evaluate(npz, live_jsonl, case=r.get("_lyrics_case") or r["case"],
-                          ref_offset_ms=float(vref) if vref is not None else (None if partner else 0.0),
-                          ref_pair=partner, prefixes=tuple(range(15, 125, 5)), params=params,
-                          media_duration_s=((r.get("gsmtc") or {}).get("duration_ms") or 0) / 1000 or None)
+            feats = load_npz(npz)
+            feats["vocal_db"] = np.where(feats["vocal_db"] <= -119.0, np.nan, feats["vocal_db"])
+            lines, _ = load_lines(live_jsonl, npz, r["case"])
+            tpl = build_template(lines)
+            md = ((r.get("gsmtc") or {}).get("duration_ms") or 0) / 1000 or None
+            sc = scan(feats, tpl, md, params=params, ld=lrc_duration_from_cache(lrc_id))
         except Exception as e:  # keep the table going
-            L.append(f"| {r['case']} | {kind} | {lrc_id} | | error {type(e).__name__} | | | | | | | | |")
+            L.append(f"| {r['case']} | {kind} | {lrc_id} | | | | error {type(e).__name__} | | | | |")
             continue
-        res = ev["result"]
-        segs = [s for s in res["segments"] if s["conf"] >= (params or Params()).lock_conf]
-        prog = ev["progressive"]
-        lock_at = next((p["capture_s"] for p in prog if p["ok"]), None)
-        last = prog[-1]["offset_ms"] if prog and prog[-1]["ok"] else None
-        if res["ok"] and last is None:
-            last = segs[-1]["offset_ms"] if segs else None
+        ref = truth.get(r["case"])
         leg = r.get("auto_final") or {}
-        leg_s = f"{leg.get('offset_ms', 0):+d} {leg.get('state', '')[:4]}" if leg else "?"
-        e = ev.get("errors") or {}
-        raw, new = e.get("lrc_raw", {}), e.get("engine_segments", {})
-        legacy_mae = None
-        if ev.get("table") and leg.get("state") == "locked":
-            legacy_mae = round(float(np.mean([abs(t[3] + leg["offset_ms"]) for t in ev["table"]])))
-        if partner:
-            ref_s = f"MV pair ({raw.get('n', 0)} lines)"
-        elif vref is not None:
-            ref_s = f"vocals LRC{vref:+d} (QA)"
-        else:
-            ref_s = "none (LRC is not truth)"
-            raw, new, legacy_mae = {}, {}, None
-        L.append(f"| {r['case']} | {kind} | {lrc_id} | {leg_s} | {'-' if last is None else '%+d' % last} | "
-                 f"{res['conf']:.2f} | {lock_at or '-'} | {len(segs)}/{len(res['segments'])} | {ref_s} | "
-                 f"{raw.get('mae', 'n/a')} | {legacy_mae if legacy_mae is not None else 'n/a'} | "
-                 f"{new.get('mae', 'n/a')} | {new.get('p90', 'n/a')} |")
-    L += ["", "Caveats:",
-          "- Audio rows without a QA vocal-onset reference have no error columns. Compare `legacy` and "
-          "`new@end` only for consistency across playbacks (~90 ms of playback-to-playback mapping noise).",
-          "- MV references come from QA's audio-to-audio local windows anchored on the paired audio case's "
-          "LRC (album timing); they inherit that LRC's own vocal-onset bias.",
-          "- Quarantined v0 files (`features_v0_INVALID_gapbug`) are not used.", ""]
+        leg_off = int(leg.get("offset_ms", 0)) if leg.get("state") == "locked" else 0
+        eng_off = sc["final"] if sc["final_state"] in ("locked", "provisional") else 0
+        first = None
+        if ref is not None and tpl.n:
+            first = tpl.starts[0] + ref[0] / 1000 - feats["t0"]
+        rel = lambda x: "-" if x is None else (f"{x - first:.0f}" if first is not None else f"{x}c")
+        e_leg = None if ref is None else abs(leg_off - ref[0])
+        e_eng = None if ref is None else abs(eng_off - ref[0])
+        if ref is not None:
+            agg.setdefault(kind, []).append((e_leg, e_eng, sc["lock_s"] is not None, sc["prov_s"] is not None,
+                                             None if sc["lock_s"] is None or first is None else sc["lock_s"] - first,
+                                             None if sc["prov_s"] is None or first is None else sc["prov_s"] - first,
+                                             leg.get("state") == "locked"))
+        L.append(f"| {r['case']} | {kind} | {lrc_id} | {'n/a' if ref is None else '%+.0f (%s)' % (ref[0], ref[1])} | "
+                 f"{leg_off:+d} {leg.get('state', '')[:4]} | {'n/a' if e_leg is None else round(e_leg)} | "
+                 f"{eng_off:+d} | {sc['final_state'][:4]} | {'n/a' if e_eng is None else round(e_eng)} | "
+                 f"{rel(sc['prov_s'])} | {rel(sc['lock_s'])} |")
+    L += ["", "Summary (cases with a reference):", ""]
+    for kind, v in agg.items():
+        if not v:
+            continue
+        el = [x[0] for x in v]
+        ee = [x[1] for x in v]
+        lt = [x[4] for x in v if x[4] is not None]
+        pt = [x[5] for x in v if x[5] is not None]
+        L.append(f"- {kind}: n={len(v)} | legacy lock {sum(x[6] for x in v)}/{len(v)}, MAE {np.mean(el):.0f} ms | "
+                 f"engine lock {sum(x[2] for x in v)}/{len(v)} (prov {sum(x[3] for x in v)}/{len(v)}), "
+                 f"MAE {np.mean(ee):.0f} ms | engine time-to-lock median "
+                 f"{'n/a' if not lt else '%.0f s' % np.median(lt)}, time-to-provisional median "
+                 f"{'n/a' if not pt else '%.0f s' % np.median(pt)} (after first sung line)")
+    L += ["", "Quarantined v0 files (`features_v0_INVALID_gapbug`) are not used.", ""]
     text = "\n".join(L) + "\n"
     if out_md:
         out_md.write_text(text, encoding="utf-8")

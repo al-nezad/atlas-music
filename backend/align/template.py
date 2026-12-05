@@ -43,7 +43,7 @@ def _n_words(text: str | None) -> int | None:
     return max(1, len(re.findall(r"[\w']+", text)))
 
 
-def build_template(lines=None, *, starts_ms=None, ends_ms=None, texts=None) -> Template:
+def build_template(lines=None, *, starts_ms=None, ends_ms=None, texts=None, word_starts_ms=None) -> Template:
     """From lyrics.loaded-style lines ({start_ms, end_ms, text, words}) or from raw starts/ends (ms)."""
     words: list = []
     if lines is not None:
@@ -60,7 +60,10 @@ def build_template(lines=None, *, starts_ms=None, ends_ms=None, texts=None) -> T
         s = np.asarray(starts_ms, dtype=np.float64) / 1000
         e = (np.asarray(ends_ms, dtype=np.float64) / 1000) if ends_ms is not None else np.full(s.size, np.nan)
         tx = list(texts) if texts is not None else [None] * s.size
-        words = [np.zeros(0)] * s.size
+        if word_starts_ms is not None and len(word_starts_ms) == s.size:
+            words = [np.asarray(w, dtype=np.float64) / 1000 for w in word_starts_ms]
+        else:
+            words = [np.zeros(0)] * s.size
     n = s.size
     nxt = np.concatenate([s[1:], [s[-1] + 5.0 if n else 0.0]])
     e = np.where(np.isfinite(e) & (e > s), np.minimum(e, np.maximum(nxt, s + 0.3)), nxt)

@@ -67,6 +67,7 @@ ACT_FPS = 20
 MAX_ACT_FRAMES = ACT_FPS * 300
 
 MEASURING, LOCKED, UNAVAILABLE = "measuring", "locked", "unavailable"
+PROVISIONAL = "provisional"  # A7
 
 
 # ====================================================================== pure signal processing
@@ -634,12 +635,13 @@ class AutoSync:
             except Exception as e:  # the experimental engine must never break the baseline
                 log.warning("align run failed: %s", type(e).__name__)
         if self._align.mode == "on":
-            now = self._align.offset_now(media_now) if align_res is not None else None
-            if now is not None:
-                self._align_emitting = True
-                return self._publish(LOCKED, now[0], now[1], now[2])
-            if self._align_emitting:  # engine lost its lock (e.g. a new edit): hold, do not jump to legacy noise
-                return None
+            # the legacy estimator never locks on its own in 'on' mode (it false-locks edited music
+            # videos): without an engine result the app shows offset 0 / measuring
+            self._legacy_now = (state, off, conf, n)
+            out = self._align_publish(media_now)
+            if out is not None or self._align_emitting:
+                return out
+            return self._publish(MEASURING, 0, 0.0, 0)
         changed = self._locked_ms is not None and (self._stored_ms != self._locked_ms)
         out = self._publish(state, off, conf, n)
         if state == LOCKED and changed and self._store and self._key:
@@ -650,6 +652,22 @@ class AutoSync:
             except Exception as e:
                 log.warning("autosync store failed: %s", type(e).__name__)
         return out
+
+    def _align_publish(self, media_now_s: float | None) -> dict | None:
+        """'on' mode: the engine's offset for the segment at the playback position (locked / provisional).
+        Called after each analysis run AND from the poll loop, so segment crossings and seeks apply within
+        ~0.25 s, not at the next Demucs window. When the engine has nothing trustworthy after having emitted,
+        the legacy (gated) estimate takes over: its lock, else offset 0 / measuring (A7 rejection rule)."""
+        if media_now_s is None:
+            return None
+        now = self._align.offset_now(media_now_s)
+        if now is not None:
+            self._align_emitting = True
+            st = LOCKED if now[3] == "locked" else PROVISIONAL
+            return self._publish(st, now[0], now[1], now[2])
+        if self._align_emitting:  # engine lost / rejected its estimate: offset 0 (A7), never a legacy lock
+            return self._publish(MEASURING, 0, 0.0, 0)
+        return None
 
     def _ring_stats(self) -> dict:
         r = self._ring
@@ -693,6 +711,7 @@ class AutoSync:
         self._gen += 1
         self._align.reset(self._gen, info)
         self._align_emitting = False
+        self._legacy_now = None
         same_track = (bool(info) and info.get("track_id") == self._tid and self._last_emit is not None
                       and self._last_emit.get("state") == MEASURING and self._enabled)
         self._tid = info.get("track_id") if info else None
@@ -723,7 +742,7 @@ class AutoSync:
         cached = info.get("cached") if info else None
         if not self._enabled:
             self._publish(UNAVAILABLE, 0, 0.0, 0, force=True)
-        elif cached and isinstance(cached.get("deltas"), dict):
+        elif cached and isinstance(cached.get("deltas"), dict) and self._align.mode != "on":
             off_c = int(cached.get("offset_ms", 0))
             if abs(off_c) > CLAMP_MS:  # a wide-search result: keep matching around it
                 self._est.clamp_ms, self._lag_s = WIDE_CLAMP_MS, off_c / 1000.0
@@ -783,6 +802,11 @@ class AutoSync:
                 if want and stream is not None and time.monotonic() - self._last_run >= every:
                     self._last_run = time.monotonic()
                     self._cycle(info)
+                if self._align.mode == "on" and playing and self._align.result is not None:
+                    try:
+                        self._align_publish(self.media_time_s(self._now()))
+                    except Exception as e:
+                        log.debug("align tick failed: %s", type(e).__name__)
                 idle = getattr(self._sep, "idle_check", None)
                 if idle is not None:
                     idle()  # the separation worker exits after ~2 min without work
