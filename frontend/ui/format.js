@@ -76,10 +76,12 @@ export function autoSyncText(enabled, sync, autoMs) {
   if (!enabled) return 'Auto \u00b7 off';
   const st = sync?.state;
   if (st === 'locked') return `Auto ${fmtOffset(autoMs ?? sync.offset_ms)} \u00b7 locked`;
+  if (st === 'provisional') return `Auto ${fmtOffset(autoMs ?? sync.offset_ms)} · syncing…`;
   if (st === 'unavailable') return 'Auto \u00b7 unavailable';
   return 'Auto \u00b7 measuring\u2026';
 }
 
+export const SYNCING_HINT = 'Lining lyrics up with the singer…';
 export const LISTEN_HINT = 'Listening to your PC\u2019s sound to line lyrics up with the singer. Nothing is recorded or sent.';
 
 const CMD_ERROR_TEXT = {

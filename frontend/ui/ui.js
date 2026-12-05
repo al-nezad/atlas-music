@@ -3,7 +3,7 @@
 import { icon, setIcon } from './icons.js';
 import {
   OFFSET_STEP, safeArtwork, sourceLabel, fmtTime, fmtOffset, clampOffset,
-  chipFor, friendlyError, commandErrorText, autoSyncText, LISTEN_HINT,
+  chipFor, friendlyError, commandErrorText, autoSyncText, LISTEN_HINT, SYNCING_HINT,
 } from './format.js';
 
 const IDLE_FULL_MS = 3000;
@@ -365,9 +365,15 @@ export function mountUI(root, ctx) {
     bAuto.classList.toggle('is-on', on);
     setText(autoValue, autoSyncText(on, sync, clock.autoOffsetMs ? clock.autoOffsetMs() : sync?.offset_ms));
     autoValue.dataset.state = on ? (sync?.state || 'measuring') : 'off';
-    const listening = on && !!s.track && (sync?.state === 'measuring' || sync?.state === 'locked');
+    const listening = on && !!s.track && ['measuring', 'provisional', 'locked'].includes(sync?.state);
     listen.hidden = !listening;
     fsListen.hidden = !listening;
+    const hint = sync?.state === 'provisional' ? SYNCING_HINT : LISTEN_HINT;
+    if (listen.title !== hint) {
+      listen.title = fsListen.title = hint;
+      listen.setAttribute('aria-label', `Auto-sync. ${hint}`);
+      fsListen.setAttribute('aria-label', `Auto-sync. ${hint}`);
+    }
   }
 
   function renderTrack(track) {
