@@ -42,6 +42,7 @@ async function boot() {
     if (key === 'track') safe(() => renderer.setTrack(s.track));
     if (key === 'lyrics') safe(() => renderer.setLyrics(s.lyrics));
     if (key === 'settings') safe(() => renderer.setMode(s.settings.mode));
+    if (key === 'settings' && renderer.setPower) safe(() => renderer.setPower(s.settings.power_profile || 'balanced'));
     if (key === 'settings') document.body.dataset.mode = s.settings.mode;
   });
 

@@ -1,9 +1,12 @@
 // FROZEN (lead). App state fed by backend events (see contracts/PROTOCOL.md).
-const DEFAULT_SETTINGS = { offset_ms: 0, mode: 'full', always_on_top: false, auto_sync: true };
+const DEFAULT_SETTINGS = { offset_ms: 0, mode: 'full', always_on_top: false, auto_sync: true,
+  power_profile: 'balanced', start_with_windows: false, check_updates: true };
 
 export function createStore(bus) {
   const state = {
     track: null, lyrics: null, clock: null, playback: null, sync: null,
+    pack: null,    // autosync.pack payload (A8)
+    update: null,  // app.update payload {latest, url} (A8)
     app: { status: 'starting', message: null },
     settings: { ...DEFAULT_SETTINGS },
     error: null, connected: false, mock: false,
@@ -37,6 +40,8 @@ export function createStore(bus) {
     'app.state'(p) { set('app', p || { status: 'ready', message: null }); },
     'settings.changed'(p) { set('settings', { ...DEFAULT_SETTINGS, ...(p || {}) }); },
     'app.error'(p) { set('error', p || null); },
+    'autosync.pack'(p) { set('pack', p || null); },
+    'app.update'(p) { set('update', p || null); },
   };
 
   return {
@@ -59,6 +64,8 @@ export function createStore(bus) {
       if (s.lyrics) handlers['lyrics.loaded'](s.lyrics);
       if (s.playback) handlers['playback.state'](s.playback);
       if (s.sync) handlers['sync.auto'](s.sync);
+      if (s.pack) handlers['autosync.pack'](s.pack);
+      if (s.update) handlers['app.update'](s.update);
       if (s.clock) { state.clock = null; handlers['clock.sync'](s.clock); }
     },
   };
