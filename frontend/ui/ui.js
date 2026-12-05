@@ -204,7 +204,11 @@ export function mountUI(root, ctx) {
   /* ---------- toast ---------- */
   const toast = el('div', 'sl-toast', { role: 'status', 'aria-live': 'polite' });
 
-  root.append(frame, drag, center, topbar, chip, listen, card, offset, mini, fs, toast);
+  /* ---------- A9 intro gate status ---------- */
+  const vocals = el('div', 'sl-vocals', { role: 'status', 'aria-live': 'polite' });
+  vocals.textContent = 'Waiting for vocals…';
+
+  root.append(frame, drag, center, vocals, topbar, chip, listen, card, offset, mini, fs, toast);
 
   /* ---------- local state ---------- */
   let dismissedError = null;     // app.error object the user/flow has moved past
@@ -397,11 +401,15 @@ export function mountUI(root, ctx) {
     bAuto.setAttribute('aria-checked', on ? 'true' : 'false');
     bAuto.classList.toggle('is-on', on);
     setText(autoValue, autoSyncText(on, sync, clock.autoOffsetMs ? clock.autoOffsetMs() : sync?.offset_ms));
-    autoValue.dataset.state = on ? (sync?.state || 'waiting') : 'off';
+    const gate = sync?.state === 'waiting_vocals';
+    autoValue.dataset.state = on || gate ? (sync?.state || 'waiting') : 'off';
     const notInstalled = on && sync?.state === 'unavailable' && sync.reason === 'pack_absent';
     autoLink.hidden = !notInstalled;
     autoValue.hidden = notInstalled;
-    const listening = on && !!s.track && ['measuring', 'provisional', 'locked'].includes(sync?.state);
+    // A9: subtle "Waiting for vocals…" while the intro gate holds (CSS delays the fade-in by 1 s).
+    vocals.classList.toggle('is-on', gate && !!s.track && view.kind === 'lyrics');
+    // The intro gate also listens to system audio, so the privacy indicator shows during it.
+    const listening = !!s.track && ((on && ['measuring', 'provisional', 'locked'].includes(sync?.state)) || gate);
     listen.hidden = !listening;
     fsListen.hidden = !listening;
     const hint = sync?.state === 'provisional' ? SYNCING_HINT : LISTEN_HINT;

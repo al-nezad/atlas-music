@@ -329,3 +329,10 @@ body[data-mode="mini"] .sl-settings, body[data-mode="fullscreen"] .sl-settings {
 .sl-auto-value[data-state="unavailable"], .sl-auto-value[data-state="off"], .sl-auto-value[data-state="waiting"] { color: var(--sl-sand-faint); }
 .sl-off-coarse { color: var(--sl-sand-dim); padding: 0 7px; }
 .sl-offset-value { min-width: 62px; }
+
+/* ---------- A9 intro gate: "Waiting for vocals…" ---------- */
+.sl-vocals { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); pointer-events: none;
+  font-size: 13px; font-weight: 300; letter-spacing: .08em; color: var(--sl-sand-faint);
+  opacity: 0; visibility: hidden; transition: opacity .5s var(--sl-ease), visibility 0s .5s; }
+.sl-vocals.is-on { opacity: .7; visibility: visible; transition: opacity .9s var(--sl-ease) 1s, visibility 0s 1s; }
+body[data-mode="mini"] .sl-vocals { top: 42%; font-size: 12px; }

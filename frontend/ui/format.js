@@ -76,10 +76,13 @@ export function friendlyError(err) {
 
 /** Auto-sync (A5) status text for the offset panel. autoMs = slewed value from the clock. */
 export function autoSyncText(enabled, sync, autoMs) {
-  if (!enabled) return 'Auto \u00b7 off';
   const st = sync?.state;
+  // A9 intro gate runs with or without Auto-sync, so it is reported even when the toggle is off.
+  if (st === 'waiting_vocals') return 'Auto \u00b7 waiting for vocals';
+  if (st === 'provisional' && sync.reason === 'vocal_onset') return `Auto ${fmtOffset(autoMs ?? sync.offset_ms)} \u00b7 from vocals`;
+  if (!enabled) return 'Auto \u00b7 off';
   if (st === 'locked') return `Auto ${fmtOffset(autoMs ?? sync.offset_ms)} \u00b7 locked`;
-  if (st === 'provisional') return `Auto ${fmtOffset(autoMs ?? sync.offset_ms)} · syncing…`;
+  if (st === 'provisional') return `Auto ${fmtOffset(autoMs ?? sync.offset_ms)} \u00b7 syncing\u2026`;
   if (st === 'measuring') return 'Auto \u00b7 measuring\u2026';
   if (st === 'unavailable') {
     return {
