@@ -84,7 +84,7 @@ class LiveWiringTests(unittest.TestCase):
         self.assertIsNone(al.run(1, 5.0))
 
     def test_mode_from_env(self):
-        for v, m in (("on", "on"), ("OFF", "off"), ("bogus", "shadow"), ("", "shadow")):
+        for v, m in (("on", "on"), ("OFF", "off"), ("shadow", "shadow"), ("bogus", "on"), ("", "on")):
             with mock.patch.dict(os.environ, {"STARLYRICS_ALIGN": v}):
                 self.assertEqual(align_live.mode_from_env(), m)
 

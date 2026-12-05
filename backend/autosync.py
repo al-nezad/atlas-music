@@ -487,7 +487,7 @@ class AutoSync:
         self._locked_ms: int | None = None
         self._stored_ms: int | None = None
         self._pending = 0
-        # sync-v2 global aligner (STARLYRICS_ALIGN=shadow|on|off, default shadow)
+        # sync-v2 global aligner (STARLYRICS_ALIGN=on|shadow|off, default on)
         from .align.live import AlignLive
         self._align = AlignLive()
         self._gen = 0

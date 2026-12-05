@@ -1,6 +1,6 @@
 """Live runner of the global aligner inside AutoSync (one instance per AutoSync, reset per track generation).
 
-STARLYRICS_ALIGN = shadow (default) | on | off
+STARLYRICS_ALIGN = on (default) | shadow | off
   shadow: features are accumulated from the Demucs envelopes AutoSync already computes (no extra GPU
           work), the aligner runs after each window, results are only logged (+ kept in `history`).
   on:     the aligner's offset for the segment at the current playback position drives `sync.auto`; the
@@ -34,8 +34,8 @@ PROVISIONAL = False       # run-to-run agreement rule (superseded by the SPRT pr
 
 
 def mode_from_env() -> str:
-    m = (os.environ.get("STARLYRICS_ALIGN") or "shadow").strip().lower()
-    return m if m in MODES else "shadow"
+    m = (os.environ.get("STARLYRICS_ALIGN") or "on").strip().lower()
+    return m if m in MODES else "on"
 
 
 class AlignLive:
