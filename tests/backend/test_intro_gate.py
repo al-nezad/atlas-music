@@ -1,0 +1,226 @@
+"""A9 intro gate: model-free vocal-onset detector (synthetic audio) and the release rules in AutoSync."""
+
+import os
+import unittest
+from unittest import mock
+
+import numpy as np
+
+from backend.align.synth_audio import SR, effects, instrumental, place, singing, speech
+from backend.align.vocal_gate import VocalOnsetGate
+from backend.autosync import PROVISIONAL, UNAVAILABLE, WAITING_VOCALS, AutoSync, VocalEnvelope
+
+
+def detect(y, chunk=4000):
+    g = VocalOnsetGate()
+    y = y + np.random.default_rng(9).standard_normal(y.size).astype(np.float32) * 0.002
+    for a in range(0, y.size, chunk):
+        g.push(y[a:a + chunk], SR, a / SR)
+    return g.onset_s
+
+
+class DetectorTests(unittest.TestCase):
+    def test_26s_instrumental_intro(self):
+        for seed in (1, 2, 3):
+            rng = np.random.default_rng(seed)
+            t = detect(place(50, (0, instrumental(50, rng)), (26, singing(24, rng))))
+            self.assertIsNotNone(t)
+            self.assertAlmostEqual(t, 26.0, delta=0.5)
+
+    def test_spoken_intro_is_not_singing(self):
+        rng = np.random.default_rng(4)
+        t = detect(place(50, (0, instrumental(50, rng)), (3, speech(8, rng)), (26, singing(24, rng))))
+        self.assertAlmostEqual(t, 26.0, delta=0.5)
+
+    def test_a_cappella_start(self):
+        rng = np.random.default_rng(5)
+        self.assertAlmostEqual(detect(place(20, (0.5, singing(19, rng)))), 0.5, delta=0.5)
+
+    def test_sound_effect_transients(self):
+        rng = np.random.default_rng(6)
+        self.assertIsNone(detect(place(40, (0, instrumental(40, rng)), (0, effects(40, rng)))))
+
+    def test_no_vocals_song(self):
+        rng = np.random.default_rng(7)
+        self.assertIsNone(detect(place(40, (0, instrumental(40, rng)))))
+
+    def test_cpu_budget(self):
+        import time
+        rng = np.random.default_rng(8)
+        y = place(30, (0, instrumental(30, rng)), (10, singing(20, rng)))
+        t = time.perf_counter()
+        detect(y)
+        self.assertLess((time.perf_counter() - t) / 30.0, 0.03)  # < 3 % of one core
+
+
+INFO = {"track_id": "t-1", "starts_ms": [26_000, 30_000, 34_000], "ends_ms": [30_000, 34_000, 38_000],
+        "key": "k", "cached": None, "media_duration_ms": 218_700, "title": "Song (Official Music Video)",
+        "hints": {"lrc_duration_ms": 193_000}}
+
+
+class FakeRing:
+    """Serves 1 s chunks of a 16 kHz track; wall ms == media ms * 1 (clock anchored at 0)."""
+    sr = SR
+
+    def __init__(self, y):
+        self.y, self.now = y, 0.0
+
+    def snapshot(self, seconds):
+        b = int(self.now * SR)
+        a = max(0, b - int(seconds * SR))
+        if b <= a:
+            return None
+        return self.y[a:b][None, :], a / SR * 1000
+
+
+def gate_autosync(info=INFO, enabled=True):
+    emitted = []
+    with mock.patch.dict(os.environ, {"STARLYRICS_ALIGN": "on"}):
+        a = AutoSync(lambda n, p: emitted.append(p), lambda: info, separator=VocalEnvelope(), capture=True,
+                     now_ms=lambda: 0.0)
+    a.set_enabled(enabled)
+    if enabled:
+        a._sep_reason = lambda: "pack_absent"  # core-only gate by default (PackAgreementTests override)
+    a._tid = "t-1"
+    a.on_clock({"track_id": "t-1", "position_ms": 0, "anchor_unix_ms": 0, "rate": 1.0, "status": "playing",
+                "seq": 1, "kind": "snap"})
+    a._switch_track(info)
+    return a, emitted
+
+
+def run(a, ring, until_s, step=0.25):
+    a._ring = ring
+    t = 0.0
+    while t < until_s:
+        t += step
+        ring.now = t
+        a._intro_feed()
+        a._intro_tick(t)
+
+
+class ReleaseRuleTests(unittest.TestCase):
+    def test_waiting_then_vocal_onset_release(self):
+        rng = np.random.default_rng(1)
+        y = place(60, (0, instrumental(60, rng)), (26.0 + 25.7, singing(8, rng)))  # vocals 25.7 s after LRC
+        a, emitted = gate_autosync()
+        run(a, FakeRing(y), 20)
+        self.assertEqual(emitted[-1]["state"], WAITING_VOCALS)
+        self.assertEqual(emitted[-1]["gate"]["lrc_first_ms"], 26_000)
+        self.assertEqual(emitted[-1]["offset_ms"], 0)
+        run(a, FakeRing(y), 56)
+        p = [e for e in emitted if e["state"] == PROVISIONAL][0]
+        self.assertEqual(p["reason"], "vocal_onset")
+        self.assertAlmostEqual(p["offset_ms"], 25_700, delta=500)
+
+    def test_onset_outside_window_is_ignored(self):
+        rng = np.random.default_rng(2)
+        # a sung skit at 5-12 s (before lrc_first - 3 s), real vocals at 30 s
+        y = place(45, (0, instrumental(45, rng)), (5, singing(7, rng)), (30, singing(10, rng)))
+        info = dict(INFO, media_duration_ms=200_000, hints={"lrc_duration_ms": 200_000})
+        a, emitted = gate_autosync(info)
+        run(a, FakeRing(y), 40)
+        p = [e for e in emitted if e["state"] == PROVISIONAL]
+        self.assertTrue(p)
+        self.assertAlmostEqual(p[0]["offset_ms"], 4_000, delta=500)
+
+    def test_failsafe_never_holds_forever(self):
+        rng = np.random.default_rng(3)
+        y = place(80, (0, instrumental(80, rng)))  # no vocals at all
+        a, emitted = gate_autosync()
+        fs = a._intro["failsafe"]
+        self.assertAlmostEqual(fs, 26.0 + 25.7 + 8.0 + 15.0, delta=0.01)  # MV title: window extended
+        run(a, FakeRing(y), fs + 1.0)
+        self.assertEqual(a._intro["state"], "released")
+        self.assertNotEqual(emitted[-1]["state"], WAITING_VOCALS)  # album timing from here on
+        self.assertFalse(any(e["state"] == PROVISIONAL for e in emitted))
+
+    def test_seek_back_before_first_line_rearms(self):
+        a, emitted = gate_autosync()
+        a._intro["state"] = "released"  # e.g. failsafe released, no offset known
+        a._intro_rearm_after_seek(10.0)
+        self.assertEqual(a._intro["state"], "waiting")
+        a._intro_tick(10.0)
+        self.assertEqual(emitted[-1]["state"], WAITING_VOCALS)
+
+    def test_non_mv_window_is_shorter(self):
+        a, _ = gate_autosync(dict(INFO, title="Song (Official Audio)"))
+        self.assertAlmostEqual(a._intro["failsafe"], 26.0 + 25.7 + 8.0, delta=0.01)
+
+    def test_release_is_biased_late_never_early(self):
+        a, emitted = gate_autosync()
+        a._vgate.onset_s = 40.0
+        a._intro_tick(40.5)
+        p = emitted[-1]
+        self.assertEqual(p["state"], PROVISIONAL)
+        self.assertEqual(p["offset_ms"], 14_300)  # onset - lrc_first + 0.3 s release lag
+
+    def test_provisional_engine_never_earlier_than_onset(self):
+        a, emitted = gate_autosync()
+        a._vgate.onset_s = 40.0
+        a._intro_tick(40.5)
+        a._align.offset_now = lambda t: (13_000, 0.5, 4, "provisional")
+        a._align_publish(41.0)
+        self.assertEqual(emitted[-1]["offset_ms"], 14_300)
+        a._align.offset_now = lambda t: (13_000, 0.9, 12, "locked")
+        a._align_publish(42.0)
+        self.assertEqual((emitted[-1]["state"], emitted[-1]["offset_ms"]), ("locked", 13_000))  # a lock wins
+
+    def test_resume_from_pause_before_first_line_regates(self):
+        a, emitted = gate_autosync()
+        a._intro["state"] = "released"
+        a.on_clock({"track_id": "t-1", "position_ms": 5000, "anchor_unix_ms": 5000, "rate": 1.0,
+                    "status": "playing", "seq": 3, "kind": "snap"})  # resume after a pause at 5 s
+        self.assertTrue(a._kick_intro)
+        a._kick_intro = False
+        a._intro_rearm_after_seek(5.0)
+        self.assertEqual(a._intro["state"], "waiting")
+
+    def test_auto_sync_off_never_listens(self):
+        a, emitted = gate_autosync(enabled=False)
+        self.assertIsNone(a._intro)  # no gate, no capture
+        self.assertFalse(a._intro_tick(10.0))
+        self.assertEqual((emitted[-1]["state"], emitted[-1]["reason"]), (UNAVAILABLE, "disabled"))
+
+
+if __name__ == "__main__":
+    unittest.main()
+
+
+class PackAgreementTests(unittest.TestCase):
+    """With the pack, an onset that matches neither line 1 nor the duration gap waits for the aligner."""
+
+    def _a(self, D_ms):
+        info = dict(INFO, media_duration_ms=193_000 + D_ms, title="Song (Official Audio)")
+        a, emitted = gate_autosync(info)
+        a._sep_reason = lambda: None  # pack available
+        return a, emitted
+
+    def test_intro_adlib_before_line1_waits(self):
+        a, emitted = self._a(0)
+        a._vgate.onset_s = 26.0 - 1.5  # ad-lib 1.5 s before line 1
+        self.assertTrue(a._intro_tick(25.0))
+        self.assertEqual(emitted[-1]["state"], WAITING_VOCALS)
+        self.assertTrue(a._vgate.need_break)
+
+    def test_onset_at_line1_releases(self):
+        a, emitted = self._a(0)
+        a._vgate.onset_s = 26.2
+        a._intro_tick(26.5)
+        self.assertEqual((emitted[-1]["state"], emitted[-1]["reason"]), (PROVISIONAL, "vocal_onset"))
+
+    def test_large_duration_gap_requires_onset_near_gap(self):
+        a, emitted = self._a(12_000)  # MV 12 s longer than the LRC
+        a._vgate.onset_s = 26.1      # vocals right at line 1: suspicious, the gap says ~38 s
+        a._intro_tick(26.5)
+        self.assertEqual(emitted[-1]["state"], WAITING_VOCALS)
+        a._vgate.onset_s = 37.8
+        a._intro_tick(38.0)
+        self.assertEqual(emitted[-1]["state"], PROVISIONAL)
+        self.assertAlmostEqual(emitted[-1]["offset_ms"], 12_100, delta=10)
+
+    def test_without_pack_onset_alone_releases(self):
+        a, emitted = gate_autosync(dict(INFO, title="Song (Official Audio)", media_duration_ms=193_000))
+        a._sep_reason = lambda: "pack_absent"
+        a._vgate.onset_s = 24.5
+        a._intro_tick(25.0)
+        self.assertEqual(emitted[-1]["state"], PROVISIONAL)

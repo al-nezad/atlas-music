@@ -87,6 +87,9 @@ class Params:
     prov_z: float = 1.5             # decoy z needed for the provisional state
     prov_obs: int = 3
     prov_band_s: float = 3.0
+    prior_center_s: float | None = None  # A9 Gaussian offset prior (set by the live runner)
+    prior_sigma_s: float = 8.0
+    prior_weight: float = 0.5
     strong_z: float = 7.5
     strong_margin: float = 0.5
     strong_obs: int = 15
@@ -932,6 +935,8 @@ def align(feats: dict, lines=None, *, template: Template | None = None, media_du
     if media_duration_s and n:
         d_prior = media_duration_s - (lrc_duration_s or float(tpl.ends[-1]))
     prior = -P.prior_per_s * np.minimum(np.abs(grid), np.abs(grid - d_prior))
+    if P.prior_center_s is not None:  # A9 Gaussian prior (vocal onset / duration gap)
+        prior = prior - P.prior_weight * 0.5 * ((grid - P.prior_center_s) / max(P.prior_sigma_s, 0.5)) ** 2
     # global playback rate (sped-up / slowed uploads): the whole lyric timeline is scaled, so a wrong song
     # cannot bend the mapping line by line to fit; a non-1 rate must pay for itself in total score
     best = None
@@ -1040,7 +1045,7 @@ def align(feats: dict, lines=None, *, template: Template | None = None, media_du
     res.sprt = None
     for sg in out_segs:
         sg.sprt = "none"
-        sg.priors = [0.0, d_prior]
+        sg.priors = [0.0, d_prior] + ([P.prior_center_s] if P.prior_center_s is not None else [])
         if P.decision != "decoy" and sg.n_obs >= 2:
             g = _sprt_segment(ev, tpl, sg, deltas, P, [0.0, d_prior])
             sg.sprt, sg.llr, sg.n_units, sg.n_inf = g["state"], g["llr"], g["n_units"], g["n_inf"]

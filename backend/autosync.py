@@ -68,6 +68,18 @@ MAX_ACT_FRAMES = ACT_FPS * 300
 
 MEASURING, LOCKED, UNAVAILABLE = "measuring", "locked", "unavailable"
 PROVISIONAL = "provisional"  # A7
+WAITING_VOCALS = "waiting_vocals"  # A9 intro gate
+GATE_EARLY_S = 3.0           # onset window starts this long before the first LRC line
+GATE_LATE_S = 5.0            # ... and ends this long after lrc_first + max(D, 0)
+GATE_FAILSAFE_S = 8.0        # release with album timing at lrc_first + max(D, 0) + this
+GATE_COARSE_AFTER_S = 3.0    # with the pack: first coarse alignment this long after the onset
+GATE_MV_EXTRA_S = 15.0       # MV-titled media: window / failsafe extended (album timing on an MV with intro)
+GATE_LINE1_EARLY_S = 1.0     # with the pack, an onset releases alone only if within [-1.0, +1.5] s of line 1
+GATE_LINE1_LATE_S = 1.5
+GATE_D_SIGNIFICANT_S = 3.0   # ... or, when the media is > 3 s longer than the LRC, within +-3 s of that gap
+GATE_D_AGREE_S = 3.0
+GATE_RELEASE_LAG_S = 0.3     # release late, never early: the user's #1 complaint is lyrics before the singer
+_MV_WORDS = ("official video", "music video", "official mv", " mv", "(mv)", "[mv]", "videoclip", "video clip")
 UNAVAILABLE_REASONS = ("pack_absent", "unsupported_gpu", "no_timing", "disabled", "error")
 # A8 schedule (seconds between analysis runs, 'on' mode) and lifecycle
 CADENCE_SEARCH_S = 3.0        # no estimate yet
@@ -476,6 +488,11 @@ class AutoSync:
         self._visible = True
         self._profile = "balanced"
         self._kick = False
+        self._intro: dict | None = None      # A9 intro gate for the current track
+        self._kick_intro = False
+        self._onset_offset_ms: int | None = None
+        from .align.vocal_gate import VocalOnsetGate
+        self._vgate = VocalOnsetGate()
         self._store = store
         # Demucs runs in a worker process (backend.align.sepworker): the app process never imports torch
         self._sep = separator if separator is not None else _default_separator()
@@ -550,6 +567,7 @@ class AutoSync:
             self._clock.append(dict(payload))
             if payload.get("kind") == "snap" and payload.get("track_id") == self._tid:
                 self._kick = True  # seek / resume: re-measure soon (event-triggered schedule)
+                self._kick_intro = True
 
     def set_visible(self, visible: bool) -> None:
         """A8: hidden -> no new inference at once; the worker is terminated after the profile's grace."""
@@ -705,6 +723,8 @@ class AutoSync:
             # the legacy estimator never locks on its own in 'on' mode (it false-locks edited music
             # videos): without an engine result the app shows offset 0 / measuring
             self._legacy_now = (state, off, conf, n)
+            if self._intro is not None and self._intro["state"] == "waiting" and                     self._align.offset_now(media_now) is None:
+                return None  # A9: the intro gate owns the state until a release rule applies
             out = self._align_publish(media_now)
             if out is not None:
                 return out
@@ -738,7 +758,12 @@ class AutoSync:
         if now is not None:
             self._align_emitting = True
             st = LOCKED if now[3] == "locked" else PROVISIONAL
+            if st == PROVISIONAL and self._onset_offset_ms is not None and now[0] < self._onset_offset_ms:
+                # A9: a provisional estimate never shows lyrics earlier than the measured vocal onset
+                return self._publish(PROVISIONAL, self._onset_offset_ms, 0.5, 0, reason="vocal_onset")
             return self._publish(st, now[0], now[1], now[2])
+        if self._onset_offset_ms is not None:  # A9: the vocal-onset estimate until the engine has one
+            return self._publish(PROVISIONAL, self._onset_offset_ms, 0.5, 0, reason="vocal_onset")
         if self._align_emitting:  # engine lost / rejected its estimate: offset 0 (A7), never a legacy lock
             return self._publish(MEASURING, 0, 0.0, 0)
         return None
@@ -764,6 +789,112 @@ class AutoSync:
         else:
             self._pending = 0
         return LOCKED, self._locked_ms
+
+    # ------------------------------------------------------------------ A9 intro gate
+
+    def _setup_intro(self, info: dict | None) -> None:
+        self._intro = None
+        self._onset_offset_ms = None
+        self._vgate.reset()
+        if not info or not info.get("starts_ms") or not self._enabled or not self._capture:
+            return  # privacy: auto_sync off -> no capture, no gate
+        lrc_first = info["starts_ms"][0] / 1000.0
+        hints = info.get("hints") or {}
+        md, ld = info.get("media_duration_ms"), hints.get("lrc_duration_ms")
+        if not ld and info.get("ends_ms"):
+            ld = info["ends_ms"][-1]
+        D = (md - ld) / 1000.0 if md and ld else 0.0
+        title = (info.get("title") or "").lower()
+        mv = any(w in title for w in _MV_WORDS)
+        dpos = max(D, 0.0)
+        extra = GATE_MV_EXTRA_S if mv else 0.0  # MV: + 20 s / + 23 s instead of + 5 s / + 8 s
+        self._intro = {"lrc_first": lrc_first, "D": D, "mv": mv, "lo": lrc_first - GATE_EARLY_S,
+                       "hi": lrc_first + dpos + GATE_LATE_S + extra,
+                       "failsafe": lrc_first + dpos + GATE_FAILSAFE_S + extra,
+                       "state": "waiting", "last_fed": None, "coarse_kicked": False}
+        # with the pack: prior for the aligner (duration gap; MV titles: intros are common and long)
+        self._align.set_prior(dpos if (mv or D > 3.0) else 0.0, 4.0 if mv else 8.0)
+
+    def _intro_feed(self) -> None:
+        """Push the newest captured audio (by media time) into the vocal-onset gate."""
+        ring = self._ring
+        if ring is None or self._intro is None or self._intro["state"] != "waiting":
+            return
+        snap = ring.snapshot(1.0)
+        if snap is None:
+            return
+        x, start_wall = snap
+        end_wall = start_wall + x.shape[1] / ring.sr * 1000
+        use_from = self._usable_start_ms(start_wall, end_wall)
+        if use_from is None:
+            return
+        if use_from > start_wall:
+            cut = int((use_from - start_wall) / 1000 * ring.sr)
+            x, start_wall = x[:, cut:], use_from
+        m0 = self.media_time_s(start_wall)
+        if m0 is None or x.shape[1] == 0:
+            return
+        onset = self._vgate.push(x, ring.sr, m0)
+        it = self._intro
+        if onset is not None and not (it["lo"] <= onset <= it["hi"]):
+            self._vgate.reject()  # outside the plausible window (e.g. intro skit): next phrase start only
+
+    def _intro_tick(self, media_now: float | None) -> bool:
+        """A9 release rules. Returns True while the gate decides the published state."""
+        it = self._intro
+        if it is None or self._tid is None:
+            return False
+        if it["state"] == "released":
+            if self._onset_offset_ms is not None and self._align.offset_now(media_now or 0.0) is None:
+                self._publish(PROVISIONAL, self._onset_offset_ms, 0.5, 0, reason="vocal_onset")
+                return True
+            return False
+        # (1) an aligner offset exists (engine / cached): normal states
+        if media_now is not None and self._align.offset_now(media_now) is not None:
+            it["state"] = "released"
+            return False
+        # (2) sustained vocal onset inside the window
+        t_v = self._vgate.onset_s
+        if t_v is not None and self._align.mode == "on" and self._sep_reason() is None                 and not self._onset_agrees(t_v):
+            # with the pack: an onset that agrees with neither the first LRC line nor the duration-gap prior
+            # is likely an intro ad-lib -> keep waiting for the aligner (rule 1) or the next phrase start,
+            # still capped by the failsafe (stored-feature eval: lyrics > 0.3 s early 5 -> 1 of 36)
+            log.info("intro gate: onset at %.2f s does not match line 1 / duration gap: waiting", t_v)
+            self._vgate.reject()
+            t_v = None
+        if t_v is not None:
+            off = min(max(t_v + GATE_RELEASE_LAG_S - it["lrc_first"], -GATE_EARLY_S),
+                      it["hi"] - it["lrc_first"])
+            self._onset_offset_ms = int(round(off * 1000))
+            it["state"] = "released"
+            log.info("intro gate: vocals at %.2f s -> provisional %+d ms", t_v, self._onset_offset_ms)
+            self._align.set_prior(off, 4.0)
+            self._publish(PROVISIONAL, self._onset_offset_ms, 0.5, 0, reason="vocal_onset", force=True)
+            return True
+        # (3) failsafe: never hold lyrics past lrc_first + max(D, 0) + 8 s
+        if media_now is not None and media_now > it["failsafe"]:
+            it["state"] = "released"
+            log.info("intro gate: no vocal onset by %.1f s -> album timing", it["failsafe"])
+            self._publish(MEASURING, 0, 0.0, 0)  # the loop refines this (unavailable reason without the pack)
+            return False
+        self._publish(WAITING_VOCALS, 0, 0.0, 0)
+        return True
+
+    def _onset_agrees(self, t_v: float) -> bool:
+        it = self._intro
+        dv = t_v - it["lrc_first"]
+        if it["D"] > GATE_D_SIGNIFICANT_S:
+            return abs(dv - it["D"]) <= GATE_D_AGREE_S
+        return -GATE_LINE1_EARLY_S <= dv <= GATE_LINE1_LATE_S
+
+    def _intro_rearm_after_seek(self, media_now: float | None) -> None:
+        """Seek to before the first line with no offset established: wait for the vocals again."""
+        it = self._intro
+        if (it is None or media_now is None or media_now >= it["lrc_first"] or self._onset_offset_ms is not None
+                or self._align.offset_now(media_now) is not None):
+            return
+        self._vgate.reset()
+        it["state"] = "waiting"
 
     def _sep_reason(self) -> str | None:
         """Reason the separator cannot run (None = it can, or it does not say)."""
@@ -794,6 +925,11 @@ class AutoSync:
              "state": state}
         if state == UNAVAILABLE:  # why auto-sync is not running (UI text)
             p["reason"] = reason if reason in UNAVAILABLE_REASONS else "error"
+        elif reason is not None:
+            p["reason"] = reason  # e.g. provisional from the A9 vocal-onset gate: "vocal_onset"
+        if state == WAITING_VOCALS and self._intro is not None:
+            p["gate"] = {"lrc_first_ms": int(round(self._intro["lrc_first"] * 1000)),
+                         "window_end_ms": int(round(self._intro["failsafe"] * 1000))}
         last = self._last_emit
         if (not force and last is not None and last["track_id"] == p["track_id"] and last["state"] == state
                 and last.get("reason") == p.get("reason")
@@ -843,6 +979,7 @@ class AutoSync:
             return
         cached = info.get("cached") if info else None
         self._align_key = info.get("align_key") if info else None
+        self._setup_intro(info)
         if self._enabled and self._align.mode == "on" and self._align.cached is not None:
             # A8: replay of a known track/version: show the cached alignment at once (provisional), the
             # live engine verifies it (and replaces or drops it)
@@ -897,10 +1034,18 @@ class AutoSync:
                 playing = bool(latest and latest.get("track_id") == self._tid and latest.get("status") == "playing")
                 every = self._cadence()
                 why = self._sep_reason() if (self._enabled and info and info.get("starts_ms")) else None
-                if why is not None and self._tid is not None:
+                media_now = self.media_time_s(self._now()) if playing else None
+                if self._kick_intro:
+                    self._kick_intro = False
+                    self._intro_rearm_after_seek(media_now)
+                gating = self._intro is not None and self._intro["state"] == "waiting"
+                if not (playing and self._intro_tick(media_now)) and why is not None and self._tid is not None:
                     self._publish(UNAVAILABLE, 0, 0.0, 0, reason=why)  # deduplicated
+                infer = bool(why is None and self._sep.mode != "unavailable" and every is not None)
+                # capture runs for inference (pack) or for the A9 intro gate (core only); never when the user
+                # turned auto-sync off (self._enabled False: privacy switch)
                 want = bool(self._enabled and self._capture and info and info.get("starts_ms") and playing
-                            and why is None and self._sep.mode != "unavailable" and every is not None)
+                            and self._visible and (infer or gating))
                 if want and stream is None:
                     stream, pa_inst = self._open_stream()
                     if stream is None:
@@ -918,7 +1063,17 @@ class AutoSync:
                 if self._kick and want:  # seek / resume: next run as soon as a minimal window exists
                     self._kick = False
                     self._last_run = min(self._last_run, time.monotonic() - every + MIN_WINDOW_S)
-                if want and stream is not None and time.monotonic() - self._last_run >= every:
+                if want and stream is not None and gating:
+                    try:
+                        self._intro_feed()
+                    except Exception as e:
+                        log.debug("intro gate feed failed: %s", type(e).__name__)
+                it = self._intro
+                if (infer and it is not None and self._vgate.onset_s is not None and not it["coarse_kicked"]
+                        and media_now is not None and media_now >= self._vgate.onset_s + GATE_COARSE_AFTER_S):
+                    it["coarse_kicked"] = True  # first coarse alignment soon after the vocals start
+                    self._last_run = min(self._last_run, time.monotonic() - (every or 0.0))
+                if infer and want and stream is not None and time.monotonic() - self._last_run >= every:
                     self._last_run = time.monotonic()
                     self._cycle(info, every)
                 if self._align.mode == "on" and playing and self._align.result is not None:

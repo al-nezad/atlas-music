@@ -724,7 +724,8 @@ class LyricsService:
                            "texts": [str(l.get("text") or "") for l in timed],
                            "word_starts_ms": [[int(w["start_ms"]) for w in (l.get("words") or [])
                                                if isinstance(w.get("start_ms"), int)] for l in timed],
-                           "hints": hints or {}, "media_duration_ms": duration}
+                           "hints": hints or {}, "media_duration_ms": duration,
+                           "title": (self._track or {}).get("title") or ""}  # A9: MV titles weight the prior
 
     def _current(self, tid: str, gen: int) -> bool:
         return (not self._stopped and self._track is not None and self._track["track_id"] == tid

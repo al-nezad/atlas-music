@@ -90,6 +90,7 @@ class AlignLive:
                 and self.track is not None)
         self.gen = gen
         self.tid = (info or {}).get("track_id")
+        self.params.prior_center_s = None  # A9 prior is per track (set again by the intro gate)
         self.result = None
         self.locked_once = False
         self._prov = None
@@ -299,6 +300,11 @@ class AlignLive:
                 return c, float(self.cached.get("confidence", 0.5)), 0, "provisional"
             return None
         return int(round(s.offset_at(media_now_s - s.a) * 1000)), round(float(s.conf), 3), int(s.n_obs), state
+
+    def set_prior(self, center_s: float, sigma_s: float) -> None:
+        """A9: Gaussian prior on the offset (vocal onset / duration gap) for the aligner."""
+        self.params.prior_center_s = float(center_s)
+        self.params.prior_sigma_s = float(sigma_s)
 
     def agrees_with(self, offset_ms: int, media_now_s: float, tol_ms: int = 250) -> bool:
         """The engine's own best estimate (not rejected by its SPRT, >= 3 captured lines) is within tol_ms
