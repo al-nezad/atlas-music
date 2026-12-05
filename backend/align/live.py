@@ -79,10 +79,13 @@ class AlignLive:
         ld = ((info or {}).get("hints") or {}).get("lrc_duration_ms")
         self.lrc_duration_s = ld / 1000 if ld else None
 
-    def add_window(self, gen: int, vocal_db: np.ndarray, onset: np.ndarray | None, media_start_s: float) -> bool:
+    def add_window(self, gen: int, vocal_db: np.ndarray, onset: np.ndarray | None, media_start_s: float,
+                   phon: np.ndarray | None = None) -> bool:
         if not self.active or gen != self.gen or self.track is None or vocal_db is None or vocal_db.size == 0:
             return False
         self.track.write(media_start_s, vocal_db, onset)
+        if phon is not None:
+            self.track.write_phon(media_start_s, phon)
         return True
 
     def run(self, gen: int, media_now_s: float | None = None, legacy: dict | None = None) -> AlignResult | None:

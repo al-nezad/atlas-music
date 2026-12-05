@@ -12,6 +12,7 @@ align(fa, fb) -> Δ seconds with b_media = a_media + Δ (chroma coarse search, t
 from __future__ import annotations
 
 import numpy as np
+from pathlib import Path
 
 FPS = 100
 CHROMA_FPS = 10
@@ -115,7 +116,29 @@ def compute_features(x: np.ndarray, sr: int, with_vocals: bool = True) -> dict:
         v, vsr = demucs_vocals(x, sr)
         feats["vocal_env"] = rms_db(v, vsr).astype(np.float16)
         feats["onset_env"] = band_flux(v, vsr).astype(np.float16)
+        feats.update(phonetic_features(v, vsr))
     return feats
+
+
+PHON_FLAG = Path(__file__).resolve().parents[2] / ".eval" / "PHON_ON"
+
+
+def phonetic_features(vocals_mono, sr) -> dict:
+    """CTC phonetic posteriors from the alignment agent's backend.align.phonetic (only once QA has set the
+    .eval/PHON_ON flag after that module was confirmed ready). Never raises."""
+    if not PHON_FLAG.exists():
+        return {}
+    try:
+        from backend.align.phonetic import posteriors
+        r = posteriors(np.asarray(vocals_mono, dtype=np.float32), sr)
+        out = {"phon_post": np.asarray(r["phon_post"], dtype=np.float16),
+               "phon_fps": np.asarray(r["phon_fps"]),
+               "phon_labels": np.asarray(r["phon_labels"])}
+        return out
+    except Exception as e:  # features without phon_post are still valid for everything else
+        import sys
+        print(f"phonetic posteriors failed: {type(e).__name__}: {e}", file=sys.stderr)
+        return {"phon_error": np.asarray(f"{type(e).__name__}: {e}"[:200])}
 
 
 # ------------------------------------------------------------------ alignment

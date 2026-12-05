@@ -33,6 +33,7 @@ import numpy as np
 log = logging.getLogger("starlyrics.backend.sepworker")
 
 IDLE_S = 120.0
+PHONETIC = os.environ.get("STARLYRICS_PHONETIC", "0") == "1"  # wav2vec2 letter posteriors (off until validated on real singing)
 CHILD_IDLE_S = 180.0        # the child's own safety net
 START_TIMEOUT_S = 90.0      # torch import + model load (cold disk) can take a while
 REQ_TIMEOUT_S = 30.0
@@ -126,7 +127,15 @@ def _child_main() -> int:
             vdb = rms_db(voc, model.samplerate).astype(np.float32)
             on = spectral_flux(voc, model.samplerate).astype(np.float32)[: vdb.size]
             on = np.concatenate([on, np.zeros(vdb.size - on.size, np.float32)])
-            _write(stdout, {"id": rid, "gen": gen, "vocal_db": vdb, "onset": on,
+            phon = None
+            if PHONETIC:
+                try:  # CTC letter posteriors of the same vocals (after Demucs: GPU use stays sequential)
+                    from .phonetic import posteriors
+                    phon = posteriors(voc, model.samplerate)["phon_post"]
+                    peak = max(peak, torch.cuda.max_memory_allocated() / 2 ** 20)
+                except Exception as e:
+                    print(f"sepworker: phonetic failed: {type(e).__name__}", file=sys.stderr)
+            _write(stdout, {"id": rid, "gen": gen, "vocal_db": vdb, "onset": on, "phon": phon,
                             "ms": (time.perf_counter() - t0) * 1000, "peak_mib": peak})
         except Exception as e:
             _write(stdout, {"id": rid, "gen": gen, "error": type(e).__name__})
@@ -142,6 +151,7 @@ class SeparatorProcess:
         self.last_ms = 0.0
         self.peak_mib = 0.0
         self.last_onset: np.ndarray | None = None
+        self.last_phon: np.ndarray | None = None
         self.child_pid: int | None = None
         self.starts = 0
         self._idle_s = idle_s
@@ -246,6 +256,7 @@ class SeparatorProcess:
         """x: (channels, n) float32 -> (vocal dB envelope at 100 Hz, mode). Also sets last_onset."""
         t0 = time.perf_counter()
         self.last_onset = None
+        self.last_phon = None
         mode = self.load()
         if mode == "fallback":
             from ..autosync import band_envelope_db
@@ -279,6 +290,7 @@ class SeparatorProcess:
         self.peak_mib = float(m.get("peak_mib", 0.0))
         self.last_ms = (time.perf_counter() - t0) * 1000
         self.last_onset = np.asarray(m.get("onset")) if m.get("onset") is not None else None
+        self.last_phon = np.asarray(m.get("phon")) if m.get("phon") is not None else None
         return np.asarray(m["vocal_db"], dtype=np.float64), "cuda"
 
 

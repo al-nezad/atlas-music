@@ -86,10 +86,16 @@ class Params:
     prov_z: float = 1.5             # decoy z needed for the provisional state
     prov_obs: int = 3
     prov_band_s: float = 3.0
+    cusum: bool = False             # residual change-point split for edited videos (off until validated)
+    cusum_win_s: float = 30.0
+    cusum_gain: float = 6.0
+    cusum_min_obs: int = 4
+    cusum_max: int = 3
     prior_w: float = 0.6            # offset prior: w * N(expected, prior_sd) + (1 - w) * uniform
     prior_sd: float = 1.0
     balanced: bool = True
     w_sung: float = 0.7             # sung-on-silence must cost more than gap-on-silence earns
+    w_phon: float = 1.0             # weight of the phonetic (CTC letter posterior) evidence
     w_word: float = 0.0             # weight of the word-onset train (word_synced lyrics)
     onset_pool: int = 12            # frames; onset max-pool (LRC line starts jitter ~200 ms)
 
@@ -229,6 +235,59 @@ class _Evidence:
     def _idx(self, t: np.ndarray) -> np.ndarray:
         return np.clip(np.rint((t - self.prep.t0) * self.prep.fps).astype(np.int64), 0, self.N)
 
+    PARTS = 3
+
+    def phon_setup(self, tpl: Template) -> None:
+        """Per real line and line part: cumulative per-frame log-likelihood ratio of the CTC letter
+        posteriors under the part's expected letters vs the song-wide letter distribution."""
+        self.PC = None
+        prep, P = self.prep, self.P
+        if prep.phon is None or P.w_phon <= 0 or not tpl.texts or not any(tpl.texts):
+            return
+        from .phonetic import BLANK, SEP, line_profiles
+        post = prep.phon
+        known = np.isfinite(post).all(axis=1)
+        pk = np.where(known[:, None], post, 0.0)
+        nb = np.clip(1.0 - pk[:, BLANK] - pk[:, SEP], 0.0, 1.0)
+        let = pk[:, 2:] / np.maximum(nb, 1e-6)[:, None]
+        w = nb * known
+        if w.sum() < 5.0:
+            return
+        g = (let * w[:, None]).sum(axis=0) / w.sum() + 1e-4
+        prof = np.stack([line_profiles(t, self.PARTS)[:, 2:] for t in tpl.texts])  # n x parts x 27
+        has = prof.sum(axis=2) > 0                                                    # n x parts
+        cols = prof.reshape(-1, prof.shape[2]).T                                      # 27 x (n*parts)
+        num = let @ cols + 1e-3
+        den = (let @ g)[:, None] + 1e-3
+        llr = w[:, None] * np.log(num / den)                                          # T x (n*parts)
+        self.PC = np.concatenate([np.zeros((1, llr.shape[1])), np.cumsum(llr, axis=0)])
+        self.PK = np.concatenate([[0.0], np.cumsum(known.astype(np.float64))])
+        self.p_has = has
+        self.p_n = len(tpl.texts)
+
+    def phon_term(self, src: np.ndarray, starts: np.ndarray, sung_end: np.ndarray, off: np.ndarray) -> np.ndarray:
+        """Mean per-frame phonetic LLR over the line's sung span (3 parts in order), lines x lags."""
+        out = np.zeros(off.shape)
+        if getattr(self, "PC", None) is None:
+            return out
+        prep = self.prep
+        T = self.PC.shape[0] - 1
+        L = np.maximum(sung_end - starts, 0.3)
+        tot = np.zeros(off.shape)
+        cnt = np.zeros(off.shape)
+        for k in range(self.PARTS):
+            a = (starts + k * L / self.PARTS)[:, None] + off
+            b = (starts + (k + 1) * L / self.PARTS)[:, None] + off
+            ia = np.clip(np.rint((a - prep.phon_t0) * prep.phon_fps).astype(np.int64), 0, T)
+            ib = np.clip(np.rint((b - prep.phon_t0) * prep.phon_fps).astype(np.int64), 0, T)
+            col = (src * self.PARTS + k)
+            s = self.PC[ib, col[:, None]] - self.PC[ia, col[:, None]]
+            n = self.PK[ib] - self.PK[ia]
+            ok = self.p_has[src, k][:, None] & (n > 2)
+            tot += np.where(ok, s / np.maximum(n, 1.0), 0.0)
+            cnt += ok
+        return np.where(cnt > 0, tot / np.maximum(cnt, 1), 0.0)
+
     def words(self, word_lists: list, off: np.ndarray) -> np.ndarray:
         """Mean word-onset evidence per line (words after the first; lines without words -> 0)."""
         out = np.zeros(off.shape)
@@ -243,7 +302,7 @@ class _Evidence:
             out[r] = np.where(ok, self.W[np.clip(io, 0, self.N - 1)], 0.0).mean(axis=0)
         return out
 
-    def lines(self, s, conf_end, gap_lo, gap_hi, gap_before, off: np.ndarray, word_lists=None):
+    def lines(self, s, conf_end, gap_lo, gap_hi, gap_before, off: np.ndarray, word_lists=None, phon=None):
         """E (n x M), cover (n x M) for lines with offsets `off` (n x M, seconds)."""
         P, fps = self.P, self.prep.fps
         s = s[:, None]
@@ -273,6 +332,8 @@ class _Evidence:
         E = P.w_act * e_act + P.w_on * g * r
         if word_lists is not None and self.W is not None:
             E = E + P.w_word * self.words(word_lists, off)
+        if phon is not None and getattr(self, "PC", None) is not None:
+            E = E + P.w_phon * self.phon_term(phon[0], s[:, 0], phon[1], off)
         obs = cover >= P.min_cover
         return np.where(obs, E, 0.0), cover
 
@@ -282,8 +343,13 @@ class _Evidence:
         wl = None
         if tpl.has_words and tpl.word_starts:
             wl = [tpl.word_starts[i] for i in rows]
+        ph = None
+        if getattr(self, "PC", None) is not None:
+            src = tpl.src[rows] if tpl.src is not None else np.asarray(rows)
+            if src.size and int(np.max(src)) < self.p_n:
+                ph = (src, tpl.sung_end[rows])
         return self.lines(tpl.starts[rows], tpl.conf_end[rows], tpl.gap_lo[rows], tpl.gap_hi[rows],
-                          tpl.gap_before[rows], off, wl)
+                          tpl.gap_before[rows], off, wl, ph)
 
 
 # ====================================================================== DP
@@ -398,7 +464,8 @@ def _scaled(tpl: Template, r: float) -> Template:
         return tpl
     return Template(starts=tpl.starts * r, ends=tpl.ends * r, sung_end=tpl.sung_end * r, conf_end=tpl.conf_end * r,
                     gap_lo=tpl.gap_lo * r, gap_hi=tpl.gap_hi * r, gap_before=tpl.gap_before * r,
-                    word_starts=[np.asarray(w) * r for w in tpl.word_starts], has_words=tpl.has_words)
+                    word_starts=[np.asarray(w) * r for w in tpl.word_starts], has_words=tpl.has_words,
+                    texts=tpl.texts, src=tpl.src)
 
 
 def _theil_sen(t: np.ndarray, d: np.ndarray) -> float:
@@ -446,8 +513,11 @@ def _decoys(tpl: Template, rows: np.ndarray, rng: np.random.Generator, k: int) -
             src = np.concatenate([rows[:-1][perm], rows[-1:]])
             for k, i in enumerate(src):
                 words.append(np.asarray(tpl.word_starts[i]) - tpl.starts[i] + st[k])
+        src_rows = np.concatenate([rows[:-1][perm], rows[-1:]])
+        real_src = tpl.src[src_rows] if tpl.src is not None else src_rows
         out.append(Template(starts=st, ends=np.concatenate([st[1:], [st[-1] + 5]]), sung_end=se, conf_end=ce,
-                            gap_lo=glo, gap_hi=ghi, gap_before=gb, word_starts=words, has_words=hw))
+                            gap_lo=glo, gap_hi=ghi, gap_before=gb, word_starts=words, has_words=hw,
+                            texts=tpl.texts, src=real_src))
     return out
 
 
@@ -682,6 +752,59 @@ def _score_local(ev: _Evidence, tpl: Template, seg: Segment, rows: np.ndarray, p
     return float(zf * np.clip(margin / P.local_margin_full, 0.0, 1.0) * min(1.0, k / P.local_min_obs))
 
 
+def _cusum_split(path: np.ndarray, dels: np.ndarray, E: np.ndarray, cover: np.ndarray, grid: np.ndarray,
+                 P: Params) -> np.ndarray:
+    """Change-point check for edited videos (binary segmentation on the alignment likelihood).
+
+    Inside every run of kept lines, try every split point j: best constant lag for lines < j plus best
+    constant lag for lines >= j, against the best single lag for the run (lags within +-cusum_win_s of the
+    path; prefix sums over lines make this O(lines x lags)). The best split is taken if it gains more than
+    cusum_gain (a likelihood-ratio threshold, well above the Viterbi's own jump cost) and both sides have
+    >= cusum_min_obs captured lines; the scan recurses into both sides (max cusum_max splits). It catches
+    sustained shifts the Viterbi did not take when per-line evidence is weak; whether a resulting segment is
+    trusted is still decided by the normal segment tests."""
+    path = path.copy()
+    D = grid.size
+    K = int(round(P.cusum_win_s / P.grid_s))
+    obs = cover >= P.min_cover
+
+    def best_split(rows: np.ndarray):
+        if rows.size < 2 * P.cusum_min_obs:
+            return None
+        g0 = int(np.clip(round((float(np.median(path[rows])) - grid[0]) / P.grid_s), 0, D - 1))
+        lo, hi = max(0, g0 - K), min(D, g0 + K + 1)
+        Er = np.where(obs[rows, lo:hi], E[rows, lo:hi], 0.0)
+        C = np.concatenate([np.zeros((1, hi - lo)), np.cumsum(Er, axis=0)])
+        nobs = np.concatenate([[0], np.cumsum(obs[rows, g0])])
+        whole = float(C[-1].max())
+        best = None
+        for j in range(P.cusum_min_obs, rows.size - P.cusum_min_obs + 1):
+            if nobs[j] < P.cusum_min_obs or nobs[-1] - nobs[j] < P.cusum_min_obs:
+                continue
+            left, right = C[j], C[-1] - C[j]
+            gain = float(left.max() + right.max()) - whole
+            if best is None or gain > best[0]:
+                best = (gain, j, lo + int(np.argmax(left)), lo + int(np.argmax(right)))
+        if best is None or best[0] < P.cusum_gain or abs(best[2] - best[3]) * P.grid_s < P.seg_split_s:
+            return None
+        return best
+
+    kept = np.flatnonzero(~dels)
+    stack = [kept]
+    splits = 0
+    while stack and splits < P.cusum_max:
+        rows = stack.pop()
+        b = best_split(rows)
+        if b is None:
+            continue
+        _, j, gl, gr = b
+        path[rows[:j]] = grid[gl]
+        path[rows[j:]] = grid[gr]
+        splits += 1
+        stack += [rows[:j], rows[j:]]
+    return path
+
+
 def _decide(sg: Segment, P: Params, anchored: bool) -> str:
     """Two independent tests must agree before anything is shown with confidence:
       - the SPRT over cross-validated phrase units (global hypothesis), with a prior-odds surcharge for
@@ -757,6 +880,7 @@ def align(feats: dict, lines=None, *, template: Template | None = None, media_du
         res.elapsed_ms = (time.perf_counter() - t_start) * 1000
         return res
     ev = _Evidence(prep, P)
+    ev.phon_setup(tpl)
     lo, hi = lag_range(tpl, media_duration_s, lrc_duration_s, P)
     grid = np.arange(lo, hi + 1e-9, P.grid_s)
     d_prior = 0.0
@@ -772,8 +896,10 @@ def align(feats: dict, lines=None, *, template: Template | None = None, media_du
         path_r, dels_r, total = _viterbi(E_r, tr.starts, grid, prior, P)
         total -= P.rate_pen * abs(r - 1.0) / 0.01
         if best is None or total > best[0] + 1e-9:
-            best = (total, r, path_r, dels_r, cover_r)
-    _, rate, path, dels, cover = best
+            best = (total, r, path_r, dels_r, cover_r, E_r)
+    _, rate, path, dels, cover, E_best = best
+    if P.cusum:
+        path = _cusum_split(path, dels, E_best, cover, grid, P)
     res.rate = rate
 
     # segments: runs of kept lines without jumps (path offsets are relative to the rate-scaled lyric times)

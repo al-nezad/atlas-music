@@ -600,7 +600,8 @@ class AutoSync:
             return self._publish(UNAVAILABLE, 0, 0.0, 0)
         if self._align.active and mode == "cuda" and env.size:
             # same Demucs envelope feeds the global aligner (no extra GPU work)
-            self._align.add_window(gen, env, getattr(self._sep, "last_onset", None), media_start_s)
+            self._align.add_window(gen, env, getattr(self._sep, "last_onset", None), media_start_s,
+                                   getattr(self._sep, "last_phon", None))
         self._accumulate(env, media_start_s)
         if self._wide and self._lag_s is None:
             self._try_coarse(starts_s, ends_s)

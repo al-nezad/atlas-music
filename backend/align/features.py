@@ -119,6 +119,7 @@ class FeatureTrack:
         self.max_frames = int(max_s * fps)
         self.vocal_db = np.full(0, np.nan, np.float32)
         self.onset = np.full(0, np.nan, np.float32)
+        self.phon: np.ndarray | None = None  # (frames x 29) at PHON_FPS, NaN rows = unknown
         self.writes = 0
 
     def _grow(self, n: int) -> None:
@@ -155,6 +156,31 @@ class FeatureTrack:
         self.writes += 1
         return hi - lo
 
+    def write_phon(self, media_start_s: float, post: np.ndarray, fps: int = 50, trim_head_s: float = 0.5,
+                   trim_tail_s: float = 0.2) -> None:
+        post = np.asarray(post, dtype=np.float32)
+        if post.ndim != 2 or post.shape[0] == 0:
+            return
+        a = int(round(trim_head_s * fps))
+        b = post.shape[0] - int(round(trim_tail_s * fps))
+        base = int(round(media_start_s * fps))
+        lo, hi = base + a, base + b
+        cap = int(self.max_frames / self.fps * fps)
+        if hi <= 0 or lo >= cap or b <= a:
+            return
+        s0 = max(0, -lo)
+        lo, a = lo + s0, a + s0
+        hi = min(hi, cap)
+        b = a + (hi - lo)
+        if b <= a:
+            return
+        if self.phon is None:
+            self.phon = np.full((0, post.shape[1]), np.nan, np.float32)
+        if hi > self.phon.shape[0]:
+            extra = max(hi - self.phon.shape[0], 30 * fps)
+            self.phon = np.concatenate([self.phon, np.full((extra, post.shape[1]), np.nan, np.float32)])
+        self.phon[lo:hi] = post[a:b]
+
     @property
     def covered_s(self) -> float:
         return float(np.isfinite(self.vocal_db).sum()) / self.fps
@@ -162,7 +188,8 @@ class FeatureTrack:
     def feats(self) -> dict:
         has_on = bool(np.isfinite(self.onset).any())
         return {"t0": 0.0, "fps": self.fps, "vocal_db": self.vocal_db.astype(np.float64),
-                "onset": self.onset.astype(np.float64) if has_on else None}
+                "onset": self.onset.astype(np.float64) if has_on else None,
+                "phon": self.phon, "phon_t0": 0.0, "phon_fps": 50}
 
 
 # ====================================================================== npz loader (offline / QA files)
@@ -191,6 +218,10 @@ def load_npz(path) -> dict:
            "mix_db": to_db(z["mix_env"]) if "mix_env" in keys else None,
            "chroma": z["chroma"].astype(np.float32) if "chroma" in keys else None,
            "meta": {k: z[k].tolist() for k in keys if z[k].ndim == 0 and k not in ("fps", "t0_media_ms")}}
+    if "phon_post" in keys:
+        out["phon"] = z["phon_post"].astype(np.float32)
+        out["phon_fps"] = int(z["phon_fps"]) if "phon_fps" in keys else 50
+        out["phon_t0"] = t0
     if fps != FPS:
         out = resample_feats(out, FPS)
     return out
@@ -224,6 +255,9 @@ class Prepared:
     separation_db: float
     covered_s: float
     flux: np.ndarray | None = None  # vocal spectral flux, 0..2 (p95-normalised), 0 where unknown
+    phon: np.ndarray | None = None  # CTC posteriors (frames x 29), NaN rows unknown
+    phon_t0: float = 0.0
+    phon_fps: int = 50
 
 
 def otsu(x: np.ndarray, bins: int = 128) -> float:
@@ -306,5 +340,9 @@ def prepare(feats: dict, use_flux: bool = False, onset_db: bool = False) -> Prep
         act_c = np.zeros_like(act_c)
         onset = np.zeros_like(onset)
         flux = None
+    phon = feats.get("phon")
     return Prepared(t0=float(feats.get("t0", 0.0)), fps=fps, cov=cov, act=act, act_c=act_c, onset=onset,
-                    has_vocals=has, separation_db=sep, covered_s=n_cov / fps, flux=flux)
+                    has_vocals=has, separation_db=sep, covered_s=n_cov / fps, flux=flux,
+                    phon=None if phon is None else np.asarray(phon, dtype=np.float32),
+                    phon_t0=float(feats.get("phon_t0", feats.get("t0", 0.0))),
+                    phon_fps=int(feats.get("phon_fps", 50)))

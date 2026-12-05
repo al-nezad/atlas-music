@@ -182,3 +182,23 @@ class ProgressiveTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CusumTests(unittest.TestCase):
+    def test_cusum_recovers_an_edit_the_viterbi_refuses(self):
+        """With edits made prohibitively expensive in the Viterbi, the residual CUSUM still finds the cut."""
+        def cut(t):
+            if t < 70:
+                return t + 10
+            return None if t < 90 else t - 10
+        lines, f = song(1, cut, 190)
+        P = Params(p_jump=1e6, p_del_enter=1e6, cusum=True)
+        r = align(f, lines, media_duration_s=190, params=P)
+        after = [s for s in r.segments if s.lyr_t0 <= 120 <= s.lyr_t1 and s.n_obs >= 4]
+        before = [s for s in r.segments if s.lyr_t0 <= 40 <= s.lyr_t1 and s.n_obs >= 4]
+        self.assertTrue(after and before, r.summary())
+        self.assertAlmostEqual(after[0].offset_at(after[0].lyr_t0), -10 + BIAS, delta=0.3)
+        self.assertAlmostEqual(before[0].offset_at(before[0].lyr_t0), 10 + BIAS, delta=0.3)
+        r0 = align(f, lines, media_duration_s=190, params=Params(p_jump=1e6, p_del_enter=1e6))
+        self.assertFalse(any(s.lyr_t0 <= 40 <= s.lyr_t1 and abs(s.offset_at(40) - (10 + BIAS)) < 0.3
+                             for s in r0.segments))  # control: the Viterbi alone misses the first part

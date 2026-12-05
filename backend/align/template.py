@@ -31,6 +31,8 @@ class Template:
     gap_before: np.ndarray        # silence before the line (s), large for the first line
     word_starts: list = field(default_factory=list)
     has_words: bool = False
+    texts: list = field(default_factory=list)   # lyric text per line (phonetic evidence); may be empty
+    src: np.ndarray | None = None               # decoys: index of the real line each row comes from
 
     @property
     def n(self) -> int:
@@ -90,7 +92,7 @@ def build_template(lines=None, *, starts_ms=None, ends_ms=None, texts=None, word
     gap_hi = s - PRE_PAD_S
     return Template(starts=s, ends=e, sung_end=sung_end, conf_end=conf_end, gap_lo=gap_lo, gap_hi=gap_hi,
                     gap_before=np.where(np.isfinite(gap_before), gap_before, 99.0), word_starts=words,
-                    has_words=has_words)
+                    has_words=has_words, texts=[t or "" for t in tx])
 
 
 def lines_from_json(obj) -> list[dict]:

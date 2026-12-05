@@ -305,13 +305,22 @@ def title_ok(gsmtc_title: str, expected: str) -> bool:
     return bool(a) and (a == b or SequenceMatcher(None, a, b).ratio() >= 0.85)
 
 
+def _git_head() -> str | None:
+    try:
+        return subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, capture_output=True, text=True,
+                              timeout=10).stdout.strip() or None
+    except Exception:
+        return None
+
+
 def run_case(spec: dict) -> dict:
     """spec: {case, song:{artist,title}, kind, video:{id,title,channel,length_s}, capture_s}"""
     from backend.service import LyricsService
     case = spec["case"]
     cap_s = float(spec.get("capture_s", CAPTURE_S))
     row = {"case": case, "kind": spec["kind"], "song": spec["song"], "video": spec["video"],
-           "started": dt.datetime.now().isoformat(timespec="seconds"), "status": "error"}
+           "started": dt.datetime.now().isoformat(timespec="seconds"), "status": "error",
+           "git_head": _git_head()}
     events: list[tuple[float, str, dict | None]] = []
     ev_lock = threading.Lock()
 
@@ -423,8 +432,8 @@ def run_case(spec: dict) -> dict:
     syncs = []
     for (w, n, p) in evs:
         if n == "sync.auto" and p and p["track_id"] == tid:
-            syncs.append({"wall": round(w), "media_ms": media_at(clocks, tid, w), "offset_ms": p["offset_ms"],
-                          "conf": p["confidence"], "lines": p["lines"], "state": p["state"]})
+            syncs.append(dict({k: v for k, v in p.items() if k != "track_id"}, wall=round(w),
+                              media_ms=media_at(clocks, tid, w), conf=p.get("confidence")))
     row["sync"] = syncs
     locked = [s for s in syncs if s["state"] == "locked"]
     row["auto_final"] = syncs[-1] if syncs else None
@@ -434,6 +443,8 @@ def run_case(spec: dict) -> dict:
         a = svc._autosync
         row["autosync_runs"] = list(getattr(a, "runs", []))[-30:]
         row["autosync_coarse"] = list(getattr(a, "coarse", []))
+        al = getattr(a, "_align", None)
+        row["align_mode"] = getattr(al, "mode", None) if al is not None else "absent"
     except Exception:
         pass
     # ---- features: computed by the capture process (separate GIL) after playback
@@ -596,9 +607,12 @@ def lrc_durations(song: dict) -> list[float]:
 
 # ====================================================================== drivers
 
+CASE_TAG = ""  # appended to every case id (recapture passes, e.g. "__p1")
+
+
 def case_id(song: dict, kind: str, vid: str, rep: int = 0) -> str:
     base = re.sub(r"[^a-z0-9]+", "_", f"{song['artist']}_{song['title']}".lower()).strip("_")[:50]
-    return f"{base}__{kind}__{vid}" + (f"__r{rep}" if rep else "")
+    return f"{base}__{kind}__{vid}" + (f"__r{rep}" if rep else "") + CASE_TAG
 
 
 def run_pair(song: dict, capture_s: float, repeat_audio: bool = False) -> list[dict]:
@@ -648,6 +662,7 @@ def main(argv=None):
     r.add_argument("--max-pairs", type=int, default=1000)
     r.add_argument("--capture-s", type=float, default=CAPTURE_S)
     r.add_argument("--song-list", default=str(EVAL_DIR / "results" / "b3_songs.json"))
+    r.add_argument("--tag", default="")
     a = ap.parse_args(argv)
     for st in (sys.stdout, sys.stderr):
         try:
@@ -676,6 +691,8 @@ def main(argv=None):
             run_pair(song, a.capture_s, repeat_audio=(i == 0))
         return
     # run
+    global CASE_TAG
+    CASE_TAG = getattr(a, "tag", "") or ""
     hh, mm = (int(x) for x in a.until.split(":"))
     stop_at = dt.datetime.now().replace(hour=hh, minute=mm, second=0, microsecond=0)
     songs = json.loads(Path(a.song_list).read_text(encoding="utf-8"))
