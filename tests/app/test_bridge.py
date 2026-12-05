@@ -170,7 +170,7 @@ class BridgeTest(unittest.TestCase):
 
     def test_settings_update(self):
         res = self.call(env('settings.update', {'key': 'offset_ms', 'value': -300}))
-        self.assertEqual(res['payload']['data'], {'offset_ms': -300, 'mode': 'full', 'always_on_top': False, 'auto_sync': True})
+        self.assertEqual(res['payload']['data'], {'offset_ms': -300, 'mode': 'full', 'always_on_top': False, 'auto_sync': True, 'power_profile': 'balanced', 'start_with_windows': False, 'check_updates': True})
         self.assertEqual(self.hub.latest('settings.changed')['offset_ms'], -300)
         self.settings.flush()
         self.assertEqual(json.loads(self.settings.path.read_text())['offset_ms'], -300)
@@ -279,7 +279,7 @@ class BridgeTest(unittest.TestCase):
         self.hub.emit('clock.sync', {'track_id': 't2', 'seq': 3})
         res = self.call(env('app.get_state'))
         data = res['payload']['data']
-        self.assertEqual(set(data), {'track', 'lyrics', 'clock', 'playback', 'app', 'settings', 'sync'})
+        self.assertEqual(set(data), {'track', 'lyrics', 'clock', 'playback', 'app', 'settings', 'sync', 'pack', 'update'})
         self.assertEqual(data['track']['track_id'], 't2')      # emitted latest wins over backend snapshot
         self.assertEqual(data['clock']['seq'], 3)
         self.assertEqual(data['app'], {'status': 'ready', 'message': None})

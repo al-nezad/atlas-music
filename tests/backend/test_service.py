@@ -140,7 +140,7 @@ class ServiceTests(unittest.TestCase):
         self.assertTrue(any(p["track_id"] == tid and p["kind"] == "snap" for n, p in self.evs("clock.sync")))
         st = self.svc.command("app.get_state", {})
         self.assertTrue(st["ok"])
-        self.assertEqual(set(st["data"]), {"track", "lyrics", "clock", "playback", "app", "sync"})
+        self.assertEqual(set(st["data"]), {"track", "lyrics", "clock", "playback", "app", "sync", "pack"})
         self.assertEqual(st["data"]["lyrics"]["status"], LINE_SYNCED)
         self.assertEqual(st["data"]["app"]["status"], "ready")
         self.assertEqual(st["data"]["playback"]["track_id"], tid)

@@ -213,6 +213,17 @@ def session_locked() -> bool:
     return False
 
 
+SM_SHUTTINGDOWN = 0x2000
+
+
+def shutting_down() -> bool:
+    """True while Windows is logging off / shutting down (never cancel a close then)."""
+    try:
+        return bool(user32.GetSystemMetrics(SM_SHUTTINGDOWN))
+    except Exception:
+        return False
+
+
 def is_window(hwnd: int) -> bool:
     return bool(hwnd) and bool(user32.IsWindow(hwnd))
 

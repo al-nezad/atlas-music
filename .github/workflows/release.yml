@@ -1,0 +1,118 @@
+name: Build and release
+
+# Every push to main builds StarLyrics.exe + StarLyrics-Setup.exe on windows-latest, smoke-tests the exe,
+# silent-installs/uninstalls the setup, and publishes a GitHub release tagged v<VERSION> when VERSION
+# changed (no release for a version that already exists). The in-app update check (app/updater.py)
+# reads /releases/latest of this repo.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read          # only the release job gets write access
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  PYTHON_VERSION: "3.13"
+  PYINSTALLER_VERSION: "6.22.3"
+  PILLOW_VERSION: "13.0.0"
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - id: v
+        shell: pwsh
+        run: |
+          $v = (Get-Content VERSION -Raw).Trim()
+          if ($v -notmatch '^\d+\.\d+\.\d+$') { throw "bad VERSION '$v'" }
+          "version=$v" >> $env:GITHUB_OUTPUT
+      - name: Install requirements + build tools
+        run: |
+          python -m pip install --require-hashes -r requirements.txt
+          python -m pip install "pyinstaller==$env:PYINSTALLER_VERSION" "pillow==$env:PILLOW_VERSION"
+      - name: App tests
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: python -m unittest discover -s tests/app -t .
+      - name: Icon
+        run: python packaging/make_icon.py
+      - name: Build exe (onefile; no torch/demucs in the core)
+        run: python packaging/build.py --mode onefile --dist dist --work build
+      - name: Core exe must not contain torch/demucs (and must carry the worker data)
+        run: python packaging/check_core.py dist\StarLyrics.exe
+      - name: Smoke test (window, page ready, tray, single instance)
+        run: python packaging/smoke_test_windows.py "$PWD\dist\StarLyrics.exe"
+      - name: Frozen self-test (informational)
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $env:STARLYRICS_SELFTEST = "1"
+          $env:STARLYRICS_DATA_DIR = "$env:RUNNER_TEMP\sl-selftest"
+          $p = Start-Process -FilePath dist\StarLyrics.exe -PassThru -Wait
+          Get-Content "$env:RUNNER_TEMP\sl-selftest\local\selftest.json" -ErrorAction SilentlyContinue | Select-Object -First 400
+          exit $p.ExitCode
+      - name: Build installer (Inno Setup)
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          & $iscc /Qp "/DAppVersion=${{ steps.v.outputs.version }}" "/DSourceExe=$PWD\dist\StarLyrics.exe" "/DOutputDir=$PWD\dist" packaging\installer.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Test installer (silent install, check, uninstall)
+        run: python packaging/test_installer.py "$PWD\dist\StarLyrics-Setup.exe"
+      - name: Checksums
+        shell: pwsh
+        run: |
+          Move-Item dist\StarLyrics.exe "dist\StarLyrics-${{ steps.v.outputs.version }}-windows-x64.exe"
+          Get-FileHash dist\StarLyrics-Setup.exe, "dist\StarLyrics-${{ steps.v.outputs.version }}-windows-x64.exe" -Algorithm SHA256 |
+            ForEach-Object { "{0}  {1}" -f $_.Hash.ToLower(), (Split-Path $_.Path -Leaf) } | Set-Content dist\SHA256SUMS.txt
+          Get-Content dist\SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: |
+            dist/StarLyrics-Setup.exe
+            dist/StarLyrics-*-windows-x64.exe
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+
+  release:
+    needs: windows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.windows.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows
+          path: assets
+      - name: Publish release (only if v<VERSION> does not exist yet)
+        run: |
+          if gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "v$VERSION already released; bump VERSION to publish a new release."; exit 0
+          fi
+          cat > notes.md <<'NOTES'
+          **Windows: download `StarLyrics-Setup.exe` and run it.** Installs for your user (no admin), adds
+          StarLyrics to the Start menu, can be removed in Settings > Apps. Needs the Microsoft Edge WebView2
+          Runtime (preinstalled on most Windows 10/11 PCs). Prefer no install? `StarLyrics-<version>-windows-x64.exe`
+          runs as-is. Not code-signed yet, so SmartScreen may warn the first time ("More info" > "Run anyway").
+          Auto-sync (NVIDIA GPUs) downloads its optional pack on first use from inside the app.
+          NOTES
+          gh release create "v$VERSION" assets/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "StarLyrics v$VERSION" --notes-file notes.md --generate-notes

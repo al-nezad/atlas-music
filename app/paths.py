@@ -14,8 +14,23 @@ from pathlib import Path
 
 from . import APP_NAME
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
+import sys
+
+FROZEN = bool(getattr(sys, 'frozen', False))
+# Source run: the repo root. PyInstaller: the bundle's data root (onefile: the _MEI temp dir,
+# onedir: <app>\_internal); frontend/, assets/, VERSION and contracts/fixtures are added as data.
+REPO_ROOT = Path(getattr(sys, '_MEIPASS', '') or Path(__file__).resolve().parent.parent)
 FRONTEND_INDEX = REPO_ROOT / 'frontend' / 'index.html'
+ICON_FILE = REPO_ROOT / 'assets' / 'starlyrics.ico'
+VERSION_FILE = REPO_ROOT / 'VERSION'
+
+
+def app_version() -> str:
+    try:
+        v = VERSION_FILE.read_text(encoding='utf-8').strip()
+        return v if v and len(v) < 32 else '0.0.0'
+    except OSError:
+        return '0.0.0'
 
 
 @dataclass(frozen=True)

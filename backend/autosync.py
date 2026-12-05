@@ -68,6 +68,13 @@ MAX_ACT_FRAMES = ACT_FPS * 300
 
 MEASURING, LOCKED, UNAVAILABLE = "measuring", "locked", "unavailable"
 PROVISIONAL = "provisional"  # A7
+# A8 schedule (seconds between analysis runs, 'on' mode) and lifecycle
+CADENCE_SEARCH_S = 3.0        # no estimate yet
+CADENCE_PROVISIONAL_S = 6.0   # provisional / cached offset being verified
+CADENCE_LOCKED_S = 20.0
+CADENCE_STRONG_S = 30.0       # locked with confidence >= 0.9
+VISIBLE_IDLE_S = 120.0        # worker idle timeout while visible
+HIDDEN_GRACE_S = {"performance": 120.0, "balanced": 45.0, "battery": 20.0}
 
 
 # ====================================================================== pure signal processing
@@ -456,12 +463,18 @@ class AutoSync:
     def __init__(self, emit: Callable[[str, dict | None], None], get_track_lines: Callable[[], dict | None], *,
                  store: Callable[[str, dict], None] | None = None, separator: VocalEnvelope | None = None,
                  capture: bool = True, now_ms: Callable[[], float] = lambda: time.time() * 1000,
-                 on_switch: Callable[[str, dict], None] | None = None):
+                 on_switch: Callable[[str, dict], None] | None = None,
+                 store_align: Callable[[str, dict], None] | None = None):
         """get_track_lines() -> None or {"track_id", "starts_ms": [int] | None, "key": str | None,
         "cached": {"offset_ms","confidence","lines","deltas"} | None}. store(key, record) persists a lock."""
         self._emit_cb = emit
         self._get = get_track_lines
         self._on_switch = on_switch  # (track_id, alternative) -> service shows that lyrics version
+        self._store_align = store_align  # (key, record) -> A8 alignment cache
+        self._align_key: str | None = None
+        self._visible = True
+        self._profile = "balanced"
+        self._kick = False
         self._store = store
         # Demucs runs in a worker process (backend.align.sepworker): the app process never imports torch
         self._sep = separator if separator is not None else _default_separator()
@@ -534,6 +547,39 @@ class AutoSync:
     def on_clock(self, payload: dict | None) -> None:
         if payload:
             self._clock.append(dict(payload))
+            if payload.get("kind") == "snap" and payload.get("track_id") == self._tid:
+                self._kick = True  # seek / resume: re-measure soon (event-triggered schedule)
+
+    def set_visible(self, visible: bool) -> None:
+        """A8: hidden -> no new inference at once; the worker is terminated after the profile's grace."""
+        self._visible = bool(visible)
+        self._apply_worker_grace()
+
+    def set_power_profile(self, profile: str) -> None:
+        self._profile = profile if profile in HIDDEN_GRACE_S else "balanced"
+        self._apply_worker_grace()
+
+    def _apply_worker_grace(self) -> None:
+        sep = self._sep
+        if hasattr(sep, "_idle_s"):
+            sep._idle_s = HIDDEN_GRACE_S[self._profile] if not self._visible else VISIBLE_IDLE_S
+
+    def _cadence(self) -> float | None:
+        """Seconds between analysis runs (A8 confidence-driven schedule); None = no inference now."""
+        if not self._visible:
+            return None
+        if self._align.mode != "on":
+            return align_live.SPARSE_EVERY_S if self._align.sparse() else RUN_EVERY_S
+        res = self._align.result
+        locked = res is not None and res.ok
+        if self._profile == "battery" and locked:
+            return None  # battery: inference only until the first lock
+        if locked:
+            conf = max((sg.conf for sg in res.segments if sg.locked), default=0.0)
+            return CADENCE_STRONG_S if conf >= 0.9 else CADENCE_LOCKED_S
+        if (res is not None and res.provisional) or self._align.cached is not None:
+            return CADENCE_PROVISIONAL_S
+        return CADENCE_SEARCH_S
 
     # ------------------------------------------------------------------ media-time mapping
 
@@ -637,6 +683,14 @@ class AutoSync:
                 align_res = self._align.run(gen, media_now, {"state": state, "offset_ms": off, "conf": conf, "n": n})
             except Exception as e:  # the experimental engine must never break the baseline
                 log.warning("align run failed: %s", type(e).__name__)
+            if self._store_align is not None and self._align_key and self._align.mode == "on":
+                cr = self._align.cache_record()
+                if cr is not None and cr[0] != self._align.stored_sig:
+                    self._align.stored_sig = cr[0]
+                    try:
+                        self._store_align(self._align_key, cr[1])
+                    except Exception as e:
+                        log.warning("align cache store failed: %s", type(e).__name__)
             req = self._align.switch_request
             if req is not None and self._align.mode == "on" and self._on_switch is not None and self._tid:
                 self._align.switch_request = None
@@ -762,6 +816,16 @@ class AutoSync:
         if self._tid is None:
             return
         cached = info.get("cached") if info else None
+        self._align_key = info.get("align_key") if info else None
+        if self._enabled and self._align.mode == "on" and self._align.cached is not None:
+            # A8: replay of a known track/version: show the cached alignment at once (provisional), the
+            # live engine verifies it (and replaces or drops it)
+            now = self.media_time_s(self._now()) or 0.0
+            off_c = self._align.cached_offset(now)
+            if off_c is not None:
+                self._align_emitting = True
+                self._publish(PROVISIONAL, off_c, float(self._align.cached.get("confidence", 0.5)), 0, force=True)
+                return
         if not self._enabled:
             self._publish(UNAVAILABLE, 0, 0.0, 0, force=True)
         elif cached and isinstance(cached.get("deltas"), dict) and self._align.mode != "on":
@@ -804,8 +868,9 @@ class AutoSync:
                     self._switch_track(info)
                 latest = self._clock[-1] if self._clock else None
                 playing = bool(latest and latest.get("track_id") == self._tid and latest.get("status") == "playing")
+                every = self._cadence()
                 want = bool(self._enabled and self._capture and info and info.get("starts_ms") and playing
-                            and self._sep.mode != "unavailable")
+                            and self._sep.mode != "unavailable" and every is not None)
                 if want and stream is None:
                     stream, pa_inst = self._open_stream()
                     if stream is None:
@@ -820,10 +885,12 @@ class AutoSync:
                         stream = pa_inst = None
                 else:
                     idle_since = None
-                every = align_live.SPARSE_EVERY_S if self._align.sparse() else RUN_EVERY_S
+                if self._kick and want:  # seek / resume: next run as soon as a minimal window exists
+                    self._kick = False
+                    self._last_run = min(self._last_run, time.monotonic() - every + MIN_WINDOW_S)
                 if want and stream is not None and time.monotonic() - self._last_run >= every:
                     self._last_run = time.monotonic()
-                    self._cycle(info)
+                    self._cycle(info, every)
                 if self._align.mode == "on" and playing and self._align.result is not None:
                     try:
                         self._align_publish(self.media_time_s(self._now()))
@@ -840,9 +907,10 @@ class AutoSync:
             if halt is not None:
                 halt()
 
-    def _cycle(self, info: dict) -> None:
+    def _cycle(self, info: dict, every: float = RUN_EVERY_S) -> None:
         ring = self._ring
-        win = align_live.SPARSE_WINDOW_S if self._align.sparse() else WINDOW_S
+        # features accumulate per track, so a run only needs the new audio plus some context
+        win = min(WINDOW_S, max(MIN_WINDOW_S, every + 4.0))
         snap = ring.snapshot(win) if ring is not None else None
         if snap is None:
             return

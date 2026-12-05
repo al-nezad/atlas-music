@@ -244,6 +244,39 @@ class LyricsCache:
             return None
         return d
 
+    def get_align(self, key: str) -> dict | None:
+        """A8 alignment cache (global aligner): {"v", "offset_ms", "confidence", "segments": [...]}. Same
+        table as the legacy sync cache, keys start with 'align|'. Strictly validated (numbers only)."""
+        if self._conn is None or not isinstance(key, str) or not key.startswith("align|"):
+            return None
+        try:
+            row = self._conn.execute("SELECT payload FROM autosync WHERE key = ?", (fix_surrogates(key),)).fetchone()
+        except sqlite3.DatabaseError as e:
+            log.warning("align cache read failed (%s)", type(e).__name__)
+            return None
+        if row is None:
+            return None
+        try:
+            d = json.loads(row[0])
+        except ValueError:
+            return None
+        num = (int, float)
+        if (not isinstance(d, dict) or isinstance(d.get("offset_ms"), bool) or not isinstance(d.get("offset_ms"), int)
+                or abs(d["offset_ms"]) > 150_000 or not isinstance(d.get("confidence"), num)
+                or not isinstance(d.get("segments"), list) or len(d["segments"]) > 16):
+            return None
+        for sg in d["segments"]:
+            if (not isinstance(sg, dict) or any(not isinstance(sg.get(k), num) or isinstance(sg.get(k), bool)
+                                                for k in ("t0", "t1", "a", "b", "tm"))
+                    or abs(sg["a"]) > 150 or abs(sg["b"]) > 0.2):
+                return None
+        return d
+
+    def put_align(self, key: str, record: dict) -> bool:
+        if not isinstance(key, str) or not key.startswith("align|"):
+            return False
+        return self.put_sync(key, record)
+
     def put_sync(self, key: str, record: dict) -> bool:
         if self._conn is None or not isinstance(key, str) or not isinstance(record, dict):
             return False

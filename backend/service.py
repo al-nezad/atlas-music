@@ -52,6 +52,7 @@ EVENT_KEYS = {
     "playback": "playback.state",
     "app": "app.state",
     "sync": "sync.auto",
+    "pack": "autosync.pack",
 }
 _AUTO = object()  # sentinel: create the real AutoSync when the real GSMTC source is used
 
@@ -154,6 +155,7 @@ class LyricsService:
         now_ms: Callable[[], int] = _wall_ms,
         poll_interval: float = POLL_INTERVAL_S,
         autosync: Any = _AUTO,
+        pack: Any = _AUTO,
     ):
         self._emit_cb = emit
         self._cache_dir = Path(cache_dir)
@@ -196,8 +198,15 @@ class LyricsService:
             if media is None:  # real GSMTC playback -> real loopback audio to measure against
                 from .autosync import AutoSync
                 autosync = AutoSync(self._emit, lambda: self._sync_info, store=self._store_sync,
-                                    on_switch=self._switch_version)
+                                    on_switch=self._switch_version, store_align=self._store_align)
         self._autosync = autosync
+        # A8 Auto-sync pack (download / install / remove of the inference runtime)
+        if pack is _AUTO:
+            pack = None
+            if media is None:
+                from .runtime.pack import PackManager
+                pack = PackManager(self._emit)
+        self._pack = pack
 
     # ================================================================== public API
 
@@ -213,6 +222,8 @@ class LyricsService:
                 self._autosync.start()
             except Exception as e:
                 log.warning("autosync start failed: %s", type(e).__name__)
+        if self._pack is not None:  # announce absent / unsupported / ready without blocking the caller
+            threading.Thread(target=self._pack_refresh, name="starlyrics-pack-state", daemon=True).start()
 
     def stop(self) -> None:
         with self._lock:
@@ -240,6 +251,12 @@ class LyricsService:
                 self._autosync.stop(timeout=max(0.05, JOIN_TIMEOUT_S - (time.monotonic() - t0)))
             except Exception:
                 pass
+
+    def _pack_refresh(self) -> None:
+        try:
+            self._pack.refresh()
+        except Exception as e:
+            log.warning("pack state check failed: %s", type(e).__name__)
 
     def set_auto_sync(self, enabled: bool) -> None:
         """Setting `auto_sync` (A5). False: no capture for sync, auto offset 0. Thread-safe."""
@@ -269,6 +286,23 @@ class LyricsService:
         self._emit("lyrics.loaded", lyrics_payload(track_id, status, lines, match))
         hints = {"lrc_duration_ms": alt.get("lrc_duration_ms"), "switched": True, "alternatives": []}
         await self._arm_autosync(track_id, gen, status, lines, match, self._track.get("duration_ms"), hints)
+
+    def _store_align(self, key: str, record: dict) -> None:
+        """AutoSync thread: persist an aligner lock (A8 alignment cache) on the cache worker."""
+        db = self._db
+        if db is not None and not self._stopped:
+            db._q.put((db.cache.put_align, (key, record), lambda _res: None))
+
+    def set_visible(self, visible: bool) -> None:
+        """A8 lifecycle: window hidden/minimized -> no new inference; the worker is terminated after the power
+        profile's grace period. Thread-safe."""
+        if self._autosync is not None and hasattr(self._autosync, "set_visible"):
+            self._autosync.set_visible(bool(visible))
+
+    def set_power_profile(self, profile: str) -> None:
+        """A8: performance | balanced | battery (battery: inference only until the first lock). Thread-safe."""
+        if self._autosync is not None and hasattr(self._autosync, "set_power_profile"):
+            self._autosync.set_power_profile(str(profile))
 
     def _store_sync(self, key: str, record: dict) -> None:
         """Called from the AutoSync thread: persist a locked offset on the cache worker (fire and forget)."""
@@ -332,6 +366,19 @@ class LyricsService:
             if isinstance(pos, bool) or not isinstance(pos, int) or not 0 <= pos <= MAX_SEEK_MS:
                 return _err(INVALID_ARGUMENT)
             return self._call(lambda: self._player("seek", pos))
+
+        if name in ("autosync.pack_install", "autosync.pack_cancel", "autosync.pack_remove"):
+            if payload:
+                return _err(INVALID_ARGUMENT)
+            if self._pack is None:
+                return _err(NOT_SUPPORTED)
+            action = name.rsplit("_", 1)[1]
+            if action == "install":
+                return _ok(self._pack.install())
+            if action == "cancel":
+                return _ok(self._pack.cancel(wait=0.0))
+            threading.Thread(target=self._pack.remove, name="starlyrics-pack-remove", daemon=True).start()
+            return _ok({"removing": True})
 
         if name == "lyrics.retry":
             if set(payload) != {"track_id"}:
@@ -663,7 +710,15 @@ class LyricsService:
         if not self._current(tid, gen):
             return
         timed = [l for l in lines if isinstance(l.get("start_ms"), int) and isinstance(l.get("end_ms"), int)]
+        from .align.live import align_cache_key  # A8 alignment cache
+        akey = align_cache_key(match.get("lrclib_id"), timed, duration)
+        acached = None
+        if self._db is not None:
+            acached = await self._db.call(asyncio.get_running_loop(), self._db.cache.get_align, akey)
+        if not self._current(tid, gen):
+            return
         self._sync_info = {"track_id": tid, "starts_ms": [int(l["start_ms"]) for l in timed],
+                           "align_key": akey, "align_cached": acached,
                            "ends_ms": [int(l["end_ms"]) for l in timed], "key": key, "cached": cached,
                            # for the global aligner's template (sung-length estimate, word onset trains)
                            "texts": [str(l.get("text") or "") for l in timed],

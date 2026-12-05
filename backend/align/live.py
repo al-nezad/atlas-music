@@ -37,6 +37,22 @@ HOLD_S = 0.15            # a held lock follows its segment while the estimate st
 PROVISIONAL = False       # run-to-run agreement rule (superseded by the SPRT provisional state)
 
 
+# A8 alignment cache: bump when the engine, features or models change in a way that moves offsets
+ALIGNER_VERSION = "eng3+htdemucs+w2v2b960h"
+CACHE_DROP_COVER_S = 60.0   # a cached offset the engine cannot confirm after this much audio is dropped
+CACHE_AGREE_S = 0.25
+
+
+def align_cache_key(lrclib_id, lines: list, media_duration_ms) -> str:
+    """LRCLIB id + lyrics content hash (line starts + texts) + media duration bucket (3 s) + aligner version."""
+    import hashlib
+    h = hashlib.sha1()
+    for l in lines:
+        h.update((f"{l.get('start_ms')}|{l.get('text') or ''}" + chr(10)).encode("utf-8", "surrogatepass"))
+    bucket = "na" if not media_duration_ms else str(int(round(media_duration_ms / 3000)))
+    return f"align|{lrclib_id}|{h.hexdigest()[:16]}|{bucket}|{ALIGNER_VERSION}"
+
+
 def mode_from_env() -> str:
     m = (os.environ.get("STARLYRICS_ALIGN") or "on").strip().lower()
     return m if m in MODES else "on"
@@ -56,6 +72,8 @@ class AlignLive:
         self.locked_once = False
         self._prov = None
         self._held = None
+        self.cached = None
+        self.stored_sig = None
         self.alts: list = []
         self._alt_runs = 0
         self._alt_streak = (None, 0)
@@ -81,6 +99,11 @@ class AlignLive:
         else:
             self.track = FeatureTrack(gen)
         self.template = None
+        self.cached = None
+        rec = (info or {}).get("align_cached")
+        if isinstance(rec, dict) and rec.get("segments"):
+            self.cached = rec
+        self.stored_sig = None
         self.alts = []
         self._alt_runs = 0
         self._alt_streak = (None, 0)
@@ -130,6 +153,7 @@ class AlignLive:
         if PROVISIONAL:
             self._prov = provisional(res, self._prov)
         self._hold(res)
+        self._verify_cache(res)
         try:
             self._check_alternatives(res, gen)
         except Exception as e:
@@ -207,11 +231,62 @@ class AlignLive:
                 res.ok, res.reason = True, "held"
                 return
 
+    def cached_offset(self, media_now_s: float) -> int | None:
+        rec = self.cached
+        if not rec:
+            return None
+        segs = rec["segments"]
+        best = segs[0]
+        for sg in segs:
+            if sg["t0"] + sg["a"] + sg["b"] * (sg["t0"] - sg["tm"]) - 1.0 <= media_now_s:
+                best = sg
+        t_lyr = media_now_s - best["a"]
+        return int(round((best["a"] + best["b"] * (t_lyr - best["tm"])) * 1000))
+
+    def cache_record(self) -> tuple | None:
+        """(signature, record) of the current lock for the A8 cache, or None."""
+        res = self.result
+        if res is None or not res.ok:
+            return None
+        segs = [sg for sg in res.segments if sg.locked]
+        if not segs:
+            return None
+        rec = {"v": 1, "offset_ms": int(round(segs[0].offset_at(segs[0].lyr_t0) * 1000)),
+               "confidence": round(float(max(sg.conf for sg in segs)), 3),
+               "segments": [{"t0": round(sg.lyr_t0, 3), "t1": round(sg.lyr_t1, 3), "a": round(sg.a, 4),
+                             "b": round(sg.b, 5), "tm": round(sg.tm, 3)} for sg in segs[:16]]}
+        sig = tuple(int(round(sg.a * 20)) for sg in segs)  # 50 ms resolution
+        return sig, rec
+
+    def _verify_cache(self, res: AlignResult) -> None:
+        """Cached offsets are shown immediately (provisional) and verified by the live engine: an engine lock
+        replaces them; a confident engine estimate elsewhere, or no support after CACHE_DROP_COVER_S of
+        audio, drops them (then measuring / 0)."""
+        if self.cached is None:
+            return
+        if res.ok:
+            self.cached = None
+            return
+        if self.track is not None and self.track.covered_s >= CACHE_DROP_COVER_S:
+            segs = [sg for sg in res.segments if sg.n_obs >= 3 and sg.sprt != "rejected"]
+            ok = False
+            for sg in segs:
+                c = self.cached_offset(sg.media_t0 + 1.0)
+                if c is not None and abs(sg.offset_at(sg.lyr_t0) * 1000 - c) <= CACHE_AGREE_S * 1000:
+                    ok = True
+            if not ok:
+                log.info("align: cached offset not confirmed by %.0f s of audio: dropped", self.track.covered_s)
+                self.cached = None
+
     def offset_now(self, media_now_s: float) -> tuple[int, float, int, str] | None:
         """(offset_ms, confidence, lines, state) for the playback position: the locked segment there, else a
-        provisional one (A7 `provisional`), else None (nothing trustworthy -> caller shows measuring / 0)."""
+        provisional one (A7 `provisional`), else the A8 cached offset (provisional), else None (nothing
+        trustworthy -> caller shows measuring / 0)."""
         res = self.result
         if res is None:
+            c = self.cached_offset(media_now_s)
+            if c is not None:
+                return c, float(self.cached.get("confidence", 0.5)), 0, "provisional"
             return None
         s = res.segment_at_media(media_now_s)
         state = "locked"
@@ -219,6 +294,9 @@ class AlignLive:
             s = res.segment_at_media(media_now_s, provisional=True)
             state = "provisional"
         if s is None:
+            c = self.cached_offset(media_now_s)
+            if c is not None:
+                return c, float(self.cached.get("confidence", 0.5)), 0, "provisional"
             return None
         return int(round(s.offset_at(media_now_s - s.a) * 1000)), round(float(s.conf), 3), int(s.n_obs), state
 

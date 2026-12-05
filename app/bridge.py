@@ -41,6 +41,7 @@ class Bridge:
         self._window = window_ops
         self.on_ready: Callable[[], None] | None = None   # hook (self-test / diagnostics)
         self.on_setting_changed: Callable[[str, Any], None] | None = None   # App (auto_sync -> service)
+        self.open_release_page: Callable[[], bool] | None = None   # App: opens the updater's URL only
 
     def set_window_ops(self, ops: WindowOps) -> None:
         self._window = ops
@@ -102,6 +103,15 @@ class Bridge:
             if self._window is None or not self._window.minimize():
                 return P.err('WINDOW_OPERATION_FAILED')
             return P.ok({})
+        if name == 'app.open_release_page':
+            # Never takes a URL from the page: the App opens the URL its own update check found.
+            if self.open_release_page is None:
+                return P.err('NOT_SUPPORTED')
+            try:
+                return P.ok({}) if self.open_release_page() else P.err('NOT_SUPPORTED')
+            except Exception as e:
+                log.error('open_release_page failed: %s', type(e).__name__)
+                return P.err('INTERNAL_ERROR')
         if name == 'window.close':
             if self._window is None:
                 return P.err('WINDOW_OPERATION_FAILED')
@@ -148,6 +158,10 @@ class Bridge:
         snap = self._settings.snapshot()
         self._hub.emit('settings.changed', snap)
         return snap
+
+    def apply_setting(self, key: str, value: Any) -> dict:
+        """Same path as `settings.update` from the page (tray menu uses it)."""
+        return self._settings_update(key, value)
 
     def _settings_update(self, key: str, value: Any) -> dict:
         try:

@@ -19,23 +19,24 @@ PHON_FPS = 50
 BLANK, SEP = 0, 1
 _IDX = {c: i for i, c in enumerate(LABELS)}
 
-_model = None
+_models: dict = {}
 
 
-def _load(device: str = "cuda"):
-    global _model
-    if _model is None:
+def _load(device: str = "cuda", half: bool = False):
+    key = (device, half)
+    if key not in _models:
         import torchaudio
-        _model = torchaudio.pipelines.WAV2VEC2_ASR_BASE_960H.get_model().to(device).eval()
-    return _model
+        m = torchaudio.pipelines.WAV2VEC2_ASR_BASE_960H.get_model().to(device).eval()
+        _models[key] = m.half() if half else m
+    return _models[key]
 
 
-def posteriors(vocals: np.ndarray, sr: int, device: str = "cuda", chunk_s: float = 10.0) -> dict:
+def posteriors(vocals: np.ndarray, sr: int, device: str = "cuda", chunk_s: float = 10.0, half: bool = False) -> dict:
     """Separated vocals (mono float) -> {phon_post (T x 29 float16, softmax), phon_fps, phon_labels}.
     Processed in chunk_s pieces (1 s context each side) to bound GPU memory."""
     import torch
     import torchaudio
-    model = _load(device)
+    model = _load(device, half)
     x = torch.from_numpy(np.ascontiguousarray(vocals, dtype=np.float32))
     if sr != 16000:
         x = torchaudio.functional.resample(x, sr, 16000)
@@ -54,6 +55,8 @@ def posteriors(vocals: np.ndarray, sr: int, device: str = "cuda", chunk_s: float
         for a in range(0, n, step):
             lo, hi = max(0, a - ctx), min(n, a + step + ctx)
             seg = x[lo:hi].to(device).unsqueeze(0)
+            if half:
+                seg = seg.half()
             if seg.shape[1] < 800:
                 continue
             em, _ = model(seg)

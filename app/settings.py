@@ -17,7 +17,9 @@ from typing import Any
 
 log = logging.getLogger('starlyrics.settings')
 
-DEFAULTS: dict[str, Any] = {'offset_ms': 0, 'mode': 'full', 'always_on_top': False, 'auto_sync': True}
+DEFAULTS: dict[str, Any] = {'offset_ms': 0, 'mode': 'full', 'always_on_top': False, 'auto_sync': True,
+                            'power_profile': 'balanced', 'start_with_windows': False, 'check_updates': True}
+POWER_PROFILES = ('performance', 'balanced', 'battery')
 OFFSET_MIN, OFFSET_MAX = -2000, 2000
 MODES = ('full', 'mini')
 MAX_FILE_BYTES = 64 * 1024
@@ -48,9 +50,13 @@ def validate_value(key: str, value: Any) -> Any:
         if value not in MODES or not isinstance(value, str):
             raise SettingsError('bad mode')
         return value
-    if key in ('always_on_top', 'auto_sync'):
+    if key in ('always_on_top', 'auto_sync', 'start_with_windows', 'check_updates'):
         if not isinstance(value, bool):
             raise SettingsError(f'{key} must be bool')
+        return value
+    if key == 'power_profile':
+        if not isinstance(value, str) or value not in POWER_PROFILES:
+            raise SettingsError('bad power_profile')
         return value
     raise SettingsError('unknown key')
 

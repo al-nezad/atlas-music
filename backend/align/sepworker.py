@@ -33,6 +33,9 @@ import numpy as np
 log = logging.getLogger("starlyrics.backend.sepworker")
 
 IDLE_S = 120.0
+# fp16 wav2vec2: posteriors match fp32 (99.8 % argmax agreement, mean |diff| 1e-4) and GPU peak drops 937 -> 774
+# MiB, but the fp16 CUDA kernels raise the worker working set 1285 -> 2047 MiB (target <= 1.5 GB): off by default
+PHON_FP16 = os.environ.get("STARLYRICS_PHON_FP16", "0") == "1"
 PHONETIC = os.environ.get("STARLYRICS_PHONETIC", "1") != "0"  # wav2vec2 letter posteriors (on: wrong-song locks 0.19 % of 1040 trials)
 CHILD_IDLE_S = 180.0        # the child's own safety net
 START_TIMEOUT_S = 90.0      # torch import + model load (cold disk) can take a while
@@ -63,6 +66,19 @@ def _read(stream):
 
 # ====================================================================== child
 
+def _trim_working_set() -> None:
+    """Return pages touched only while loading (weights staging, import-time data) to the OS."""
+    try:
+        import ctypes
+        import gc
+        gc.collect()
+        k = ctypes.windll.kernel32
+        k.GetCurrentProcess.restype = ctypes.c_void_p
+        ctypes.windll.psapi.EmptyWorkingSet(ctypes.c_void_p(k.GetCurrentProcess()))
+    except Exception:
+        pass
+
+
 def _child_main() -> int:
     os.environ.setdefault("HF_HUB_OFFLINE", "1")  # weights are cached; never contact the network
     stdin, stdout = sys.stdin.buffer, sys.stdout.buffer
@@ -72,7 +88,8 @@ def _child_main() -> int:
         import torch  # noqa: F811
         if torch.cuda.is_available():
             from demucs.pretrained import get_model
-            model = get_model("htdemucs")
+            repo = os.environ.get("STARLYRICS_DEMUCS_REPO")  # A8 pack: local weights, never download
+            model = get_model("htdemucs", repo=Path(repo)) if repo else get_model("htdemucs")
             model.to("cuda").eval()
             mode = "cuda"
         else:
@@ -80,6 +97,7 @@ def _child_main() -> int:
     except Exception as e:  # torch / demucs missing or broken
         print(f"sepworker: separation unavailable: {type(e).__name__}", file=sys.stderr)
     _write(stdout, {"op": "hello", "mode": mode, "pid": os.getpid()})
+    _trim_working_set()
     if mode != "cuda":
         return 0
     from demucs.apply import apply_model
@@ -131,7 +149,7 @@ def _child_main() -> int:
             if PHONETIC:
                 try:  # CTC letter posteriors of the same vocals (after Demucs: GPU use stays sequential)
                     from .phonetic import posteriors
-                    phon = posteriors(voc, model.samplerate)["phon_post"]
+                    phon = posteriors(voc, model.samplerate, half=PHON_FP16)["phon_post"]
                     peak = max(peak, torch.cuda.max_memory_allocated() / 2 ** 20)
                 except Exception as e:
                     print(f"sepworker: phonetic failed: {type(e).__name__}", file=sys.stderr)
@@ -155,7 +173,7 @@ class SeparatorProcess:
         self.child_pid: int | None = None
         self.starts = 0
         self._idle_s = idle_s
-        self._python = python or sys.executable
+        self._python = python  # None: resolved by backend.runtime.pack.worker_launch (dev venv or A8 pack)
         self._proc: subprocess.Popen | None = None
         self._q: queue.Queue = queue.Queue()
         self._last_used = 0.0
@@ -165,9 +183,17 @@ class SeparatorProcess:
     # -------------------------------------------------------------- lifecycle
     def _start(self) -> str:
         flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-        env = dict(os.environ, HF_HUB_OFFLINE="1", PYTHONIOENCODING="utf-8")
+        if self._python:  # explicit interpreter (tests / tools)
+            spec = {"argv": [self._python, "-m", "backend.align.sepworker"], "cwd": str(ROOT), "env": {}}
+        else:  # A8: dev venv with torch, else the installed Auto-sync pack's python.exe + shipped worker source
+            from ..runtime.pack import worker_launch
+            spec = worker_launch()
+            if spec is None:
+                log.info("separation worker unavailable: Auto-sync pack not installed")
+                return "unavailable"
+        env = dict(os.environ, HF_HUB_OFFLINE="1", PYTHONIOENCODING="utf-8", **spec["env"])
         try:
-            proc = subprocess.Popen([self._python, "-m", "backend.align.sepworker"], cwd=str(ROOT),
+            proc = subprocess.Popen(spec["argv"], cwd=spec["cwd"],
                                     stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                                     env=env, creationflags=flags)
         except Exception as e:

@@ -35,6 +35,8 @@ EVENT_TO_STATE_KEY = {
     'app.state': 'app',
     'settings.changed': 'settings',
     'sync.auto': 'sync',            # PROTOCOL A5
+    'autosync.pack': 'pack',        # PROTOCOL A8
+    'app.update': 'update',         # PROTOCOL A8 (store.js)
 }
 KNOWN_EVENTS = frozenset(EVENT_TO_STATE_KEY) | {'app.error', 'audio.pulse'}
 LOSSY_EVENTS = frozenset({'audio.pulse'})   # latest-only slot, never queued, never in snapshots
@@ -147,8 +149,12 @@ def _settings_update(p: dict) -> dict:
     key, value = p['key'], p['value']
     if key == 'offset_ms':
         return {'key': key, 'value': _int(value, OFFSET_MIN, OFFSET_MAX)}
-    if key in ('always_on_top', 'auto_sync'):
+    if key in ('always_on_top', 'auto_sync', 'start_with_windows', 'check_updates'):
         if not isinstance(value, bool):
+            raise Invalid()
+        return {'key': key, 'value': value}
+    if key == 'power_profile':
+        if not isinstance(value, str) or value not in ('performance', 'balanced', 'battery'):
             raise Invalid()
         return {'key': key, 'value': value}
     raise Invalid()  # 'mode' goes through window.set_mode only
@@ -171,10 +177,15 @@ VALIDATORS = {
     'settings.update': _settings_update,
     'window.set_mode': _set_mode,
     'window.minimize': _empty,
+    'autosync.pack_install': _empty,   # A8, handled by the lyrics service
+    'autosync.pack_cancel': _empty,
+    'autosync.pack_remove': _empty,
     'window.close': _empty,
+    'app.open_release_page': _empty,   # A8: opens only the URL our own update check found
 }
 BACKEND_COMMANDS = frozenset({'player.toggle_play_pause', 'player.next', 'player.previous',
-                              'player.seek', 'lyrics.retry'})
+                              'player.seek', 'lyrics.retry',
+                              'autosync.pack_install', 'autosync.pack_cancel', 'autosync.pack_remove'})
 
 
 def normalize_backend_result(res: Any) -> dict:

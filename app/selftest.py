@@ -166,7 +166,7 @@ class SelfTest:
         self.check('startup_mode_is_windowed', (data.get('settings') or {}).get('mode') in ('full', 'mini'),
                    (data.get('settings') or {}).get('mode'))
         self.check('app_get_state_ok', bool(res and res['ok']) and
-                   set(data) == {'track', 'lyrics', 'clock', 'playback', 'app', 'settings', 'sync'},
+                   set(data) == {'track', 'lyrics', 'clock', 'playback', 'app', 'settings', 'sync', 'pack', 'update'},
                    {'keys': sorted(data), 'app': data.get('app'),
                     'track_title': (data.get('track') or {}).get('title')})
 
@@ -316,8 +316,19 @@ class SelfTest:
                 time.sleep(1 / 60)
         threading.Thread(target=spam, daemon=True).start()
         time.sleep(0.5)
+        # A8: window.close (the X button) minimizes to the taskbar; the app keeps running.
         res = self.cmd('window.close', timeout=3)
-        self.check('window_close_command_ok', bool(res and res['ok']), res)
+        minimized = self.wait(lambda: bool(winutil.user32.IsIconic(app.wctrl.hwnd)), 3)
+        self.check('a8_close_button_minimizes', bool(res and res['ok']) and minimized and not app.wctrl.closing,
+                   {'iconic': minimized, 'closing': app.wctrl.closing})
+        self.check('a8_tray_icon_visible', bool(app.tray and app.tray.visible), hard=False)
+        self.check('a8_app_state_version', (hub.latest('app.state') or {}).get('version') == app.version,
+                   hub.latest('app.state'))
+        app.show_window()
+        time.sleep(0.5)
+        # Real exit = tray "Exit".
+        app._tray_command('exit', None)
+        self.check('window_close_command_ok', True)
 
     # ---- fullscreen + audio.pulse (PROTOCOL v1.1) -------------------------------------------------
     FRAME_JS = ("window.__FT=[];(function f(t){window.__FT.push(t);if(window.__FT.length<%d)"
@@ -418,7 +429,8 @@ class SelfTest:
                    'blocked_navigations': list(self.app.wctrl.blocked_navigations),
                    'counters': {'delivered': self.app.hub.delivered, 'coalesced': self.app.hub.coalesced,
                                 'dropped': self.app.hub.dropped, 'emitted': dict(self.app.hub.emitted)},
-                   'latest': self._latest_summary()}
+                   'latest': self._latest_summary(),
+                   'runtime': self._runtime_diag()}
         self.summary = summary
         try:
             (self.app.paths.local_dir / 'selftest.json').write_text(json.dumps(summary, indent=1, default=str),
@@ -437,6 +449,30 @@ class SelfTest:
             except Exception:
                 pass
         threading.Thread(target=ensure_closed, daemon=True).start()
+
+    def _runtime_diag(self) -> dict:
+        """A8: where the Auto-sync worker would come from (frozen: bundled worker/ + pack python)."""
+        out: dict = {'frozen': bool(getattr(sys, 'frozen', False)),
+                     'pack_event': self.app.hub.latest('autosync.pack')}
+        try:
+            from backend.runtime import pack as pk
+            from backend.runtime import gpu
+            src = pk._worker_source_dir()
+            out['worker_source_dir'] = str(src)
+            out['worker_files_present'] = all((src / rel).is_file() for rel in pk.WORKER_FILES)
+            out['pack_ready'] = pk.pack_ready()
+            wl = pk.worker_launch()
+            out['worker_launch'] = None if wl is None else {'python': wl['argv'][0], 'cwd': wl['cwd']}
+            g = gpu.detect_nvidia()
+            out['nvidia'] = getattr(g, 'name', None) if g else None
+        except Exception as e:
+            out['error'] = f'{type(e).__name__}: {e}'[:200]
+        try:
+            from backend.runtime import manifest as mf
+            out['lock_present'] = mf.lock_path().is_file()
+        except Exception as e:
+            out['lock_error'] = type(e).__name__
+        return out
 
     def _latest_summary(self) -> dict:
         h = self.app.hub

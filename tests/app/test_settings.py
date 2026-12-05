@@ -29,7 +29,7 @@ class SettingsTest(unittest.TestCase):
         s.update('always_on_top', True)
         s.flush()
         s2 = SettingsStore(self.path)
-        self.assertEqual(s2.load(), {'offset_ms': 250, 'mode': 'mini', 'always_on_top': True, 'auto_sync': True})
+        self.assertEqual(s2.load(), {'offset_ms': 250, 'mode': 'mini', 'always_on_top': True, 'auto_sync': True, 'power_profile': 'balanced', 'start_with_windows': False, 'check_updates': True})
         leftovers = [p.name for p in self.path.parent.iterdir() if p.name != 'settings.json']
         self.assertEqual(leftovers, [])   # no temp files left behind
 
@@ -61,7 +61,7 @@ class SettingsTest(unittest.TestCase):
         self.path.write_text('[1,2]', encoding='utf-8')
         self.assertEqual(SettingsStore(self.path).load(), DEFAULTS)
         self.path.write_text(json.dumps({'offset_ms': 99999, 'mode': 'mini', 'always_on_top': 'yes', 'x': 1}))
-        self.assertEqual(SettingsStore(self.path).load(), {'offset_ms': 0, 'mode': 'mini', 'always_on_top': False, 'auto_sync': True})
+        self.assertEqual(SettingsStore(self.path).load(), {'offset_ms': 0, 'mode': 'mini', 'always_on_top': False, 'auto_sync': True, 'power_profile': 'balanced', 'start_with_windows': False, 'check_updates': True})
 
     def test_oversize_file_rejected(self):
         self.path.parent.mkdir(parents=True)

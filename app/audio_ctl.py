@@ -37,6 +37,8 @@ def decide(state: dict, running: bool) -> tuple[bool, str]:
     """Pure gate policy -> (should_run, reason)."""
     if not state.get('fullscreen'):
         return False, 'not fullscreen'
+    if state.get('battery'):
+        return False, 'battery power profile'       # A8: beat border off on battery
     if state.get('locked'):
         return False, 'session locked'
     if state.get('iconic') or not state.get('visible'):

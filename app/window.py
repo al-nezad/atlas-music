@@ -64,6 +64,7 @@ class WindowController:
         self.on_audio_state: Callable[[dict], None] | None = None
         self.on_external_mode: Callable[[str], None] | None = None    # OS left fullscreen (Bridge)
         self.on_closing: Callable[[], None] | None = None             # App: stop producers (GUI thread)
+        self.allow_close: Callable[[], bool] | None = None            # App: False -> close minimizes
         self._prev_windowed = 'full'
         self._fs_watch_gen = 0
         self._settings = settings
@@ -161,7 +162,14 @@ class WindowController:
         ny = max(wy, min(y + (h - nh) // 2, wy + wh - nh))
         return winutil.set_window_pos(self._hwnd, nx, ny, nw, nh)
 
-    def _on_closing(self, window) -> None:
+    def _on_closing(self, window):
+        # A8: X / Alt+F4 / window.close minimize to the taskbar; only a real exit (tray Exit, session
+        # end, uninstaller) closes. Returning False cancels pywebview's close.
+        if self.allow_close is not None and not self.allow_close():
+            if winutil.IS_WINDOWS and self._hwnd:
+                winutil.user32.ShowWindow(self._hwnd, 6)      # SW_MINIMIZE (GUI thread, synchronous)
+            log.info('close requested -> minimized to the taskbar')
+            return False
         self._closing = True
         self._fs_watch_gen += 1
         if self.on_closing:

@@ -30,7 +30,10 @@ from .autosync_ctl import AutoSyncSwitch
 from .bridge import Bridge
 from .hardening import HardeningError, TeardownRaceFilter, TruncatingFilter, install_all, make_server_class
 from .delivery import EventHub
-from .paths import FRONTEND_INDEX, resolve_paths
+from . import startup
+from .paths import FRONTEND_INDEX, ICON_FILE, app_version, resolve_paths
+from .tray import Tray
+from .updater import Updater, is_release_url
 from .settings import SettingsStore
 from .window import BACKGROUND, FULL_SIZE, MIN_SIZE, MINI_SIZE, WindowController
 
@@ -54,6 +57,19 @@ MSG_BLOCKED = (
     "Another program holds StarLyrics' single-instance lock, but no StarLyrics window was found. "
     'Close other copies (Task Manager) or sign out and back in, then try again.')
 MSG_FRONTEND_MISSING = 'StarLyrics is incomplete: the frontend files are missing.\n\nReinstall the app.'
+
+
+def mutex_name(selftest: bool = False) -> str:
+    """The installer's AppMutex is MUTEX_NAME (real installs). Test isolation: a self-test gets its own
+    name, and a redirected data dir (STARLYRICS_DATA_DIR: tests, smoke test, benchmarks) is its own
+    instance namespace, so it never collides with the user's running app."""
+    if selftest:
+        return MUTEX_NAME + '.selftest.%d' % os.getpid()
+    data = os.environ.get('STARLYRICS_DATA_DIR')
+    if data:
+        import hashlib
+        return MUTEX_NAME + '.data-' + hashlib.sha1(os.path.normcase(os.path.abspath(data)).encode()).hexdigest()[:12]
+    return MUTEX_NAME
 
 
 def _env_flag(name: str) -> bool:
@@ -103,10 +119,21 @@ class App:
         self.wctrl = WindowController(self.settings, self.hub, debug=debug, on_fatal=self._fatal)
         self.bridge.set_window_ops(self.wctrl)
         self.audio = AudioController(self.hub.emit)
-        self.wctrl.on_audio_state = self.audio.apply      # SEC-16/19 gate
+        # SEC-16/19 gate (+ A8: no beat capture on the battery profile)
+        self.wctrl.on_audio_state = lambda st: self.audio.apply(
+            dict(st, battery=self.settings.get('power_profile') == 'battery'))
         self.autosync = AutoSyncSwitch(lambda: self.service, lambda: self.settings.get('auto_sync'),
                                        winutil.session_locked)
-        self.bridge.on_setting_changed = lambda k, v: self.autosync.refresh() if k == 'auto_sync' else None
+        self.version = app_version()
+        self.hub.app_version = self.version
+        self.bridge.on_setting_changed = self._setting_changed
+        self.bridge.open_release_page = self.open_release_page
+        self.updater = Updater(self.version, on_change=self._update_changed)
+        self.tray: Tray | None = None
+        self._exiting = False
+        self._visible: bool | None = None
+        self._opener = os.startfile
+        self.wctrl.allow_close = lambda: self._exiting or winutil.shutting_down()
         self.settings.on_save_error = self._settings_save_failed
         self.wctrl.on_external_mode = self.bridge.mode_changed_externally
         self.window = None
@@ -140,6 +167,8 @@ class App:
         log.info('shutting down')
         self.audio.stop('shutdown')
         self.autosync.stop()
+        if self.tray is not None:
+            self.tray.stop()
         self.hub.stop()
         svc, self.service = self.service, None
         if svc is not None:
@@ -174,6 +203,133 @@ class App:
             except Exception:
                 pass
         threading.Thread(target=stop_capture, name='starlyrics-closing', daemon=True).start()
+
+    # ---- A8: settings side effects, tray, updates, lifecycle -----------------------------------
+    def _call_service(self, method: str, *args) -> bool:
+        svc = self.service
+        fn = getattr(svc, method, None) if svc is not None else None
+        if fn is None:
+            return False
+        try:
+            fn(*args)
+            return True
+        except Exception as e:
+            log.warning('service.%s failed: %s', method, type(e).__name__)
+            return False
+
+    def _setting_changed(self, key: str, value) -> None:
+        if key == 'auto_sync':
+            self.autosync.refresh()
+        elif key == 'power_profile':
+            self._call_service('set_power_profile', value)
+            self.wctrl._ops.put((self.wctrl._notify_audio, [], threading.Event()))   # re-evaluate beat gate
+        elif key == 'start_with_windows':
+            startup.set_enabled_async(bool(value), done=lambda ok, err: self._startup_done(bool(value), ok, err))
+        elif key == 'check_updates' and value:
+            self.updater.check()
+
+    def _startup_done(self, want: bool, ok: bool, err) -> None:
+        if ok:
+            log.info('start with Windows %s', 'enabled' if want else 'disabled')
+            return
+        log.warning('start with Windows could not be changed: %s', err)
+        try:
+            self.settings.update('start_with_windows', startup.is_enabled())
+        except Exception:
+            pass
+        self.hub.emit('settings.changed', self.settings.snapshot())
+        self.hub.emit('app.error', {'code': 'STARTUP_SHORTCUT_FAILED', 'recoverable': True,
+                                    'message': 'Could not change "Start with Windows".'})
+
+    def reconcile_startup(self) -> None:
+        """The Startup-folder shortcut is the truth (the installer task or the user may have changed it)."""
+        try:
+            actual = startup.is_enabled()
+            if actual != self.settings.get('start_with_windows'):
+                self.settings.update('start_with_windows', actual)
+        except Exception as e:
+            log.warning('startup reconcile failed: %s', type(e).__name__)
+
+    def _update_changed(self, info: dict) -> None:
+        payload = self.updater.payload()
+        if payload:
+            self.hub.emit('app.update', payload)
+        if info.get('manual') and self.tray is not None:
+            if info['state'] == 'available':
+                self.tray.notify('StarLyrics', 'Update available: v%s' % info['latest'])
+            elif info['state'] == 'none':
+                self.tray.notify('StarLyrics', "You're up to date (v%s)." % self.version)
+            else:
+                self.tray.notify('StarLyrics', "Couldn't check for updates right now.")
+
+    def open_release_page(self) -> bool:
+        """Opens only the URL our own update check found (never one from the page)."""
+        p = self.updater.payload()
+        url = p and p.get('url')
+        if not url or not is_release_url(url):
+            return False
+        self._opener(url)
+        log.info('opened release page')
+        return True
+
+    def tray_state(self) -> dict:
+        s = self.settings.snapshot()
+        p = self.updater.payload()
+        return {'auto_sync': s.get('auto_sync'), 'power_profile': s.get('power_profile'),
+                'start_with_windows': s.get('start_with_windows'),
+                'update_latest': p['latest'] if p else None}
+
+    def _tray_command(self, name: str, value) -> None:
+        if name == 'show':
+            self.show_window()
+        elif name in ('auto_sync', 'power_profile', 'start_with_windows'):
+            threading.Thread(target=self.bridge.apply_setting, args=(name, value), daemon=True).start()
+        elif name == 'check_updates':
+            self.updater.check(manual=True)
+        elif name == 'open_update':
+            self.open_release_page()
+        elif name in ('exit', 'endsession'):
+            log.info('exit requested (%s)', name)
+            self.request_exit()
+
+    def start_tray(self) -> bool:
+        self.tray = Tray(str(ICON_FILE), self.tray_state, self._tray_command)
+        ok = self.tray.start()
+        if not ok:
+            log.warning('tray icon unavailable: %s', self.tray.error)
+        return ok
+
+    def show_window(self) -> None:
+        hwnd = self.wctrl.hwnd
+        if not hwnd:
+            return
+        if winutil.user32.IsIconic(hwnd):
+            winutil.user32.ShowWindow(hwnd, 9)     # SW_RESTORE
+        else:
+            winutil.user32.ShowWindow(hwnd, 5)     # SW_SHOW
+        winutil.user32.SetForegroundWindow(hwnd)
+
+    def request_exit(self) -> None:
+        self._exiting = True
+
+        def close():
+            try:
+                self.window.destroy()
+            except Exception as e:
+                log.error('destroy failed: %s', type(e).__name__)
+        threading.Thread(target=close, name='starlyrics-exit', daemon=True).start()
+
+    def visibility_watch(self) -> None:
+        """A8 lifecycle: tell the backend when the window is minimized/hidden or visible again."""
+        while not self._shutdown_done and not self.wctrl.closing:
+            hwnd = self.wctrl.hwnd
+            if hwnd:
+                vis = bool(winutil.user32.IsWindowVisible(hwnd)) and not winutil.user32.IsIconic(hwnd)
+                if vis != self._visible:
+                    self._visible = vis
+                    log.info('window %s', 'visible' if vis else 'minimized/hidden')
+                    threading.Thread(target=self._call_service, args=('set_visible', vis), daemon=True).start()
+            time.sleep(0.5)
 
     def _settings_save_failed(self) -> None:
         # SEC-14: debounced saves can't fail the command that caused them; tell the UI once.
@@ -257,7 +413,7 @@ def main(argv: list[str] | None = None) -> int:
         os.environ['STARLYRICS_DATA_DIR'] = tempfile.mkdtemp(prefix='starlyrics-selftest-')
 
     # Before logging: a second instance must not write to (or rotate) the running instance's log.
-    instance = winutil.SingleInstance(MUTEX_NAME + ('.selftest.%d' % os.getpid() if selftest else ''))
+    instance = winutil.SingleInstance(mutex_name(selftest))
     if not instance.acquired:
         # SEC-09: only a real StarLyrics window counts; the first instance may still be starting.
         deadline = time.monotonic() + 2.5
@@ -283,7 +439,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     setup_logging(paths.log_file, debug)
     log.info('StarLyrics %s starting (python %s, debug=%s, selftest=%s, fake=%s)',
-             __version__, sys.version.split()[0], debug, selftest, fake)
+             app_version(), sys.version.split()[0], debug, selftest, fake)
 
     try:
         if not FRONTEND_INDEX.is_file():
@@ -316,6 +472,13 @@ def main(argv: list[str] | None = None) -> int:
                 app.shutdown()
                 return 7
         threading.Thread(target=app._ready_watchdog, name='starlyrics-watchdog', daemon=True).start()
+        app.reconcile_startup()
+        app.start_tray()
+        threading.Thread(target=app.visibility_watch, name='starlyrics-visibility', daemon=True).start()
+        if app.settings.get('check_updates') and not selftest and not _env_flag('STARLYRICS_NO_UPDATE_CHECK'):
+            t = threading.Timer(3.0, app.updater.check)
+            t.daemon = True
+            t.start()
 
         func, args = None, None
         if selftest:

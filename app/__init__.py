@@ -2,4 +2,4 @@
 
 APP_NAME = 'StarLyrics'
 WINDOW_TITLE = 'StarLyrics'
-__version__ = '0.1.0'
+__version__ = '0.0.0'   # real value: app.paths.app_version() (file VERSION)

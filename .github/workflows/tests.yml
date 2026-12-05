@@ -1,0 +1,40 @@
+name: Tests
+
+# Unit tests on every push / PR (no build, no release). Windows only: the app uses Win32/WinRT/WebView2.
+on:
+  push:
+    branches: ["**"]
+    tags-ignore: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install pinned requirements (hash-locked)
+        run: python -m pip install --require-hashes -r requirements.txt
+      - name: Compile check (warnings are errors)
+        run: >
+          python -W error -c "import glob, os, py_compile, tempfile;
+          d = tempfile.mkdtemp();
+          files = ['run.py'] + glob.glob('app/*.py') + glob.glob('backend/**/*.py', recursive=True) + glob.glob('packaging/*.py') + glob.glob('tests/**/*.py', recursive=True);
+          [py_compile.compile(f, cfile=os.path.join(d, '%d.pyc' % i), doraise=True) for i, f in enumerate(files)];
+          print('compiled', len(files), 'files')"
+      - name: App tests
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: python -m unittest discover -s tests/app -t . -v
+      - name: Backend tests
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: python -m unittest discover -s tests/backend -t . -v

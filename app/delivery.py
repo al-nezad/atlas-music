@@ -55,6 +55,7 @@ class EventHub:
         self.pulses_delivered = 0
         self.pulses_overwritten = 0
         self.pulse_eval_ms: collections.deque = collections.deque(maxlen=600)
+        self.app_version: str | None = None   # set by the App (VERSION file)
         self.emitted: dict[str, int] = {}   # per-event-name counts (names only, no payloads)
         if autostart:
             self.start()
@@ -111,6 +112,8 @@ class EventHub:
         if name in LOSSY_EVENTS:
             self._emit_lossy(name, payload)
             return
+        if name == 'app.state' and isinstance(payload, dict) and self.app_version:
+            payload = dict(payload, version=self.app_version)     # A8: version in app.state
         try:
             # Freeze the payload (callers may mutate their dicts later) and prove it serializes.
             frozen_json = dumps(payload)
@@ -210,19 +213,23 @@ class EventHub:
         with self._cond:
             data: dict[str, Any] = {}
             if isinstance(base, dict):
-                for key in ('track', 'lyrics', 'clock', 'playback', 'app', 'sync'):
+                for key in ('track', 'lyrics', 'clock', 'playback', 'app', 'sync', 'pack', 'update'):
                     if key in base:
                         data[key] = base[key]
             for event, key in EVENT_TO_STATE_KEY.items():
                 if key != 'settings' and event in self._latest:
                     data[key] = self._latest[event]
-            for key in ('track', 'lyrics', 'clock', 'playback', 'sync'):
+            for key in ('track', 'lyrics', 'clock', 'playback', 'sync', 'pack', 'update'):
                 data.setdefault(key, None)
             if not isinstance(data.get('app'), dict):
                 data['app'] = dict(DEFAULT_APP_STATE)   # never null: the frozen store maps null -> ready
+            if self.app_version:
+                data['app'] = dict(data['app'], version=self.app_version)
             data['settings'] = dict(settings)
             self._latest['settings.changed'] = dict(settings)
             self._queue.clear()               # the snapshot supersedes anything queued
+            if not self._ready:
+                log.info('ready signal: page connected (generation %d)', self._gen)
             self._ready = True
             self._hold_until = time.monotonic() + self._first_delay
             self._cond.notify_all()
