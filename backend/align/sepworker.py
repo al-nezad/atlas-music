@@ -174,6 +174,8 @@ class SeparatorProcess:
         self.starts = 0
         self._idle_s = idle_s
         self._python = python  # None: resolved by backend.runtime.pack.worker_launch (dev venv or A8 pack)
+        self.unavailable_reason: str | None = None
+        self._avail: tuple | None = None
         self._proc: subprocess.Popen | None = None
         self._q: queue.Queue = queue.Queue()
         self._last_used = 0.0
@@ -190,6 +192,7 @@ class SeparatorProcess:
             spec = worker_launch()
             if spec is None:
                 log.info("separation worker unavailable: Auto-sync pack not installed")
+                self.unavailable_reason = self.availability() or "pack_absent"
                 return "unavailable"
         env = dict(os.environ, HF_HUB_OFFLINE="1", PYTHONIOENCODING="utf-8", **spec["env"])
         try:
@@ -198,6 +201,7 @@ class SeparatorProcess:
                                     env=env, creationflags=flags)
         except Exception as e:
             log.warning("separation worker failed to start: %s", type(e).__name__)
+            self.unavailable_reason = "error"
             return "unavailable"
         self._q = queue.Queue()
         q = self._q
@@ -220,6 +224,7 @@ class SeparatorProcess:
         if not hello or hello.get("op") != "hello":
             self._kill(proc)
             log.warning("separation worker did not start")
+            self.unavailable_reason = "error"
             return "unavailable"
         self._proc = proc
         self.child_pid = hello.get("pid")
@@ -229,6 +234,31 @@ class SeparatorProcess:
         if hello.get("mode") != "cuda":
             self.stop()
         return hello.get("mode") or "unavailable"
+
+    def availability(self) -> str | None:
+        """Why the worker cannot run here, without starting it: None (can run) | "unsupported_gpu" (no NVIDIA
+        GPU) | "pack_absent" (no Auto-sync runtime: frozen app without the pack). Cached for 30 s, so a pack
+        installed meanwhile is picked up."""
+        if self._python:
+            return None
+        now = time.monotonic()
+        if self._avail is not None and now - self._avail[0] < 30.0:
+            return self._avail[1]
+        reason = None
+        try:
+            from ..runtime import pack
+            if not pack.dev_torch_available():
+                if pack.detect_nvidia() is None:
+                    reason = "unsupported_gpu"
+                elif not pack.pack_ready():
+                    reason = "pack_absent"
+        except Exception as e:
+            log.debug("availability check failed: %s", type(e).__name__)
+        self._avail = (now, reason)
+        if reason is None and self.mode == "unavailable" and self.unavailable_reason in ("pack_absent",
+                                                                                          "unsupported_gpu"):
+            self.mode = None  # the pack was installed: allow a new start
+        return reason
 
     def load(self) -> str:
         with self._lock:

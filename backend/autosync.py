@@ -68,6 +68,7 @@ MAX_ACT_FRAMES = ACT_FPS * 300
 
 MEASURING, LOCKED, UNAVAILABLE = "measuring", "locked", "unavailable"
 PROVISIONAL = "provisional"  # A7
+UNAVAILABLE_REASONS = ("pack_absent", "unsupported_gpu", "no_timing", "disabled", "error")
 # A8 schedule (seconds between analysis runs, 'on' mode) and lifecycle
 CADENCE_SEARCH_S = 3.0        # no estimate yet
 CADENCE_PROVISIONAL_S = 6.0   # provisional / cached offset being verified
@@ -645,7 +646,7 @@ class AutoSync:
         gen = self._gen
         eligible, matches, mode, env = analyze(x, sr, media_start_s, starts_s, self._sep, self._lag_s or 0.0)
         if mode == "unavailable":
-            return self._publish(UNAVAILABLE, 0, 0.0, 0)
+            return self._publish(UNAVAILABLE, 0, 0.0, 0, reason=self._sep_reason() or "error")
         if self._align.active and mode == "cuda" and env.size:
             # same Demucs envelope feeds the global aligner (no extra GPU work)
             self._align.add_window(gen, env, getattr(self._sep, "last_onset", None), media_start_s,
@@ -764,13 +765,38 @@ class AutoSync:
             self._pending = 0
         return LOCKED, self._locked_ms
 
-    def _publish(self, state: str, offset: int, conf: float, n: int, force: bool = False) -> dict | None:
+    def _sep_reason(self) -> str | None:
+        """Reason the separator cannot run (None = it can, or it does not say)."""
+        sep = self._sep
+        if getattr(sep, "mode", None) == "unavailable" and getattr(sep, "unavailable_reason", None):
+            return sep.unavailable_reason
+        check = getattr(sep, "availability", None)
+        try:
+            return check() if check is not None else (
+                "error" if getattr(sep, "mode", None) == "unavailable" else None)
+        except Exception:
+            return "error"
+
+    def _unavailable_reason(self, info: dict | None) -> str | None:
+        """Why AutoSync cannot or need not run for this track: disabled (setting off) | no_timing (lyrics
+        unsynced / instrumental / not found) | pack_absent | unsupported_gpu | error; None = it will measure."""
+        if not self._enabled:
+            return "disabled"
+        if not info or not info.get("starts_ms"):
+            return "no_timing"
+        return self._sep_reason()
+
+    def _publish(self, state: str, offset: int, conf: float, n: int, force: bool = False,
+                 reason: str | None = None) -> dict | None:
         if self._tid is None:
             return None
         p = {"track_id": self._tid, "offset_ms": int(offset), "confidence": float(conf), "lines": int(n),
              "state": state}
+        if state == UNAVAILABLE:  # why auto-sync is not running (UI text)
+            p["reason"] = reason if reason in UNAVAILABLE_REASONS else "error"
         last = self._last_emit
         if (not force and last is not None and last["track_id"] == p["track_id"] and last["state"] == state
+                and last.get("reason") == p.get("reason")
                 and abs(last["offset_ms"] - p["offset_ms"]) < EMIT_MIN_CHANGE_MS):
             return None
         self._last_emit = p
@@ -826,8 +852,9 @@ class AutoSync:
                 self._align_emitting = True
                 self._publish(PROVISIONAL, off_c, float(self._align.cached.get("confidence", 0.5)), 0, force=True)
                 return
-        if not self._enabled:
-            self._publish(UNAVAILABLE, 0, 0.0, 0, force=True)
+        why = self._unavailable_reason(info)
+        if why is not None:
+            self._publish(UNAVAILABLE, 0, 0.0, 0, force=True, reason=why)
         elif cached and isinstance(cached.get("deltas"), dict) and self._align.mode != "on":
             off_c = int(cached.get("offset_ms", 0))
             if abs(off_c) > CLAMP_MS:  # a wide-search result: keep matching around it
@@ -869,12 +896,15 @@ class AutoSync:
                 latest = self._clock[-1] if self._clock else None
                 playing = bool(latest and latest.get("track_id") == self._tid and latest.get("status") == "playing")
                 every = self._cadence()
+                why = self._sep_reason() if (self._enabled and info and info.get("starts_ms")) else None
+                if why is not None and self._tid is not None:
+                    self._publish(UNAVAILABLE, 0, 0.0, 0, reason=why)  # deduplicated
                 want = bool(self._enabled and self._capture and info and info.get("starts_ms") and playing
-                            and self._sep.mode != "unavailable" and every is not None)
+                            and why is None and self._sep.mode != "unavailable" and every is not None)
                 if want and stream is None:
                     stream, pa_inst = self._open_stream()
                     if stream is None:
-                        self._publish(UNAVAILABLE, 0, 0.0, 0)
+                        self._publish(UNAVAILABLE, 0, 0.0, 0, reason="error")
                         stop.wait(5.0)
                         continue
                     self._last_run = time.monotonic()
