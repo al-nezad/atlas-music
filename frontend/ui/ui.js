@@ -276,8 +276,8 @@ export function mountUI(root, ctx) {
   });
   root.append(settings.el);
   bGear.addEventListener('click', () => settings.toggle());
-  bus?.on?.('autosync.pack', (p) => settings.setPack(p));
-  bus?.on?.('app.update', (p) => settings.setUpdate(p));
+  const syncSettingsData = (s) => { settings.setPack(s.pack); settings.setUpdate(s.update); settings.setVersion(s.app?.version); };
+  syncSettingsData(S());
   const curOffset = () => pendingOffset ?? (S().settings?.offset_ms || 0);
   function retry() {
     const t = S().track;
@@ -524,6 +524,8 @@ export function mountUI(root, ctx) {
       const ls = s.lyrics?.status;
       if (USABLE.has(ls) || ls === 'not_found' || ls === 'instrumental') showToast(friendlyError(s.error));
     }
+    if (key === 'pack' || key === 'update' || key === 'app') syncSettingsData(s);
+    if (key === 'pack' || key === 'update') return;
     if (key === 'clock' || key === 'connected' || key === 'mock') { renderProgress(); renderPlayback(); return; }
     render();
   });

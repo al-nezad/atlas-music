@@ -1,8 +1,7 @@
 // StarLyrics UI — Settings panel (PROTOCOL A8). All data text via textContent.
 import { icon, setIcon } from './icons.js';
 
-export const APP_VERSION = '1.0.0'; // fallback until the backend reports a version
-const RELEASES_RE = /^https:\/\/github\.com\/al-nezad\/starlyrics\/releases(\/[\w.\-\/]*)?$/;
+export const APP_VERSION = '1.0.0'; // fallback until app.state.version arrives
 const TRACE_RE = /traceback|exception|\.py\b|line \d+|[{}<>\\]|0x[0-9a-f]+|\b[A-Z][A-Z0-9]*_[A-Z0-9_]+\b/i;
 const POWER = [['performance', 'Performance'], ['balanced', 'Balanced'], ['battery', 'Battery']];
 
@@ -97,7 +96,9 @@ export function createSettingsPanel(opts) {
   row(sSys, swUpd);
   const upd = el('div', 'sl-set-update');
   const updVersion = el('span', 'sl-set-version');
-  const updAvail = el('span', 'sl-set-avail');
+  const updAvail = btn('sl-set-avail', 'Open the release page to download the update');
+  const updAvailText = el('span');
+  updAvail.append(updAvailText);
   upd.append(updVersion, updAvail);
   sSys.append(upd);
 
@@ -124,6 +125,7 @@ export function createSettingsPanel(opts) {
   bCancel.addEventListener('click', () => opts.cmd('autosync.pack_cancel'));
   bRemove.addEventListener('click', () => opts.cmd('autosync.pack_remove'));
   bX.addEventListener('click', () => close());
+  updAvail.addEventListener('click', () => opts.cmd('app.open_release_page'));
 
   function renderPack() {
     const p = packState;
@@ -157,10 +159,8 @@ export function createSettingsPanel(opts) {
     updVersion.textContent = `Version ${version}`;
     aboutVer.textContent = `StarLyrics ${version}`;
     const latest = typeof update?.latest === 'string' ? update.latest.slice(0, 32) : '';
-    const url = typeof update?.url === 'string' && RELEASES_RE.test(update.url) ? update.url : '';
     if (latest && latest.replace(/^v/i, '') !== version.replace(/^v/i, '')) {
-      updAvail.textContent = `Update available: ${latest}`;
-      updAvail.title = url ? `Download from ${url}` : '';
+      updAvailText.textContent = `Update available: ${latest} ↗`;
       updAvail.hidden = false;
     } else {
       updAvail.hidden = true;
@@ -221,8 +221,11 @@ export function createSettingsPanel(opts) {
     setPack(p) { packState = p && typeof p === 'object' ? p : null; renderPack(); },
     setUpdate(u) {
       update = u && typeof u === 'object' ? u : null;
-      if (typeof u?.current === 'string' && u.current.length < 32) version = u.current;
       renderUpdate();
+    },
+    setVersion(v) {
+      const next = typeof v === 'string' && /^v?\d+(\.\d+){0,3}([-+][\w.]{1,20})?$/.test(v) ? v.replace(/^v/i, '') : APP_VERSION;
+      if (next !== version) { version = next; renderUpdate(); }
     },
   };
 }
