@@ -63,9 +63,19 @@ VERSION_TOKENS = frozenset(
     {
         "remix", "live", "acoustic", "instrumental", "karaoke", "cover", "sped", "slowed",
         "nightcore", "extended", "demo", "reprise", "unplugged", "orchestral", "rework",
-        "reverb", "8d", "bootleg", "mashup", "piano",
+        "reverb", "8d", "bootleg", "mashup", "piano", "edit", "version",
     }
 )
+# Version markers are identity-relevant (Hard rule 0): a promo bracket such as "(Remix / Lyric Video)"
+# loses its promo words but keeps the version words.
+VERSION_PHRASE_RE = re.compile(
+    r"\b(?:remix|live|acoustic|sped[ -]up|slowed(?: \+ reverb| and reverb)?|extended(?: mix| version)?|"
+    r"radio edit|edit|unplugged|instrumental|reprise|demo|karaoke|nightcore|8d|piano version|"
+    r"(?:acoustic|live|remix|extended|single|album|radio|clean|explicit) version)\b",
+    re.IGNORECASE,
+)
+_VERSION_BRACKET_RE = re.compile(r"\s*[\(\[][^\(\)\[\]]*[\)\]]")
+_VERSION_DASH_RE = re.compile(r"\s+[-–—]\s+[^-–—]*$")
 
 BROWSER_HINTS = (
     "msedge", "chrome", "firefox", "308046b0af4a39cb", "opera", "brave", "vivaldi", "arc", "browser",
@@ -129,7 +139,12 @@ def clean_title(raw: str | None, *, strip_suffix: bool = True) -> tuple[str, lis
     never for release tags such as "(Remastered 2011)" / "(Explicit)" that streaming apps also use."""
     s = _base(raw)
     had_promo = bool(VIDEO_TAG_RE.search(s))
-    s = PROMO_RE.sub("", s)
+
+    def _keep_version(m: re.Match) -> str:
+        kept = [v.group(0) for v in VERSION_PHRASE_RE.finditer(m.group(0))]
+        return f" ({' '.join(kept)})" if kept else ""
+
+    s = PROMO_RE.sub(_keep_version, s)
     feats: list[str] = []
     for m in FEAT_BRACKET_RE.finditer(s):
         feats.extend(split_artists(m.group(1)))
@@ -179,6 +194,14 @@ def channel_artist(raw: str | None) -> str:
     return s
 
 
+def base_title(title: str) -> str:
+    """Title without version markers, for *searching* only ("Die For You (Remix)" -> "Die For You");
+    scoring still compares the markers."""
+    s = _VERSION_BRACKET_RE.sub(lambda m: "" if VERSION_PHRASE_RE.search(m.group(0)) else m.group(0), title)
+    s = _VERSION_DASH_RE.sub(lambda m: "" if VERSION_PHRASE_RE.search(m.group(0)) else m.group(0), s)
+    return re.sub(r"\s+", " ", s).strip(" -") or title
+
+
 def version_tokens(s: str) -> frozenset[str]:
     return frozenset(t for t in norm(s).split() if t in VERSION_TOKENS)
 
@@ -212,6 +235,8 @@ def build_plan(artist_raw: str | None, title_raw: str | None, source_app: str | 
             if r_title and l_artist:
                 feats = tuple(dict.fromkeys(l_feats + r_feats + tfeats))
                 queries.append(Query(_strip_quotes(l_artist), r_title, feats, "split"))
+                # the meta interpretation must keep the credited features too (identity, Hard rule 0)
+                meta = Query(meta.artist, meta.title, tuple(dict.fromkeys(meta.feats + feats)), "meta")
     if meta.title and meta.artist:
         queries.append(meta)
     elif meta.title and not queries:

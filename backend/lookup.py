@@ -22,7 +22,7 @@ from .matcher import decide
 from .models import (
     ERROR, INSTRUMENTAL, LINE_SYNCED, NOT_FOUND, UNSYNCED, WORD_SYNCED, Candidate, LookupOutcome, QueryPlan,
 )
-from .normalize import build_plan, norm
+from .normalize import base_title, build_plan, norm
 from .parser import build_lyrics
 from .timing import agrees, consistent, retime_words, timing_agreement
 
@@ -33,11 +33,15 @@ MAX_REQUESTS = 4
 
 def _steps(plan: QueryPlan, duration_ms: int | None):
     p = plan.primary
+    # search with the base title so LRCLIB returns every version; scoring then requires the right one
+    p = type(p)(p.artist, base_title(p.title), p.feats, p.origin)
     steps = []
     if not plan.video_like and duration_ms:
         steps.append(("get", dict(artist=p.artist, title=p.title, duration_s=round(duration_ms / 1000))))
     steps.append(("search", dict(track_name=p.title, artist_name=p.artist)))
-    steps.append(("search", dict(q=f"{p.artist} {p.title}".strip())))
+    full = plan.primary.title
+    # the versioned title ("Die For You (Remix)") as free text finds records that name the version
+    steps.append(("search", dict(q=f"{p.artist} {full if full != p.title else p.title}".strip())))
     alt = next((q for q in plan.queries[1:] if norm(q.artist) != norm(p.artist)), None)
     if alt is not None and alt.artist:
         steps.append(("search", dict(q=f"{alt.artist} {alt.title}".strip())))

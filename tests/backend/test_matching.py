@@ -174,3 +174,66 @@ class MatcherTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class VersionIdentityTests(unittest.TestCase):
+    """Hard rule 0: a remix/live/acoustic... is a different recording (live bug: "Die For You (Remix /
+    Lyric Video)" matched the original #6868210 without Ariana Grande's verse). Metadata-only fixture."""
+
+    TITLE = "The Weeknd, Ariana Grande - Die For You (Remix / Lyric Video)"
+
+    def rows(self):
+        return load_fixture_records("die_for_you_versions.json")
+
+    def test_promo_bracket_keeps_version_words(self):
+        self.assertEqual(clean_title(self.TITLE)[0], "The Weeknd, Ariana Grande - Die For You (Remix)")
+        self.assertEqual(clean_title("Song (Official Lyric Video)")[0], "Song")
+        self.assertEqual(clean_title("Song (Live at Wembley) [Official Video]")[0], "Song (Live at Wembley)")
+        from backend.normalize import base_title
+        self.assertEqual(base_title("Die For You (Remix)"), "Die For You")
+        self.assertEqual(base_title("Die For You - Remix"), "Die For You")
+        self.assertEqual(base_title("Love (Withdrawn)"), "Love (Withdrawn)")
+
+    def test_remix_matches_a_remix_record(self):
+        from backend.matcher import record_versions
+        d = decide(self.rows(), build_plan("TheWeekndVEVO", self.TITLE, "MSEdge"), 232000)
+        self.assertEqual(d.path, "strict")
+        self.assertNotEqual(d.accepted.id, 6868210)
+        self.assertIn("remix", record_versions(d.accepted))
+        self.assertAlmostEqual(d.accepted.duration_s, 233, delta=2)
+        self.assertNotIn(6868210, [c.id for c in d.alternatives])
+        rejected = {s.cand.id: s.reject for s in d.scored}
+        self.assertEqual(rejected[6868210], "version")  # no marker, no Ariana credit
+
+    def test_original_does_not_match_remix_records(self):
+        from backend.matcher import record_versions
+        d = decide(self.rows(), build_plan("The Weeknd", "Die For You", "Spotify.exe"), 260000)
+        self.assertEqual(d.path, "strict")
+        self.assertEqual(record_versions(d.accepted), frozenset())
+        self.assertAlmostEqual(d.accepted.duration_s, 260, delta=2)
+
+    def test_markerless_record_needs_duration_and_features(self):
+        plan = build_plan("TheWeekndVEVO", self.TITLE, "MSEdge")
+        same_rec = cand(1, "Die For You", "The Weeknd, Ariana Grande", 232.5)  # credits Ariana, same length
+        self.assertEqual(decide([same_rec], plan, 232000).path, "strict")
+        far = cand(2, "Die For You", "The Weeknd, Ariana Grande", 260.0)
+        self.assertIsNone(decide([far], plan, 232000).accepted)  # duration differs -> other version
+        solo = cand(3, "Die For You", "The Weeknd", 232.5)
+        self.assertIsNone(decide([solo], plan, 232000).accepted)  # Ariana missing -> original
+
+    def test_no_remix_record_gives_not_found(self):
+        rows = [r for r in self.rows() if "remix" not in (r.track_name + (r.album_name or "")).lower()]
+        d = decide(rows, build_plan("TheWeekndVEVO", self.TITLE, "MSEdge"), 232000)
+        self.assertIsNone(d.accepted)
+
+    def test_live_and_acoustic_rejected_for_studio_query(self):
+        plan = build_plan("The Weeknd", "Starboy", "Spotify.exe")
+        for t in ["Starboy (Live)", "Starboy - Acoustic", "Starboy (Sped Up)"]:
+            with self.subTest(t=t):
+                self.assertIsNone(decide([cand(4, t, "The Weeknd", 230.0)], plan, 230000).accepted)
+
+    def test_search_uses_base_title(self):
+        from backend.lookup import _steps
+        steps = _steps(build_plan("TheWeekndVEVO", self.TITLE, "MSEdge"), 232000)
+        self.assertEqual(steps[0], ("search", {"track_name": "Die For You", "artist_name": "The Weeknd"}))
+        self.assertIn("Remix", steps[1][1]["q"])
