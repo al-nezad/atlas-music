@@ -120,7 +120,7 @@ JS: `await window.pywebview.api.send_command(JSON.stringify(envelope))` → retu
 | `player.next` / `player.previous` | `{}` | |
 | `player.seek` | `{"position_ms":int}` | only if `can_seek` |
 | `lyrics.retry` | `{"track_id":str}` | ignore if not current |
-| `settings.update` | `{"key":str,"value":any}` | keys: `offset_ms` int −2000..2000 step any; `always_on_top` bool. Validated; emits `settings.changed` |
+| `settings.update` | `{"key":str,"value":any}` | keys: `offset_ms` int −60000..60000 (coarse ±1 s keys for long video intros); `always_on_top` bool. Validated; emits `settings.changed` |
 | `window.set_mode` | `{"mode":"full"\|"mini"}` | full ≈ 1100×700; mini ≈ 460×260 + always-on-top |
 | `window.minimize` / `window.close` | `{}` | |
 

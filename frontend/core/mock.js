@@ -51,7 +51,7 @@ export async function startMock(bridge, store, kind) {
     'player.seek': (p) => { if (!Number.isFinite(p.position_ms)) throw 'INVALID_ARGUMENT'; pos = Math.max(0, p.position_ms); anchor = Date.now(); emit('clock.sync', clock()); },
     'lyrics.retry': () => {},
     'settings.update': (p) => {
-      if (p.key === 'offset_ms' && Number.isInteger(p.value) && Math.abs(p.value) <= 2000) settings = { ...settings, offset_ms: p.value };
+      if (p.key === 'offset_ms' && Number.isInteger(p.value) && Math.abs(p.value) <= 60000) settings = { ...settings, offset_ms: p.value };
       else if (p.key === 'always_on_top' && typeof p.value === 'boolean') settings = { ...settings, always_on_top: p.value };
       else if (p.key === 'auto_sync' && typeof p.value === 'boolean') settings = { ...settings, auto_sync: p.value };
       else if (p.key === 'power_profile' && ['performance', 'balanced', 'battery'].includes(p.value)) settings = { ...settings, power_profile: p.value };
