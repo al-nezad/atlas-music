@@ -185,13 +185,20 @@ class MappingTests(unittest.TestCase):
 
 @unittest.skipUnless(importlib.util.find_spec("torch") and importlib.util.find_spec("demucs"), "torch/demucs missing")
 class FixtureTests(unittest.TestCase):
-    """45 s loopback recording of "Die For You (Remix)" (44.1 kHz stereo float16, line starts only)."""
+    """45 s loopback recording (44.1 kHz stereo float16, line starts only).
+
+    The recording is copyrighted audio, so it is NOT in the public repo: put autosync_rec.npz in
+    tests/backend/fixtures/ (gitignored) or point STARLYRICS_PRIVATE_FIXTURES at its folder to run this."""
 
     def test_recorded_song_offset(self):
+        import os
+        path = Path(os.environ.get("STARLYRICS_PRIVATE_FIXTURES", FIXTURES)) / "autosync_rec.npz"
+        if not path.exists():
+            self.skipTest("private fixture autosync_rec.npz not present")
         import torch
         if not torch.cuda.is_available():
             self.skipTest("no CUDA")
-        d = np.load(FIXTURES / "autosync_rec.npz")
+        d = np.load(path)
         x = d["x"].astype(np.float32)
         a, _ = make(None)
         a._sep = VocalEnvelope()

@@ -5,3 +5,7 @@ scratch/
 dist/
 build/
 .eval/
+
+# private, copyrighted material: never commit
+contracts/reference/
+tests/backend/fixtures/autosync_rec.npz
