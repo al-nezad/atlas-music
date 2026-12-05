@@ -115,3 +115,34 @@ class CaptureSegments(unittest.TestCase):
         # wall 3000 ms is 200 ms into the second segment (starts at wall 2800) -> chunk value 101/102
         self.assertIn(x[0, 0], (101.0, 102.0))
         self.assertAlmostEqual(w0, 3000, delta=25)
+
+
+class References(unittest.TestCase):
+    def test_train_lag_recovers_shift(self):
+        from tools.eval.b3_audio_truth import train_lag
+        rng = np.random.default_rng(5)
+        times = np.sort(rng.uniform(5, 95, 120))
+        env = np.zeros(10000)
+        for t in times + 0.23:  # audio 230 ms after the given times
+            env[int(round(t * 100))] += 1.0
+        env = np.convolve(env, np.ones(5) / 5, "same") + 0.01 * rng.standard_normal(env.size)
+        lag, peak, _ = train_lag(list(times), env, 0.0, 400)
+        self.assertAlmostEqual(lag, 230, delta=20)
+        lag2, _, _ = train_lag(list(times + 0.15), env, 0.0, 400)
+        self.assertAlmostEqual(lag2, 80, delta=20)
+
+    def test_ref_time_needs_two_windows(self):
+        from tools.eval.features import ref_time
+        w = [{"b0_s": 0, "b1_s": 15, "delta_s": 5.0, "peak": 0.9},
+             {"b0_s": 5, "b1_s": 20, "delta_s": 5.0, "peak": 0.9},
+             {"b0_s": 40, "b1_s": 55, "delta_s": -20.0, "peak": 0.9}]
+        self.assertEqual(ref_time(8000, w), 13000)   # 13 s in b, covered by 2 agreeing windows
+        self.assertIsNone(ref_time(65000, w))         # only one (chorus-repeat-prone) window
+        self.assertEqual(ref_time(65000, w, min_hits=1), 45000)
+
+    def test_mv_required_offset_sign(self):
+        # MV LRC shows a line at 10 s; the album line mapped into the MV is at 12 s (e_lrc = -2000 ms);
+        # album LRC is 300 ms early vs vocals (onset_a +300) -> lyrics must be shown 2.3 s later: +2300
+        e_lrc = np.array([-2000.0, -2010.0, -1990.0])
+        onset_a = 300
+        self.assertEqual(round(float(-np.median(e_lrc) + onset_a)), 2300)

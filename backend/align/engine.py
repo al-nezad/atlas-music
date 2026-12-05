@@ -34,9 +34,10 @@ from .template import Template, build_template
 @dataclass
 class Params:
     grid_s: float = 0.05
-    lag_lo_s: float = -10.0         # default search range (extended by the duration gap)
+    lag_lo_s: float = -20.0         # default search range (extended by the duration gap); MVs can start 16 s in
     lag_hi_s: float = 45.0           # long MV intros (lead: cover at least -10 s .. +45 s)
     max_abs_lag_s: float = 150.0
+    max_intro_s: float = 90.0
     w_act: float = 1.0
     w_on: float = 0.8
     act_clip: float = 2.0
@@ -86,6 +87,9 @@ class Params:
     prov_z: float = 1.5             # decoy z needed for the provisional state
     prov_obs: int = 3
     prov_band_s: float = 3.0
+    refine_legacy: bool = False     # final fine offset from phrase onsets (legacy measurement)
+    refine_lo_s: float = 0.5
+    refine_hi_s: float = 0.8
     cusum: bool = False             # residual change-point split for edited videos (off until validated)
     cusum_win_s: float = 30.0
     cusum_gain: float = 6.0
@@ -805,6 +809,39 @@ def _cusum_split(path: np.ndarray, dels: np.ndarray, E: np.ndarray, cover: np.nd
     return path
 
 
+def _refine_phrase_onsets(prep: Prepared, tpl: Template, seg: Segment, rows: np.ndarray, P: Params,
+                          cache: dict) -> None:
+    """Final fine offset from vocal PHRASE onsets (the legacy estimator's measurement, inside the engine):
+    every captured line start (at the segment offset) is matched to the nearest phrase onset within
+    [-refine_lo_s, +refine_hi_s]; with >= 4 matches and MAD <= 150 ms the segment moves by their median.
+    The engine still decides WHETHER and WHERE (coarse) to lock; this only sets the last ~100 ms."""
+    if rows.size < 4:
+        return
+    if "on" not in cache:
+        from ..autosync import detect_onsets
+        raw = cache.get("db")
+        if raw is None:
+            return
+        cache["on"] = detect_onsets(raw) + prep.t0
+    on = cache["on"]
+    if on.size == 0:
+        return
+    d = []
+    for i in rows:
+        t = tpl.starts[i] + seg.offset_at(tpl.starts[i])
+        c = on[(on > t - P.refine_lo_s) & (on < t + P.refine_hi_s)]
+        if c.size:
+            d.append(float(c[np.argmin(np.abs(c - t))] - t))
+    if len(d) < 4:
+        return
+    d = np.array(d)
+    med = float(np.median(d))
+    mad = float(np.median(np.abs(d - med)))
+    if mad <= 0.15 and abs(med) <= P.refine_hi_s:
+        seg.a += med
+        seg.refined = max(seg.refined, len(d))
+
+
 def _decide(sg: Segment, P: Params, anchored: bool) -> str:
     """Two independent tests must agree before anything is shown with confidence:
       - the SPRT over cross-validated phrase units (global hypothesis), with a prior-odds surcharge for
@@ -853,8 +890,9 @@ def lag_range(tpl: Template, media_duration_s: float | None, lrc_duration_s: flo
     if media_duration_s and tpl.n:
         lrc_d = lrc_duration_s or float(tpl.ends[-1])
         gap = media_duration_s - lrc_d
-        hi = max(hi, gap + 15.0)
-        lo = min(lo, gap - 10.0)
+        # a media longer than the LRC can hide a long intro; a much SHORTER media is a trimmed or wrong
+        # version: the floor is not extended (wrong-song trials found false locks at -90 s that way)
+        hi = max(hi, min(gap + 15.0, P.max_intro_s))
     return max(-P.max_abs_lag_s, lo), min(P.max_abs_lag_s, hi)
 
 
@@ -920,6 +958,12 @@ def align(feats: dict, lines=None, *, template: Template | None = None, media_du
     deltas = np.arange(lo - hi, hi - lo + 1e-9, P.grid_s)
     deltas = deltas[(deltas >= -30.0) & (deltas <= 30.0)]
     out_segs = []
+    onset_cache: dict = {}
+    if P.refine_legacy and feats is not None and feats.get("vocal_db") is not None:
+        vdb = np.asarray(feats["vocal_db"], dtype=np.float64)
+        fin = vdb[np.isfinite(vdb)]
+        if fin.size:
+            onset_cache["db"] = np.where(np.isfinite(vdb), vdb, float(np.percentile(fin, 5)))
     for rows in segs:
         rows = np.array(rows)
         ob = rows[obs_path[rows]]
@@ -953,6 +997,10 @@ def align(feats: dict, lines=None, *, template: Template | None = None, media_du
                 seg.a += shift
                 for i in rows:
                     res.line_offset[i] = seg.offset_at(tpl.starts[i])
+        if P.refine_legacy:
+            _refine_phrase_onsets(prep, tpl, seg, rows[obs_path[rows]], P, onset_cache)
+            for i in rows:
+                res.line_offset[i] = seg.offset_at(tpl.starts[i])
         for i in rows:
             res.line_conf[i] = seg.conf * (1.0 if np.isfinite(res.line_refined[i]) else 0.7)
         out_segs.append(seg)

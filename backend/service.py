@@ -195,7 +195,8 @@ class LyricsService:
             autosync = None
             if media is None:  # real GSMTC playback -> real loopback audio to measure against
                 from .autosync import AutoSync
-                autosync = AutoSync(self._emit, lambda: self._sync_info, store=self._store_sync)
+                autosync = AutoSync(self._emit, lambda: self._sync_info, store=self._store_sync,
+                                    on_switch=self._switch_version)
         self._autosync = autosync
 
     # ================================================================== public API
@@ -244,6 +245,30 @@ class LyricsService:
         """Setting `auto_sync` (A5). False: no capture for sync, auto offset 0. Thread-safe."""
         if self._autosync is not None:
             self._autosync.set_enabled(bool(enabled))
+
+    def _switch_version(self, track_id: str, alt: dict) -> None:
+        """Called from the AutoSync thread: the global aligner found that another LRCLIB timing version of
+        the same song fits the playing audio clearly better (Hard rule 0). Shows it for the same track_id."""
+        loop = self._loop
+        if loop is None or self._stopped:
+            return
+        try:
+            loop.call_soon_threadsafe(lambda: asyncio.ensure_future(self._apply_switch(track_id, alt)))
+        except RuntimeError:
+            pass
+
+    async def _apply_switch(self, track_id: str, alt: dict) -> None:
+        if self._track is None or self._track.get("track_id") != track_id:
+            return
+        status, lines, match = alt.get("status"), alt.get("lines") or [], alt.get("match")
+        if status not in (WORD_SYNCED, LINE_SYNCED) or not lines:
+            return
+        gen = self._lyrics_gen
+        self._lyrics_status = status
+        log.info("lyrics version switched by audio fit: #%s", (match or {}).get("lrclib_id"))
+        self._emit("lyrics.loaded", lyrics_payload(track_id, status, lines, match))
+        hints = {"lrc_duration_ms": alt.get("lrc_duration_ms"), "switched": True, "alternatives": []}
+        await self._arm_autosync(track_id, gen, status, lines, match, self._track.get("duration_ms"), hints)
 
     def _store_sync(self, key: str, record: dict) -> None:
         """Called from the AutoSync thread: persist a locked offset on the cache worker (fire and forget)."""

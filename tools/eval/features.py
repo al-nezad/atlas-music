@@ -300,7 +300,7 @@ def local_windows(fa: dict, fb: dict, t0a_ms: float, t0b_ms: float, win_s: float
     return out
 
 
-def ref_time(a_ms: float, windows: list[dict], min_peak: float = 0.5, tol_s: float = 0.15):
+def ref_time(a_ms: float, windows: list[dict], min_peak: float = 0.5, tol_s: float = 0.15, min_hits: int = 2):
     """Map an album-timed instant (a media ms) into b media ms using good local windows whose b range
     contains the mapped instant; None if unverifiable or the covering windows disagree by > tol_s."""
     hits = []
@@ -310,7 +310,7 @@ def ref_time(a_ms: float, windows: list[dict], min_peak: float = 0.5, tol_s: flo
         t = a_ms / 1000 + w["delta_s"]
         if w["b0_s"] <= t <= w["b1_s"]:
             hits.append(w["delta_s"])
-    if not hits:
+    if len(hits) < min_hits:  # a single window can lock onto a repeated chorus elsewhere
         return None
     if max(hits) - min(hits) > tol_s:
         return None

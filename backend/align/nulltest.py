@@ -115,12 +115,13 @@ def main(argv=None) -> int:
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--step", type=float, default=8.0)
+    ap.add_argument("--match", default="", help="only feature files whose case contains this text")
     ap.add_argument("--record", help="write every step of every trial (null + own-song) to this jsonl")
     a = ap.parse_args(argv)
     rows = [json.loads(l) for l in (EVAL / "results" / "live.jsonl").read_text(encoding="utf-8").splitlines()
             if l.strip().startswith("{")]
     feats = [(r, EVAL / "features" / r["features"]) for r in rows
-             if r.get("features") and (EVAL / "features" / r["features"]).exists()]
+             if r.get("features") and (EVAL / "features" / r["features"]).exists() and a.match in r.get("case", "")]
     lrcs = load_lrcs(EVAL / "lrclib_cache")
     rng = random.Random(a.seed)
     jobs = []

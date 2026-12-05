@@ -455,11 +455,13 @@ class _Ring:
 class AutoSync:
     def __init__(self, emit: Callable[[str, dict | None], None], get_track_lines: Callable[[], dict | None], *,
                  store: Callable[[str, dict], None] | None = None, separator: VocalEnvelope | None = None,
-                 capture: bool = True, now_ms: Callable[[], float] = lambda: time.time() * 1000):
+                 capture: bool = True, now_ms: Callable[[], float] = lambda: time.time() * 1000,
+                 on_switch: Callable[[str, dict], None] | None = None):
         """get_track_lines() -> None or {"track_id", "starts_ms": [int] | None, "key": str | None,
         "cached": {"offset_ms","confidence","lines","deltas"} | None}. store(key, record) persists a lock."""
         self._emit_cb = emit
         self._get = get_track_lines
+        self._on_switch = on_switch  # (track_id, alternative) -> service shows that lyrics version
         self._store = store
         # Demucs runs in a worker process (backend.align.sepworker): the app process never imports torch
         self._sep = separator if separator is not None else _default_separator()
@@ -635,6 +637,15 @@ class AutoSync:
                 align_res = self._align.run(gen, media_now, {"state": state, "offset_ms": off, "conf": conf, "n": n})
             except Exception as e:  # the experimental engine must never break the baseline
                 log.warning("align run failed: %s", type(e).__name__)
+            req = self._align.switch_request
+            if req is not None and self._align.mode == "on" and self._on_switch is not None and self._tid:
+                self._align.switch_request = None
+                log.info("align: switching lyrics version to #%s (fits the audio, shown one does not)",
+                         req.get("lrclib_id"))
+                try:
+                    self._on_switch(self._tid, req)
+                except Exception as e:
+                    log.warning("version switch failed: %s", type(e).__name__)
         if self._align.mode == "on":
             # the legacy estimator never locks on its own in 'on' mode (it false-locks edited music
             # videos): without an engine result the app shows offset 0 / measuring
@@ -709,6 +720,9 @@ class AutoSync:
         return p
 
     def _switch_track(self, info: dict | None) -> None:
+        # same media, other lyrics version (audio-driven version switch): captured audio stays valid
+        switched = (bool(info) and info.get("track_id") == self._tid
+                    and bool(((info or {}).get("hints") or {}).get("switched")))
         self._gen += 1
         self._align.reset(self._gen, info)
         self._align_emitting = False
@@ -736,7 +750,7 @@ class AutoSync:
         if not same_track:
             self._last_emit = None
         self._last_run = time.monotonic()
-        if self._ring is not None:
+        if self._ring is not None and not switched:
             self._ring.reset()  # audio of the previous track is useless
         if self._tid is None:
             return

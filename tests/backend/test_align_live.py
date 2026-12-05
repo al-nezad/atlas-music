@@ -216,3 +216,49 @@ class OnModeLegacyNeverLocksTests(unittest.TestCase):
         for _ in range(3):
             b.process_window(x, 1000, media_start, STARTS_MS)
         self.assertTrue(any(p["state"] == LOCKED for p in emitted2))
+
+
+class VersionSwitchTests(unittest.TestCase):
+    def test_alternative_that_fits_the_audio_is_requested(self):
+        rng = np.random.default_rng(3)
+        good = make_song(rng)
+        env = feats_for(rng, good, lambda t: t + 4.0, 200)["vocal_db"]
+        bad = make_song(np.random.default_rng(77))  # a timing version that does not fit this audio
+        switches = []
+        sep = SliceSep(env)
+        info = {"track_id": "t-1", "starts_ms": [l["start_ms"] for l in bad], "ends_ms": [l["end_ms"] for l in bad],
+                "key": "k", "cached": None, "media_duration_ms": 200_000,
+                "hints": {"alternatives": [{"lrclib_id": 2, "status": "line_synced", "lines": good,
+                                            "match": {"lrclib_id": 2}, "lrc_duration_ms": None}]}}
+        with mock.patch.dict(os.environ, {"STARLYRICS_ALIGN": "on"}):
+            a = AutoSync(lambda n, p: None, lambda: info, separator=sep, capture=False,
+                         on_switch=lambda tid, alt: switches.append((tid, alt["lrclib_id"])))
+        a._switch_track(info)
+        x = np.zeros((2, 20 * 1000), np.float32)
+        for t in range(20, 161, 8):
+            sep.start_s = t - 20
+            a.process_window(x, 1000, t - 20, info["starts_ms"], info["ends_ms"])
+            if switches:
+                break
+        self.assertEqual(switches[:1], [("t-1", 2)])
+
+    def test_no_switch_when_shown_version_fits(self):
+        rng = np.random.default_rng(3)
+        good = make_song(rng)
+        env = feats_for(rng, good, lambda t: t + 4.0, 200)["vocal_db"]
+        other = make_song(np.random.default_rng(77))
+        switches = []
+        sep = SliceSep(env)
+        info = {"track_id": "t-1", "starts_ms": [l["start_ms"] for l in good], "ends_ms": [l["end_ms"] for l in good],
+                "key": "k", "cached": None, "media_duration_ms": 200_000,
+                "hints": {"alternatives": [{"lrclib_id": 9, "status": "line_synced", "lines": other,
+                                            "match": {"lrclib_id": 9}, "lrc_duration_ms": None}]}}
+        with mock.patch.dict(os.environ, {"STARLYRICS_ALIGN": "on"}):
+            a = AutoSync(lambda n, p: None, lambda: info, separator=sep, capture=False,
+                         on_switch=lambda tid, alt: switches.append(alt["lrclib_id"]))
+        a._switch_track(info)
+        x = np.zeros((2, 20 * 1000), np.float32)
+        for t in range(20, 161, 8):
+            sep.start_s = t - 20
+            a.process_window(x, 1000, t - 20, info["starts_ms"], info["ends_ms"])
+        self.assertEqual(switches, [])

@@ -29,6 +29,10 @@ MIN_COVER_S = 12.0          # first estimate once this much audio of the track i
 SPARSE_EVERY_S = 30.0       # 'on' + locked: re-check cadence
 SPARSE_WINDOW_S = 12.0
 HISTORY = 50
+ALT_MIN_COVER_S = 30.0    # alternatives are scored only with this much audio
+ALT_EVERY = 2             # ... on every 2nd run
+ALT_Z_MARGIN = 1.5        # decoy z margin over the shown version
+ALT_CONFIRM = 2           # consecutive checks before switching
 HOLD_S = 0.15            # a held lock follows its segment while the estimate stays this close
 PROVISIONAL = False       # run-to-run agreement rule (superseded by the SPRT provisional state)
 
@@ -52,6 +56,10 @@ class AlignLive:
         self.locked_once = False
         self._prov = None
         self._held = None
+        self.alts: list = []
+        self._alt_runs = 0
+        self._alt_streak = (None, 0)
+        self.switch_request = None
         self.history: list[dict] = []
 
     @property
@@ -59,14 +67,31 @@ class AlignLive:
         return self.mode != "off"
 
     def reset(self, gen: int, info: dict | None) -> None:
+        hints = (info or {}).get("hints") or {}
+        keep = (bool(info) and info.get("track_id") == self.tid and bool(hints.get("switched"))
+                and self.track is not None)
         self.gen = gen
         self.tid = (info or {}).get("track_id")
         self.result = None
         self.locked_once = False
         self._prov = None
         self._held = None
-        self.track = FeatureTrack(gen)
+        if keep:  # same media, other lyrics version: the captured features stay valid
+            self.track.gen = gen
+        else:
+            self.track = FeatureTrack(gen)
         self.template = None
+        self.alts = []
+        self._alt_runs = 0
+        self._alt_streak = (None, 0)
+        self.switch_request = None
+        for alt in (hints.get("alternatives") or [])[:3]:
+            try:
+                lines = [l for l in (alt.get("lines") or []) if isinstance(l.get("start_ms"), int)]
+                if len(lines) >= 4:
+                    self.alts.append((alt, build_template(lines)))
+            except Exception as e:
+                log.debug("alternative template failed: %s", type(e).__name__)
         starts = (info or {}).get("starts_ms")
         if starts and len(starts) >= 2:
             try:
@@ -105,6 +130,10 @@ class AlignLive:
         if PROVISIONAL:
             self._prov = provisional(res, self._prov)
         self._hold(res)
+        try:
+            self._check_alternatives(res, gen)
+        except Exception as e:
+            log.warning("alternative scoring failed: %s", type(e).__name__)
         self.result = res
         self.locked_once |= res.ok
         self.updated = time.monotonic()
@@ -122,6 +151,41 @@ class AlignLive:
                  rec["deleted"], res.elapsed_ms,
                  None if not legacy else f"{legacy.get('state')} {legacy.get('offset_ms'):+d}ms")
         return res
+
+    def _check_alternatives(self, res: AlignResult, gen: int) -> None:
+        """Version choice by the audio: while the shown LRC has no lock, score the other timing clusters of
+        the same song (lookup hints `alternatives`) on the same captured features. Request a switch only when
+        an alternative LOCKS (SPRT + decoy) while the shown one does not, its best segment beats the shown
+        one's decoy z by >= ALT_Z_MARGIN, and that holds on ALT_CONFIRM consecutive checks."""
+        self.switch_request = None
+        if not self.alts or res.ok or self.track is None or self.track.covered_s < ALT_MIN_COVER_S:
+            return
+        self._alt_runs += 1
+        if self._alt_runs % ALT_EVERY:
+            return
+        feats = self.track.feats()
+        main_z = max((sg.z for sg in res.segments if sg.n_obs >= 2), default=0.0)
+        best = None
+        for alt, tpl in self.alts:
+            ld = (alt.get("lrc_duration_ms") or 0) / 1000 or None
+            r = align(feats, template=tpl, media_duration_s=self.media_duration_s, lrc_duration_s=ld,
+                      params=self.params)
+            if gen != self.gen:
+                return
+            z = max((sg.z for sg in r.segments if sg.locked), default=None)
+            log.info("align[%s] alternative #%s: %s z=%s (shown z=%.2f)", self.mode, alt.get("lrclib_id"),
+                     r.reason, None if z is None else round(z, 2), main_z)
+            if r.ok and z is not None and z >= main_z + ALT_Z_MARGIN and (best is None or z > best[1]):
+                best = (alt, z)
+        if best is None:
+            self._alt_streak = (None, 0)
+            return
+        aid = best[0].get("lrclib_id")
+        n = self._alt_streak[1] + 1 if self._alt_streak[0] == aid else 1
+        self._alt_streak = (aid, n)
+        if n >= ALT_CONFIRM:
+            self.switch_request = best[0]
+            self._alt_streak = (None, 0)
 
     def _hold(self, res: AlignResult) -> None:
         """Lock hysteresis: a locked hypothesis (offset at t=0, rate) stays locked on later runs while the

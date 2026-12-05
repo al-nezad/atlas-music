@@ -64,6 +64,55 @@ def replay(r):
     return scan(feats, tpl, md, ld=lrc_duration_from_cache(lrc_id))
 
 
+class _StoredEnv:
+    """Separator stand-in for the legacy replay: returns the stored Demucs vocal envelope (dB @100 fps)."""
+
+    def __init__(self, env, t0_s):
+        self.env, self.t0 = np.asarray(env, float), t0_s
+        self.mode = "cuda"
+        self.last_ms = 0.0
+        self.peak_mib = 0.0
+        self.cur = 0
+
+    def load(self):
+        return "cuda"
+
+    def envelope(self, x, sr):
+        n = x.shape[-1]
+        return self.env[self.cur: self.cur + n], "cuda"
+
+
+def legacy_replay(r):
+    """Legacy AutoSync (aligner off) replayed on the stored vocal envelope at its live cadence: 20 s windows
+    every 8 s from the first lyrics-ready moment. Returns (final_state, final_offset, first_lock_capture_s)."""
+    import os
+    os.environ["STARLYRICS_ALIGN"] = "off"
+    from backend.autosync import AutoSync
+    d = np.load(FEAT / r["features"])
+    env = d["vocal_env"].astype(float)
+    t0 = float(d["t0_media_ms"]) / 1000
+    lines = [l for l in (r.get("lyrics") or {}).get("lines") or [] if l[0] is not None]
+    starts = [int(l[0]) for l in lines]
+    ends = [int(l[1]) for l in lines]
+    sep = _StoredEnv(env, t0)
+    a = AutoSync(lambda n, p: None, lambda: None, separator=sep, capture=False)
+    a._tid = "replay"  # fresh per-track state from __init__ (no cached offset, no wide search)
+    t_ly = ((r.get("lyrics") or {}).get("t_media_ms") or t0 * 1000) / 1000
+    first_lock, state, off = None, "measuring", 0
+    t = max(t0 + 10.0, t_ly + 8.0)
+    while t <= t0 + env.size / 100:
+        w0 = max(t0, t - 20.0)
+        i0, i1 = int(round((w0 - t0) * 100)), int(round((t - t0) * 100))
+        sep.cur = i0
+        out = a.process_window(np.zeros((1, i1 - i0), np.float32), 100, w0, starts, ends)
+        if a._last_emit:
+            state, off = a._last_emit["state"], a._last_emit["offset_ms"]
+            if state == "locked" and first_lock is None:
+                first_lock = round(t - t0, 1)
+        t += 8.0
+    return state, off if state == "locked" else 0, first_lock
+
+
 def main():
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -76,11 +125,18 @@ def main():
     for r in live:
         rec = {"case": r["case"], "kind": r["kind"], "ref": ref.get(r["case"])}
         leg = r.get("auto_final") or {}
-        rec["legacy"] = int(leg.get("offset_ms", 0)) if leg.get("state") == "locked" else 0
+        rec["legacy"] = int(leg.get("offset_ms", 0)) if leg.get("state") in ("locked", "provisional") else 0
+        rec["live_provisional"] = leg.get("state") == "provisional"
         rec["legacy_locked"] = leg.get("state") == "locked"
         t0 = ((r.get("capture") or {}).get("t0_media_ms") or 0) / 1000
         fl = r.get("first_lock_media_ms")
         rec["legacy_lock_s"] = None if fl is None else round(fl / 1000 - t0, 1)
+        rec["align_mode_live"] = r.get("align_mode")
+        try:
+            st, off, fl = legacy_replay(r)
+            rec["legacy_replay"], rec["legacy_replay_state"], rec["legacy_replay_lock_s"] = off, st, fl
+        except Exception as e:
+            rec["legacy_replay_error"] = f"{type(e).__name__}: {e}"[:200]
         try:
             sc = replay(r)
             rec["engine"] = sc["final"] if sc["final_state"] in ("locked", "provisional") else 0
@@ -98,40 +154,49 @@ def main():
 
 
 def write_md(out):
-    L = ["# B3: new aligner (replay) vs legacy AutoSync (emitted live)", "",
-         "All 71 ok cases were captured before the aligner was switched on (3a18e86); the legacy column is what "
-         "the app emitted live, the engine column is backend.align's live-cadence replay (8 s steps) of the same "
-         "captured features. See tools/eval/b3_compare.py for the reference definitions.", ""]
-    L += ["| kind | n (with ref) | engine | lock+prov rate | false lock (>300 ms) | median abs err | within 100/200/300 ms | time-to-provisional / lock (capture s, median) |",
-          "|---|---|---|---|---|---|---|---|"]
-    for kind in ("audio", "mv"):
-        xs = [x for x in out if x["kind"] == kind and x["ref"] and "engine" in x]
+    L = ["# B3: legacy AutoSync vs new aligner", "",
+         "Rows: `legacy live` = offset the app emitted live (cases captured before 3a18e86, align_mode != on); "
+         "`legacy replay` = legacy estimator (aligner off, current backend code) replayed on the stored vocal "
+         "envelope at its live cadence; `engine replay` = backend.align live-cadence replay (8 s steps) of the "
+         "stored features; `engine live` = offset emitted live with align_mode=on (passive `__user` cases). "
+         "Replays share the reference's feature timeline; live rows use AutoSync's own capture. "
+         "See tools/eval/b3_compare.py for the reference definitions.", "",
+         "| kind | engine | n (with ref) | lock(+prov) rate | false lock (>300 ms) | median abs err | within 100/200/300 ms | time-to-prov / lock (capture s, median) |",
+         "|---|---|---|---|---|---|---|---|"]
+
+    def row(kind, name, xs, off_key, active_fn, prov_key=None, lock_key=None):
         if not xs:
-            continue
+            return
         req = np.array([x["ref"]["required"] for x in xs], float)
-        for name in ("legacy", "engine"):
-            off = np.array([x[name] for x in xs], float)
-            err = np.abs(off - req)
-            if name == "legacy":
-                active = np.array([x["legacy_locked"] for x in xs])
-                tl = [x["legacy_lock_s"] for x in xs if x["legacy_lock_s"] is not None]
-                times = f"- / {np.median(tl):.0f}" if tl else "-"
-            else:
-                active = np.array([x.get("engine_state") in ("locked", "provisional") for x in xs])
-                tp = [x["engine_prov_s"] for x in xs if x.get("engine_prov_s") is not None]
-                tl = [x["engine_lock_s"] for x in xs if x.get("engine_lock_s") is not None]
-                times = f"{np.median(tp):.0f} / {np.median(tl):.0f}" if tp and tl else (
-                    f"{np.median(tp):.0f} / -" if tp else "-")
-            fl = int(np.sum(active & (err > 300)))
-            L.append(f"| {kind} | {len(xs)} | {name} | {int(active.sum())}/{len(xs)} | {fl}/{int(active.sum())} | "
-                     f"{np.median(err):.0f} | {np.mean(err <= 100):.0%}/{np.mean(err <= 200):.0%}/{np.mean(err <= 300):.0%} | {times} |")
-    L += ["", "Worst engine errors (case, required, legacy, engine, state):", ""]
+        off = np.array([x.get(off_key) or 0 for x in xs], float)
+        err = np.abs(off - req)
+        active = np.array([active_fn(x) for x in xs])
+        tp = [x[prov_key] for x in xs if prov_key and x.get(prov_key) is not None]
+        tl = [x[lock_key] for x in xs if lock_key and x.get(lock_key) is not None]
+        times = f"{np.median(tp):.0f}" if tp else "-"
+        times += f" / {np.median(tl):.0f}" if tl else " / -"
+        fl = int(np.sum(active & (err > 300)))
+        L.append(f"| {kind} | {name} | {len(xs)} | {int(active.sum())}/{len(xs)} | {fl}/{int(active.sum())} | "
+                 f"{np.median(err):.0f} | {np.mean(err <= 100):.0%}/{np.mean(err <= 200):.0%}/{np.mean(err <= 300):.0%} | {times} |")
+
+    for kind in ("audio", "mv"):
+        pre = [x for x in out if x["kind"] == kind and x["ref"] and x.get("align_mode_live") != "on"]
+        on = [x for x in out if x["kind"] == kind and x["ref"] and x.get("align_mode_live") == "on"]
+        row(kind, "legacy live", pre, "legacy", lambda x: x["legacy_locked"], None, "legacy_lock_s")
+        row(kind, "legacy replay", [x for x in pre if "legacy_replay" in x], "legacy_replay",
+            lambda x: x.get("legacy_replay_state") == "locked", None, "legacy_replay_lock_s")
+        row(kind, "engine replay", [x for x in pre if "engine" in x], "engine",
+            lambda x: x.get("engine_state") in ("locked", "provisional"), "engine_prov_s", "engine_lock_s")
+        row(kind, "engine live (user)", on, "legacy", lambda x: x["legacy_locked"] or x.get("live_provisional"),
+            None, "legacy_lock_s")
+    L += ["", "Worst engine-replay errors (case, required, legacy live, legacy replay, engine replay):", ""]
     xs = [x for x in out if x["ref"] and "engine" in x]
     for x in sorted(xs, key=lambda x: -abs(x["engine"] - x["ref"]["required"]))[:8]:
         L.append(f"- {x['case']}: required {x['ref']['required']:+d} ({x['ref']['type']}), legacy {x['legacy']:+d}, "
-                 f"engine {x['engine']:+d} {x.get('engine_state')}")
+                 f"legacy replay {x.get('legacy_replay')}, engine {x['engine']:+d} {x.get('engine_state')}")
     L += ["", f"Cases without a usable reference: {sum(1 for x in out if not x['ref'])}; engine replay errors: "
-          f"{sum(1 for x in out if 'engine_error' in x)}", ""]
+          f"{sum(1 for x in out if 'engine_error' in x)}; legacy replay errors: "
+          f"{sum(1 for x in out if 'legacy_replay_error' in x)}", ""]
     (RES / "b3_compare.md").write_text("\n".join(L), encoding="utf-8")
     print("\n".join(L))
 
