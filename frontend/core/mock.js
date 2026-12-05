@@ -111,8 +111,15 @@ export async function startMock(bridge, store, kind) {
     emit('lyrics.loaded', { track_id: track.track_id, status: 'loading', source: 'lrclib', match: null, lines: [] });
     if (lyrics.status !== 'loading') setTimeout(() => emit('lyrics.loaded', lyrics), 700);
     setInterval(() => emit('clock.sync', clock('slew')), 2000);
-    // Simulated auto-sync: measuring, then locked at +180 ms.
-    emit('sync.auto', { track_id: track.track_id, offset_ms: 0, confidence: 0, lines: 0, state: 'measuring' });
-    setTimeout(() => emit('sync.auto', { track_id: track.track_id, offset_ms: 180, confidence: 0.8, lines: 6, state: 'locked' }), 6000);
+    if (params.get('intro') === '1') {
+      // A9 intro gate demo: wait for vocals 6 s, then a provisional offset from the detected vocal onset.
+      const first = lyrics.lines?.[0]?.start_ms ?? 0;
+      emit('sync.auto', { track_id: track.track_id, offset_ms: 0, confidence: 0, lines: 0, state: 'waiting_vocals', gate: { lrc_first_ms: first, window_end_ms: first + 30000 } });
+      setTimeout(() => emit('sync.auto', { track_id: track.track_id, offset_ms: 2000, confidence: 0.5, lines: 0, state: 'provisional', reason: 'vocal_onset' }), 6000);
+    } else {
+      // Simulated auto-sync: measuring, then locked at +180 ms.
+      emit('sync.auto', { track_id: track.track_id, offset_ms: 0, confidence: 0, lines: 0, state: 'measuring' });
+      setTimeout(() => emit('sync.auto', { track_id: track.track_id, offset_ms: 180, confidence: 0.8, lines: 6, state: 'locked' }), 6000);
+    }
   }
 }

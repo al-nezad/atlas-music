@@ -58,7 +58,9 @@ async function boot() {
     const dt = Math.min(100, t - last);
     last = t;
     if (renderer && errors < 50) {
-      try { renderer.frame(clock.lyricsPosMs(), clock.playing, dt); }
+      // A9 intro gate: while the sync engine waits for the singer, no lyric stars at all (ambient sky only).
+      const gated = store.get().sync?.state === 'waiting_vocals';
+      try { renderer.frame(gated ? null : clock.lyricsPosMs(), clock.playing, dt); }
       catch (e) { if (++errors <= 3) console.error('[renderer.frame]', e); }
     }
     requestAnimationFrame(loop);
