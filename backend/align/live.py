@@ -222,6 +222,18 @@ class AlignLive:
             return None
         return int(round(s.offset_at(media_now_s - s.a) * 1000)), round(float(s.conf), 3), int(s.n_obs), state
 
+    def agrees_with(self, offset_ms: int, media_now_s: float, tol_ms: int = 250) -> bool:
+        """The engine's own best estimate (not rejected by its SPRT, >= 3 captured lines) is within tol_ms
+        of an offset measured by the phrase-onset estimator (legacy): two independent measurements agree."""
+        res = self.result
+        if res is None:
+            return False
+        segs = [sg for sg in res.segments if sg.n_obs >= 3 and sg.sprt != "rejected"]
+        if not segs:
+            return False
+        sg = max(segs, key=lambda x: x.n_obs)
+        return abs(sg.offset_at(media_now_s - sg.a) * 1000 - offset_ms) <= tol_ms
+
     def sparse(self) -> bool:
         """'on' mode: while the newest result is locked, Demucs only every SPARSE_EVERY_S on a short window;
         back to the dense cadence as soon as the lock is lost (edit / seek into unknown audio)."""

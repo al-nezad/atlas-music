@@ -33,7 +33,7 @@ import numpy as np
 log = logging.getLogger("starlyrics.backend.sepworker")
 
 IDLE_S = 120.0
-PHONETIC = os.environ.get("STARLYRICS_PHONETIC", "0") == "1"  # wav2vec2 letter posteriors (off until validated on real singing)
+PHONETIC = os.environ.get("STARLYRICS_PHONETIC", "1") != "0"  # wav2vec2 letter posteriors (on: wrong-song locks 0.19 % of 1040 trials)
 CHILD_IDLE_S = 180.0        # the child's own safety net
 START_TIMEOUT_S = 90.0      # torch import + model load (cold disk) can take a while
 REQ_TIMEOUT_S = 30.0

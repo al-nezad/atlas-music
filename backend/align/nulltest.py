@@ -57,6 +57,48 @@ def load_lrcs(cache: Path) -> list[dict]:
     return out
 
 
+class _StoredSep:
+    mode, last_ms, peak_mib = "cuda", 0.0, 0.0
+
+    def __init__(self, env):
+        self.env, self.cur = env, 0
+
+    def load(self):
+        return "cuda"
+
+    def envelope(self, x, sr):
+        return self.env[self.cur: self.cur + x.shape[-1]], "cuda"
+
+
+class _LegacySim:
+    """The legacy phrase-onset estimator on the same stored envelope and the same (wrong) lyrics, at the live
+    cadence (20 s windows): its locked offset at each step, or None."""
+
+    def __init__(self, f, lines):
+        import os
+        os.environ["STARLYRICS_ALIGN"] = "off"
+        from ..autosync import AutoSync
+        env = np.nan_to_num(np.asarray(f["vocal_db"], float), nan=-90.0)
+        self.t0 = f["t0"]
+        self.sep = _StoredSep(env)
+        self.a = AutoSync(lambda n, p: None, lambda: None, separator=self.sep, capture=False)
+        self.a._tid = "null"
+        tl = [l for l in lines if l.get("start_ms") is not None]
+        self.starts = [int(l["start_ms"]) for l in tl]
+        self.ends = [int(l.get("end_ms") or l["start_ms"] + 3000) for l in tl]
+        self.n = env.size
+
+    def step(self, t):
+        w0 = max(self.t0, t - 20.0)
+        i0, i1 = int(round((w0 - self.t0) * 100)), min(self.n, int(round((t - self.t0) * 100)))
+        if i1 - i0 < 1000:
+            return None
+        self.sep.cur = i0
+        self.a.process_window(np.zeros((1, i1 - i0), np.float32), 100, w0, self.starts, self.ends)
+        e = self.a._last_emit
+        return e["offset_ms"] if e and e["state"] == "locked" else None
+
+
 def _steps_record(r, t) -> dict:
     segs = [sg for sg in r.segments if sg.n_obs >= 2]
     if not segs:
@@ -80,6 +122,8 @@ def _trial(args) -> dict:
     prov = lock = False
     detail = None
     steps = []
+    fallback = False  # legacy lock + engine agreement (the 'on'-mode combined path)
+    legacy = _LegacySim(f, lines)
     for p in range(int(step) * 2, int(db.size / 100) + int(step), int(step)):
         n = min(db.size, p * 100)
         g = dict(f, vocal_db=np.concatenate([db[:n], np.full(db.size - n, np.nan)]))
@@ -87,6 +131,13 @@ def _trial(args) -> dict:
         t = f["t0"] + n / 100
         if record:
             steps.append(_steps_record(r, t))
+        leg = legacy.step(t)
+        if leg is not None and r.segment_at_media(t, provisional=True) is None:
+            segs = [x for x in r.segments if x.n_obs >= 3 and x.sprt != "rejected"]
+            if segs:
+                b = max(segs, key=lambda x: x.n_obs)
+                if abs(b.offset_at(t - b.a) * 1000 - leg) <= 250:
+                    fallback = True
         sl = r.segment_at_media(t)
         sp = r.segment_at_media(t, provisional=True)
         if (sl or sp) and detail is None:
@@ -96,7 +147,7 @@ def _trial(args) -> dict:
         if lock and not record:
             break
     return {"npz": Path(npz).name, "lrc": lid, "lock": lock, "prov": prov or lock, "detail": detail,
-            "steps": steps}
+            "steps": steps, "fallback": fallback, "any": prov or lock or fallback}
 
 
 def wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
@@ -146,7 +197,7 @@ def main(argv=None) -> int:
                 fh.write(json.dumps({k: r[k] for k in ("npz", "lrc", "steps")}) + "\n")
     res = [r for r in res if not str(r["lrc"]).startswith("OWN:")]
     n = len(res)
-    for key in ("lock", "prov"):
+    for key in ("lock", "prov", "fallback", "any"):
         k = sum(r[key] for r in res)
         lo, hi = wilson(k, n)
         print(f"wrong-song {key}: {k}/{n} = {100 * k / max(n, 1):.2f} % (95 % CI {100 * lo:.2f}-{100 * hi:.2f} %)")

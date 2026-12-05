@@ -87,7 +87,10 @@ class Params:
     prov_z: float = 1.5             # decoy z needed for the provisional state
     prov_obs: int = 3
     prov_band_s: float = 3.0
-    refine_legacy: bool = False     # final fine offset from phrase onsets (legacy measurement)
+    strong_z: float = 7.5
+    strong_margin: float = 0.5
+    strong_obs: int = 15
+    refine_legacy: bool = True     # final fine offset from phrase onsets (legacy measurement)
     refine_lo_s: float = 0.5
     refine_hi_s: float = 0.8
     cusum: bool = False             # residual change-point split for edited videos (off until validated)
@@ -99,7 +102,7 @@ class Params:
     prior_sd: float = 1.0
     balanced: bool = True
     w_sung: float = 0.7             # sung-on-silence must cost more than gap-on-silence earns
-    w_phon: float = 1.0             # weight of the phonetic (CTC letter posterior) evidence
+    w_phon: float = 3.0             # weight of the phonetic (CTC letter posterior) evidence (user cases: 3 best)
     w_word: float = 0.0             # weight of the word-onset train (word_synced lyrics)
     onset_pool: int = 12            # frames; onset max-pool (LRC line starts jitter ~200 ms)
 
@@ -853,6 +856,10 @@ def _decide(sg: Segment, P: Params, anchored: bool) -> str:
     decoy_ok = sg.conf >= P.lock_conf and sg.n_obs >= P.min_obs
     if P.decision == "decoy":
         return "locked" if decoy_ok else "measuring"
+    if sg.z >= P.strong_z and sg.margin >= P.strong_margin and sg.n_obs >= P.strong_obs:
+        # overwhelming song-level evidence (max decoy z in 900 real wrong-song trials: 6.95, and never with
+        # margin >= 0.5); the per-unit SPRT can reject such fits when the LRC's line timing is locally sloppy
+        return "locked"
     if sg.sprt == "rejected":
         return "measuring"
     if sg.sprt == "locked" and decoy_ok:

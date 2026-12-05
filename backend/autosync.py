@@ -651,8 +651,15 @@ class AutoSync:
             # videos): without an engine result the app shows offset 0 / measuring
             self._legacy_now = (state, off, conf, n)
             out = self._align_publish(media_now)
-            if out is not None or self._align_emitting:
+            if out is not None:
                 return out
+            if state == LOCKED and self._align.agrees_with(off, media_now):
+                # combined estimate: the phrase-onset estimator's lock, confirmed by the engine's own
+                # (not yet locked) estimate -> shown as provisional; neither alone is enough
+                self._align_emitting = True
+                return self._publish(PROVISIONAL, off, conf, n)
+            if self._align_emitting:
+                return self._publish(MEASURING, 0, 0.0, 0)
             return self._publish(MEASURING, 0, 0.0, 0)
         changed = self._locked_ms is not None and (self._stored_ms != self._locked_ms)
         out = self._publish(state, off, conf, n)
