@@ -54,7 +54,7 @@ def main():
                    "segments": summ, "slice_first_sample_wall_ms": w0, "callbacks": cbs, "sr": cap.sr}
             if x.shape[1] > 20 * cap.sr and t0 is not None:
                 from tools.eval.features import compute_features
-                f = compute_features(x, cap.sr)
+                f = compute_features(x, cap.sr, t0_media_s=t0 / 1000.0)
                 del x
                 FEAT_DIR.mkdir(parents=True, exist_ok=True)
                 np.savez_compressed(FEAT_DIR / f"{msg['case']}.npz", t0_media_ms=np.float64(t0), **f)

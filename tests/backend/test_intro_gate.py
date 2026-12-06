@@ -151,7 +151,7 @@ class ReleaseRuleTests(unittest.TestCase):
         a, emitted = gate_autosync()  # INFO: MV, D = 25.7 s
         run(a, FakeRing(y), 26.0 + 25.7 + 1.0)
         p = [e for e in emitted if e["state"] == PROVISIONAL]
-        self.assertEqual((p[0]["reason"], p[0]["offset_ms"]), ("duration_gap", 25_700))
+        self.assertEqual((p[0]["reason"], p[0]["offset_ms"]), ("duration_gap", 26_700))  # D + 1.0 s
 
     def test_seek_back_before_first_line_rearms(self):
         a, emitted = gate_autosync()
@@ -306,7 +306,17 @@ class MvReleaseTests(unittest.TestCase):
         self.assertEqual(emitted[-1]["state"], WAITING_VOCALS)
         a._intro_tick(26.0 + 12.0 + 0.6)
         self.assertEqual((emitted[-1]["state"], emitted[-1]["reason"], emitted[-1]["offset_ms"]),
-                         (PROVISIONAL, "duration_gap", 12_000))
+                         (PROVISIONAL, "duration_gap", 13_000))  # D + 1.0 s late bias (GATE_D_LAG_S)
+
+    def test_d_release_moves_later_to_the_first_sung_phrase(self):
+        info = dict(INFO, media_duration_ms=193_000 + 4_660, title="Song (Official Music Video)")
+        a, emitted = gate_autosync(info, pack=True)
+        a._align.line1_phon_z = lambda off: None
+        a._intro_tick(26.0 + 4.66 + 0.6)
+        self.assertEqual(emitted[-1]["offset_ms"], 5_660)  # D + 1.0 s (GATE_D_LAG_S)
+        a._venv.onset_s = 26.0 + 5.6  # the singer actually starts ~1 s after the D estimate
+        a._intro_tick(26.0 + 6.0)
+        self.assertEqual((emitted[-1]["state"], emitted[-1]["offset_ms"]), (PROVISIONAL, 5_900))
 
     def test_mv_without_gap_holds_at_most_3s(self):
         info = dict(INFO, media_duration_ms=193_000, title="Song (Official Music Video)")

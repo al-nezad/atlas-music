@@ -107,17 +107,77 @@ def demucs_vocals(x: np.ndarray, sr: int):
     return v, m.samplerate
 
 
-def compute_features(x: np.ndarray, sr: int, with_vocals: bool = True) -> dict:
+def compute_features(x: np.ndarray, sr: int, with_vocals: bool = True, t0_media_s: float | None = None) -> dict:
     """x: (ch, n) float32 mix."""
     mono = x.mean(axis=0) if x.ndim == 2 else x
     feats = {"fps": np.int32(FPS), "mix_env": rms_db(mono, sr).astype(np.float16),
              "chroma": chroma(mono, sr).astype(np.float16)}
+    feats.update(gate_features(x, sr, t0_media_s or 0.0))
     if with_vocals:
         v, vsr = demucs_vocals(x, sr)
         feats["vocal_env"] = rms_db(v, vsr).astype(np.float16)
         feats["onset_env"] = band_flux(v, vsr).astype(np.float16)
         feats.update(phonetic_features(v, vsr))
     return feats
+
+
+class _RecDeque(__import__("collections").deque):
+    """deque that also logs every append (used to record the gate's own per-frame decisions)."""
+
+    def __init__(self, log, *a, **k):
+        super().__init__(*a, **k)
+        self.log = log
+
+    def append(self, v):
+        self.log.append(v)
+        super().append(v)
+
+
+def gate_features(x, sr, t0_media_s: float, chunk_s: float = 0.5, max_onsets: int = 40) -> dict:
+    """A9 intro-gate features + decision trace from backend.align.vocal_gate itself (its own frame
+    features, score, hysteresis and onset logic; nothing reimplemented here). The mix is pushed in
+    media-time-stamped chunks exactly like the app does. After each sustained onset the gate's reject() is
+    called so the trace lists every successive sustained onset (the app's A9 release rules then pick one).
+    Arrays at 100 fps (gate hop 10 ms), frame 0 = media time gate_t0."""
+    try:
+        from backend.align import vocal_gate as vg
+    except Exception as e:  # module missing: features still valid without the gate block
+        return {"gate_error": np.asarray(f"{type(e).__name__}: {e}"[:200])}
+    try:
+        g = vg.VocalOnsetGate()
+        feats_log, recent_log, score_log = [], [], []
+        orig_ff = g._frame_features
+
+        def ff(fr):
+            r = orig_ff(fr)
+            feats_log.append(r)
+            return r
+        g._frame_features = ff
+        g._recent = _RecDeque(recent_log, maxlen=g._recent.maxlen)
+        g._scores = _RecDeque(score_log, maxlen=g._scores.maxlen)
+        xx = x if x.ndim == 2 else x[None, :]
+        step = int(chunk_s * sr)
+        onsets, last = [], None
+        for i in range(0, xx.shape[1], step):
+            on = g.push(xx[:, i:i + step], sr, t0_media_s + i / sr)
+            if on is not None and on != last:
+                onsets.append(float(on))
+                last = on
+                if len(onsets) >= max_onsets:
+                    break
+                g.reject()
+                # rebind recorders after reject (reject keeps the deques, nothing to do)
+        n = min(len(feats_log), len(score_log), len(recent_log))
+        fl = np.asarray(feats_log[:n], dtype=np.float64).reshape(-1, 4)
+        return {"gate_t0": np.float64(score_log[0][0] if score_log else t0_media_s),
+                "gate_level": fl[:, 0].astype(np.float16), "gate_flat": fl[:, 1].astype(np.float16),
+                "gate_harm": fl[:, 2].astype(np.float16), "gate_flux": fl[:, 3].astype(np.float16),
+                "gate_score": np.asarray([s for _, s in score_log[:n]], np.float16),
+                "gate_active": np.asarray([a for _, a in recent_log[:n]], np.uint8),
+                "gate_onsets": np.asarray(onsets, np.float64),
+                "gate_first_onset": np.float64(onsets[0] if onsets else np.nan)}
+    except Exception as e:
+        return {"gate_error": np.asarray(f"{type(e).__name__}: {e}"[:200])}
 
 
 PHON_FLAG = Path(__file__).resolve().parents[2] / ".eval" / "PHON_ON"

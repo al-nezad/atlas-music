@@ -46,6 +46,7 @@ class Passive:
         self.events: list = []
         self.lock = threading.Lock()
         self.cur = None  # {"tid", "track", "t_start", "cap", "runs0"}
+        self.spare = None  # (CaptureClient, started_at)
         self.svc = None
 
     def emit(self, name, payload):
@@ -56,22 +57,69 @@ class Passive:
         with self.lock:
             return list(self.events)
 
+    # A warm spare capture process is always running, so a new track's capture covers its first seconds
+    # (starting a capture process takes ~10 s). Spares are recycled after SPARE_MAX_S (memory: in-RAM audio).
+    SPARE_MAX_S = 300.0
+
+    def _spare_loop(self):
+        while not STOP.exists():
+            with self.lock:
+                sp = self.spare
+            if sp is None or time.time() - sp[1] > self.SPARE_MAX_S:
+                cap = CaptureClient()
+                try:
+                    cap.start()
+                    new = (cap, time.time())
+                except Exception as e:
+                    print(f"spare capture start failed: {e}", flush=True)
+                    new = None
+                with self.lock:
+                    old, self.spare = self.spare, new
+                if old is not None:
+                    try:
+                        old[0].abort()
+                    except Exception:
+                        pass
+            time.sleep(1.0)
+        with self.lock:
+            sp, self.spare = self.spare, None
+        if sp is not None:
+            sp[0].abort()
+
     def start_case(self, tid, track, t_start):
-        cap = CaptureClient()
-        try:
-            cap.start()
-        except Exception as e:
-            print(f"capture start failed: {e}", flush=True)
-            return
+        with self.lock:
+            sp, self.spare = self.spare, None  # the spare loop starts a replacement within ~1 s
+        if sp is not None:
+            cap = sp[0]
+        else:
+            cap = CaptureClient()
+            try:
+                cap.start()
+            except Exception as e:
+                print(f"capture start failed: {e}", flush=True)
+                return
         a = getattr(self.svc, "_autosync", None)
         self.cur = {"tid": tid, "track": track, "t_start": t_start, "cap": cap,
                     "runs0": len(getattr(a, "runs", []) or []), "coarse0": len(getattr(a, "coarse", []) or [])}
         print(f"[{time.strftime('%H:%M:%S')}] capture start: {track.get('title')!r} ({track.get('artist')!r})", flush=True)
 
     def end_case(self, t_stop, reason):
+        """Detach the running case synchronously, finish it (features: ~10 s) on a worker thread so the next
+        track's case starts immediately (a blocking finish made every capture start ~10 s late)."""
         c, self.cur = self.cur, None
         if c is None:
             return
+        try:
+            a = self.svc._autosync
+            c["runs_snap"] = list(a.runs)[c["runs0"]:][-30:]
+            c["coarse_snap"] = list(a.coarse)[c["coarse0"]:]
+        except Exception:
+            pass
+        th = threading.Thread(target=self._finish_case, args=(c, t_stop, reason), daemon=False)
+        th.start()
+        self._finishers = [t for t in getattr(self, "_finishers", []) if t.is_alive()] + [th]
+
+    def _finish_case(self, c, t_stop, reason):
         tid, track = c["tid"], c["track"]
         dur_s = (t_stop - c["t_start"]) / 1000
         title, artist = track.get("title") or "", track.get("artist") or ""
@@ -112,8 +160,8 @@ class Passive:
         row["snaps"] = sum(1 for cl in clocks if cl.get("kind") == "snap")
         try:
             a = self.svc._autosync
-            row["autosync_runs"] = list(a.runs)[c["runs0"]:][-30:]
-            row["autosync_coarse"] = list(a.coarse)[c["coarse0"]:]
+            row["autosync_runs"] = c.get("runs_snap", [])
+            row["autosync_coarse"] = c.get("coarse_snap", [])
             al = getattr(a, "_align", None)
             row["align_mode"] = getattr(al, "mode", None) if al is not None else "absent"
         except Exception:
@@ -153,6 +201,8 @@ class Passive:
         cache_dir.mkdir(parents=True, exist_ok=True)
         self.svc = LyricsService(self.emit, cache_dir, client=CachedClient())
         self.svc.start()
+        threading.Thread(target=self._spare_loop, name="spare-capture", daemon=True).start()
+        time.sleep(15)  # let the first spare come up before the first case
         seen_ok = set()
         try:
             while not STOP.exists():
@@ -194,6 +244,8 @@ class Passive:
         finally:
             if self.cur is not None:
                 self.end_case(now_ms(), "stopped")
+            for th in getattr(self, "_finishers", []):
+                th.join(timeout=180)
             self.svc.stop()
 
 

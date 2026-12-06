@@ -90,6 +90,8 @@ GATE_L1_UNRELIABLE_S = 2.0      # MV with LRC line 1 before 2 s: line-1 time is 
 GATE_L1_SEARCH_S = 40.0         # ... search the first sung phrase up to max(D, 0) + 40 s
 GATE_MV_SILENT_FRAC = 0.2       # MV, no gap: < 20 % voiced frames around line 1 = an intro the LRC lacks
 GATE_MV_SMALLGAP_HOLD_S = 3.0  # MV-titled, D <= 3 s: failsafe at line 1 + 3 s
+GATE_D_LAG_S = 1.0             # D-only release is a guess (duration gap): bias it a full second late
+GATE_D_FOLLOW_S = 8.0          # after a D-only release, a later sung phrase still moves the offset later
 GATE_D_RELEASE_PAD_S = 0.5     # D > 3 s: release at line 1 + D + 0.5 s with the duration-gap offset D
 GATE_NORMAL_HOLD_S = 1.0     # pack, normal upload (D <= 3 s, not MV-titled): failsafe at line 1 + 1.0 s
 GATE_NOPACK_HOLD_S = 3.0     # core only, no long intro expected: hold at most this past the first line
@@ -904,6 +906,14 @@ class AutoSync:
         if it is None or self._tid is None:
             return False
         if it["state"] == "released":
+            if (it.get("d_release_t") is not None and media_now is not None and self._onset_reason == "duration_gap"
+                    and media_now <= it["d_release_t"] + GATE_D_FOLLOW_S):
+                # released on D alone: if the first sustained sung phrase turns up a little later, move later
+                t_v = self._venv.onset_s
+                if t_v is not None and t_v >= it["lrc_first"] + it["D"] - GATE_D_AGREE_S:
+                    later = int(round((t_v + GATE_RELEASE_LAG_S - it["lrc_first"]) * 1000))
+                    if later > self._onset_offset_ms:
+                        self._onset_offset_ms = later
             if self._onset_offset_ms is not None and self._align.offset_now(media_now or 0.0) is None:
                 self._publish(PROVISIONAL, self._onset_offset_ms, 0.5, 0, reason=self._onset_reason)
                 return True
@@ -953,9 +963,15 @@ class AutoSync:
         # line 1 + D + 0.5 s; the aligner corrects it when it has an estimate (rule 1)
         if (media_now is not None and it["D"] > GATE_D_SIGNIFICANT_S
                 and media_now >= it["lrc_first"] + it["D"] + GATE_D_RELEASE_PAD_S):
-            self._onset_offset_ms = int(round(it["D"] * 1000))
+            # late bias like an onset release, and never earlier than a sung phrase already seen near D
+            off = it["D"] + GATE_D_LAG_S
+            t_v = self._venv.onset_s
+            if t_v is not None and t_v >= it["lrc_first"] + it["D"] - GATE_D_AGREE_S:
+                off = max(off, t_v + GATE_RELEASE_LAG_S - it["lrc_first"])
+            self._onset_offset_ms = int(round(off * 1000))
             self._onset_reason = "duration_gap"
             it["state"] = "released"
+            it["d_release_t"] = media_now
             log.info("intro gate: no onset/aligner by line 1 + D: provisional duration gap %+d ms",
                      self._onset_offset_ms)
             self._publish(PROVISIONAL, self._onset_offset_ms, 0.4, 0, reason="duration_gap", force=True)
