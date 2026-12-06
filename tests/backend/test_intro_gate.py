@@ -312,3 +312,34 @@ class MvReleaseTests(unittest.TestCase):
         info = dict(INFO, media_duration_ms=193_000, title="Song (Official Music Video)")
         a, emitted = gate_autosync(info, pack=True)
         self.assertAlmostEqual(a._intro["failsafe"], 26.0 + 3.0, delta=0.01)
+
+
+class MvLine1Tests(unittest.TestCase):
+    def test_line1_at_zero_anchors_to_first_sung_phrase(self):
+        info = dict(INFO, starts_ms=[0, 4000, 8000], ends_ms=[4000, 8000, 12000], media_duration_ms=193_000,
+                    title="Song (Official Music Video)")
+        a, emitted = gate_autosync(info, pack=True)
+        a._align.line1_phon_z = lambda off: None
+        self.assertTrue(a._intro["l1_unreliable"])
+        self.assertTrue(a._intro_tick(5.0))  # no short hold at 0 + 3 s
+        self.assertEqual(emitted[-1]["state"], WAITING_VOCALS)
+        a._venv.onset_s = 22.45
+        a._intro_tick(22.8)
+        self.assertEqual((emitted[-1]["state"], emitted[-1]["offset_ms"]), (PROVISIONAL, 22_750))
+
+    def test_voice_at_line1_but_wrong_text_waits(self):
+        info = dict(INFO, media_duration_ms=193_000, title="Song (Official Video)")
+        a, emitted = gate_autosync(info, pack=True)
+        a._venv.activity = lambda lo, hi: (0.9, 1.0)        # someone is singing at line 1 ...
+        a._align.line1_phon_z = lambda off: 0.4             # ... but not line 1's words
+        self.assertTrue(a._intro_tick(26.0 + 3.5))
+        self.assertTrue(a._intro.get("intro_mode"))
+        self.assertEqual(emitted[-1]["state"], WAITING_VOCALS)
+
+    def test_voice_and_text_at_line1_releases_at_hold(self):
+        info = dict(INFO, media_duration_ms=193_000, title="Song (Official Video)")
+        a, emitted = gate_autosync(info, pack=True)
+        a._venv.activity = lambda lo, hi: (0.9, 1.0)
+        a._align.line1_phon_z = lambda off: 4.0
+        a._intro_tick(26.0 + 3.5)
+        self.assertEqual(a._intro["state"], "released")

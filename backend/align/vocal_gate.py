@@ -201,11 +201,20 @@ class VocalEnvOnset:
         self.onset_s: float | None = None
         self.need_break = False
         self._quiet = 0
+        self._act_t: list = []   # (media t, active) of every frame seen, for activity()
 
     def reject(self) -> None:
         self.onset_s = None
         self.need_break = True
         self._quiet = 0
+
+    def activity(self, t_lo: float, t_hi: float) -> tuple[float, float]:
+        """(fraction of frames with voice, coverage 0..1) in [t_lo, t_hi] of media time."""
+        fr = [a for t, a in self._act_t if t_lo <= t <= t_hi]
+        span = max(1, int(round((t_hi - t_lo) * 100)))
+        if not fr:
+            return 0.0, 0.0
+        return sum(fr) / len(fr), min(1.0, len(fr) / span)
 
     def push(self, vocal_db: np.ndarray, media_start_s: float, fps: int = 100) -> float | None:
         db = np.asarray(vocal_db, dtype=np.float64)
@@ -220,6 +229,9 @@ class VocalEnvOnset:
             act = x >= base + self.RISE_DB
             if not act:
                 self._hist.append(x)
+            self._act_t.append((t, bool(act)))
+            if len(self._act_t) > 30000:
+                del self._act_t[:10000]
             if self.need_break:
                 self._quiet = 0 if act else self._quiet + 1
                 if self._quiet >= 50:

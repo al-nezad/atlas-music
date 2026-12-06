@@ -301,6 +301,15 @@ class AlignLive:
             return None
         return int(round(s.offset_at(media_now_s - s.a) * 1000)), round(float(s.conf), 3), int(s.n_obs), state
 
+    def line1_phon_best(self, lo_s: float, hi_s: float) -> tuple[float, float] | None:
+        """(z, offset) of the best phonetic match of lines 1-2 for offsets in [lo_s, hi_s]; None if unknown."""
+        best = None
+        for o in np.arange(lo_s, hi_s + 1e-9, 0.25):
+            z = self.line1_phon_z(float(o))
+            if z is not None and (best is None or z > best[0]):
+                best = (z, float(o))
+        return best
+
     def line1_phon_z(self, offset_s: float) -> float | None:
         """A9: does the first sung text match lines 1-2 at this offset? Robust z of their phonetic score at
         the offset (+-0.3 s) against all offsets in -20..+30 s; None without phonetic posteriors."""
@@ -309,18 +318,25 @@ class AlignLive:
         from .engine import _Evidence
         from .features import prepare
         try:
-            ev = _Evidence(prepare(self.track.feats()), self.params)
-            ev.phon_setup(self.template)
-            if getattr(ev, "PC", None) is None:
-                return None
-            k = min(2, self.template.n)
             dg = np.arange(-20.0, 30.0, 0.05)
-            rows = np.arange(k)
-            ph = ev.phon_term(rows, self.template.starts[:k], self.template.sung_end[:k],
-                              np.broadcast_to(dg, (k, dg.size))).sum(axis=0)
+            key = (self.track.writes, id(self.template))
+            if getattr(self, "_l1_cache", (None,))[0] != key:
+                ev = _Evidence(prepare(self.track.feats()), self.params)
+                ev.phon_setup(self.template)
+                if getattr(ev, "PC", None) is None:
+                    return None
+                k = min(2, self.template.n)
+                ph = ev.phon_term(np.arange(k), self.template.starts[:k], self.template.sung_end[:k],
+                                  np.broadcast_to(dg, (k, dg.size))).sum(axis=0)
+                self._l1_cache = (key, ph)
+            ph = self._l1_cache[1]
             j = int(np.argmin(np.abs(dg - offset_s)))
-            med = float(np.median(ph))
-            mad = float(np.median(np.abs(ph - med))) * 1.4826 + 1e-6
+            known = ph != 0.0  # offsets whose words fall on captured posteriors
+            if known.sum() < 100 or not known[max(0, j - 6):j + 7].any():
+                return None  # not enough captured audio to judge yet
+            vals = ph[known]
+            med = float(np.median(vals))
+            mad = max(float(np.median(np.abs(vals - med))) * 1.4826, 0.05)
             return float((ph[max(0, j - 6):j + 7].max() - med) / mad)
         except Exception as e:
             log.debug("line-1 phonetic check failed: %s", type(e).__name__)

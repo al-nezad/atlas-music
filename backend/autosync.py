@@ -84,6 +84,9 @@ GATE_D_AGREE_S = 3.0
 CORE_GATE = os.environ.get("STARLYRICS_CORE_GATE", "0") == "1"
 GATE_PHON_CHECK = True       # pack path: an onset must match lines 1-2 phonetically (when posteriors exist)
 GATE_PHON_MIN_Z = 2.0
+GATE_L1_UNRELIABLE_S = 2.0      # MV with LRC line 1 before 2 s: line-1 time is not evidence
+GATE_L1_SEARCH_S = 40.0         # ... search the first sung phrase up to max(D, 0) + 40 s
+GATE_MV_SILENT_FRAC = 0.2       # MV, no gap: < 20 % voiced frames around line 1 = an intro the LRC lacks
 GATE_MV_SMALLGAP_HOLD_S = 3.0  # MV-titled, D <= 3 s: failsafe at line 1 + 3 s
 GATE_D_RELEASE_PAD_S = 0.5     # D > 3 s: release at line 1 + D + 0.5 s with the duration-gap offset D
 GATE_NORMAL_HOLD_S = 1.0     # pack, normal upload (D <= 3 s, not MV-titled): failsafe at line 1 + 1.0 s
@@ -502,6 +505,7 @@ class AutoSync:
         self._kick_intro = False
         self._onset_offset_ms: int | None = None
         self._onset_reason = "vocal_onset"
+        self._agree = None
         from .align.vocal_gate import VocalEnvOnset, VocalOnsetGate
         self._vgate = VocalOnsetGate()     # core (no pack): mix features
         self._venv = VocalEnvOnset()       # pack: separated-vocal envelope
@@ -740,13 +744,15 @@ class AutoSync:
             if self._intro is not None and self._intro["state"] == "waiting" and                     self._align.offset_now(media_now) is None:
                 return None  # A9: the intro gate owns the state until a release rule applies
             out = self._align_publish(media_now)
-            if out is not None or self._align.offset_now(media_now) is not None or self._onset_offset_ms is not None:
+            if (out is not None or self._align.offset_now(media_now) is not None or self._onset_offset_ms is not None):
                 return out  # engine / vocal onset owns the state (None = deduplicated, NOT "no estimate")
             if state == LOCKED and self._align.agrees_with(off, media_now):
                 # combined estimate: the phrase-onset estimator's lock, confirmed by the engine's own
                 # (not yet locked) estimate -> shown as provisional; neither alone is enough
                 self._align_emitting = True
+                self._agree = (off, conf, n)  # the poll-loop publisher keeps showing it (no flip-flop)
                 return self._publish(PROVISIONAL, off, conf, n)
+            self._agree = None
             if self._align_emitting:
                 return self._publish(MEASURING, 0, 0.0, 0)
             return self._publish(MEASURING, 0, 0.0, 0)
@@ -776,6 +782,8 @@ class AutoSync:
                 # A9: a provisional estimate never shows lyrics earlier than the measured vocal onset
                 return self._publish(PROVISIONAL, self._onset_offset_ms, 0.5, 0, reason=self._onset_reason)
             return self._publish(st, now[0], now[1], now[2])
+        if self._agree is not None:  # legacy lock confirmed by the engine's estimate (see process_window)
+            return self._publish(PROVISIONAL, self._agree[0], self._agree[1], self._agree[2])
         if self._onset_offset_ms is not None:  # A9: the vocal-onset estimate until the engine has one
             return self._publish(PROVISIONAL, self._onset_offset_ms, 0.5, 0, reason=self._onset_reason)
         if self._align_emitting:  # engine lost / rejected its estimate: offset 0 (A7), never a legacy lock
@@ -810,6 +818,7 @@ class AutoSync:
         self._intro = None
         self._onset_offset_ms = None
         self._onset_reason = "vocal_onset"
+        self._agree = None
         self._vgate.reset()
         self._venv.reset()
         if not info or not info.get("starts_ms") or not self._enabled or not self._capture:
@@ -827,9 +836,11 @@ class AutoSync:
         dpos = max(D, 0.0)
         extra = GATE_MV_EXTRA_S if mv else 0.0  # MV: + 20 s / + 23 s instead of + 5 s / + 8 s
         failsafe = lrc_first + dpos + GATE_FAILSAFE_S + extra
+        failsafe_long, hi_long = failsafe, lrc_first + dpos + GATE_LATE_S + extra
         if D <= GATE_D_SIGNIFICANT_S and mv:
             # MV-titled without a duration gap: hold at most GATE_MV_SMALLGAP_HOLD_S past line 1 (a +20 s window
-            # hid MV lyrics ~20 s on real captures; 3 s keeps the early count at 1/21)
+            # hid MV lyrics ~20 s on real captures) -- unless the separated vocals are silent at line 1 (an
+            # intro the LRC does not have), then the long window applies (see _intro_tick)
             extra = 0.0
             failsafe = lrc_first + GATE_MV_SMALLGAP_HOLD_S
         if D <= GATE_D_SIGNIFICANT_S and not mv:
@@ -838,8 +849,18 @@ class AutoSync:
             failsafe = lrc_first + (GATE_NOPACK_HOLD_S if self._sep_reason() is not None else GATE_NORMAL_HOLD_S)
         self._intro = {"lrc_first": lrc_first, "D": D, "mv": mv, "lo": lrc_first - GATE_EARLY_S,
                        "hi": lrc_first + dpos + GATE_LATE_S + extra,
-                       "failsafe": failsafe,
+                       "failsafe": failsafe, "failsafe_long": failsafe_long, "hi_long": hi_long,
+                       "mv_short": bool(mv and D <= GATE_D_SIGNIFICANT_S),
+                       "l1_unreliable": False,
                        "state": "waiting", "last_fed": None, "coarse_kicked": False}
+        if mv and lrc_first < GATE_L1_UNRELIABLE_S and self._sep_reason() is None:
+            # an MV whose LRC puts line 1 in the first 2 s (e.g. 0.0): that time is not evidence of where the
+            # singing starts -> no short hold; anchor line 1 to the first sustained sung phrase in
+            # [0, max(D, 0) + 40 s] (phonetic check applies), else the aligner, else the long failsafe
+            it = self._intro
+            it.update(l1_unreliable=True, intro_mode=True, mv_short=False,
+                      hi=lrc_first + dpos + GATE_L1_SEARCH_S,
+                      failsafe=max(failsafe_long, lrc_first + dpos + GATE_L1_SEARCH_S + 3.0))
         # with the pack: prior for the aligner (duration gap; MV titles: intros are common and long)
         self._align.set_prior(dpos if (mv or D > 3.0) else 0.0, 4.0 if mv else 8.0)
 
@@ -924,6 +945,37 @@ class AutoSync:
             self._publish(PROVISIONAL, self._onset_offset_ms, 0.4, 0, reason="duration_gap", force=True)
             return True
         # (3) failsafe: never hold lyrics past lrc_first + max(D, 0) + 8 s
+        if (media_now is not None and media_now > it["failsafe"] and it.get("mv_short") and pack
+                and not it.get("intro_mode")):
+            # MV, no duration gap: is anyone singing at line 1? (separated vocals around line 1)
+            frac, cov = self._venv.activity(it["lrc_first"] - 0.5, it["lrc_first"] + GATE_MV_SMALLGAP_HOLD_S)
+            if cov < 0.8 and media_now < it["failsafe_long"]:
+                self._publish(WAITING_VOCALS, 0, 0.0, 0)  # vocal track around line 1 not analysed yet
+                return True
+            z = None
+            if cov >= 0.8 and frac >= GATE_MV_SILENT_FRAC and GATE_PHON_CHECK:
+                # voice at line 1 -- but is it line 1's text? (best match within the hold window)
+                best = self._align.line1_phon_best(-0.5, GATE_MV_SMALLGAP_HOLD_S)
+                if best is not None:
+                    z = best[0]
+                    if z >= GATE_PHON_MIN_Z:
+                        self._onset_offset_ms = int(round((best[1] + GATE_RELEASE_LAG_S) * 1000))
+                        self._onset_reason = "phonetic_line1"
+                        it["state"] = "released"
+                        self._publish(PROVISIONAL, self._onset_offset_ms, 0.5, 0, reason="phonetic_line1",
+                                      force=True)
+                        return True
+            if cov >= 0.8 and (frac < GATE_MV_SILENT_FRAC or (z is not None and z < GATE_PHON_MIN_Z)):
+                # silent vocal track where the LRC says the singing starts: an MV intro the LRC does not
+                # have (same duration, album timing) -> wait for the first sung phrase after line 1
+                it["intro_mode"] = True
+                it["failsafe"], it["hi"] = it["failsafe_long"], it["hi_long"]
+                det.reject()
+                det.need_break = False
+                log.info("intro gate: no voice at line 1 of an MV: waiting for the singer (until %.1f s)",
+                         it["failsafe"])
+                self._publish(WAITING_VOCALS, 0, 0.0, 0)
+                return True
         if media_now is not None and media_now > it["failsafe"]:
             it["state"] = "released"
             log.info("intro gate: no vocal onset by %.1f s -> album timing", it["failsafe"])
@@ -937,6 +989,10 @@ class AutoSync:
         dv = t_v - it["lrc_first"]
         if it["D"] > GATE_D_SIGNIFICANT_S:
             return abs(dv - it["D"]) <= GATE_D_AGREE_S
+        if it.get("l1_unreliable"):  # line 1 time carries no information: the first sung phrase
+            return t_v >= 0.0
+        if it.get("intro_mode"):  # MV intro detected (silent vocals at line 1): the first phrase after it
+            return dv > GATE_LINE1_LATE_S
         early = GATE_LINE1_EARLY_MV_S if it["mv"] else GATE_LINE1_EARLY_S  # MVs: pickups / ad-libs before line 1
         return -early <= dv <= GATE_LINE1_LATE_S
 
@@ -1053,6 +1109,8 @@ class AutoSync:
             self._locked_ms = self._stored_ms = off_c
             self._publish(LOCKED, int(cached.get("offset_ms", 0)), float(cached.get("confidence", 0.5)),
                           int(cached.get("lines", 0)), force=True)
+        elif self._intro is not None:  # A9: the gate owns the state from the first moment (no lyric flash)
+            self._publish(WAITING_VOCALS, 0, 0.0, 0, force=True)
         elif not same_track:  # lyrics just arrived for the same track: state already announced
             self._publish(MEASURING, 0, 0.0, 0, force=True)
 
