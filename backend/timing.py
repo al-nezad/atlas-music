@@ -80,6 +80,35 @@ def timing_agreement(base: list[dict], other: list[dict]) -> tuple[list[tuple[in
     return pairs, med, float(np.median(np.abs(d - med)))
 
 
+GEN_MIN_LINES = 6
+GEN_TOL_MS = 50
+GEN_FRACTION = 0.7
+GEN_GRID_MS = 200
+
+
+def is_generated(lines: list[dict]) -> bool:
+    """Timestamps that were generated, not measured: >= 70 % of consecutive line gaps within +-50 ms of the
+    same value (e.g. 0, 5.2, 10.4, 15.6 ... s), a first line at 0.0 s followed by uniform spacing, or every
+    timestamp on a coarse 200 ms grid.
+    Such records carry no real timing and must be treated as unsynced (Hard rule 0)."""
+    starts = [l["start_ms"] for l in lines if isinstance(l.get("start_ms"), int)]
+    if len(starts) < GEN_MIN_LINES:
+        return False
+    gaps = np.diff(np.array(starts, dtype=float))
+    if gaps.size == 0:
+        return False
+    med = float(np.median(gaps))
+    uniform = float(np.mean(np.abs(gaps - med) <= GEN_TOL_MS))
+    if uniform >= GEN_FRACTION:
+        return True
+    head = gaps[: min(4, gaps.size)]  # the first lines of a generated file are the most regular
+    if starts[0] == 0 and float(np.mean(np.abs(head - np.median(head)) <= GEN_TOL_MS)) >= 0.99:
+        return True
+    # coarse grid: real LRC timestamps have 10 ms resolution; >= 95 % on a 200 ms grid is synthetic
+    # (live case #29753484: 0, 5.2, 10.4, 15.6, 20.8, 26.2, 33.0 ... s)
+    return float(np.mean(np.array(starts) % GEN_GRID_MS == 0)) >= 0.95
+
+
 def agrees(med_ms: float, mad_ms: float) -> bool:
     return abs(med_ms) <= AGREE_MEDIAN_MS and mad_ms <= AGREE_MAD_MS
 

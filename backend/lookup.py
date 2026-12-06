@@ -24,7 +24,8 @@ from .models import (
 )
 from .normalize import base_title, build_plan, norm
 from .parser import build_lyrics
-from .timing import agrees, consistent, retime_words, timing_agreement
+from .matcher import same_song
+from .timing import agrees, consistent, is_generated, retime_words, timing_agreement
 
 log = logging.getLogger("starlyrics.backend.lookup")
 
@@ -146,6 +147,7 @@ def lookup(
 
 MAX_ALTERNATIVES = 5
 DISAGREE_MS = 1000
+MAX_TIMED_PARSE = 12
 
 
 MAX_TIMING_CLUSTERS = 4  # shown record's cluster included
@@ -196,20 +198,32 @@ def _choose_timed(decision, duration_ms, dbg):
     3. Otherwise the base stays (line_synced). Records that disagree by > 1 s are flagged for AutoSync's
        wide search. Returns (status, lines, record whose timing is shown, hints) or None."""
     pool, seen = [], set()
-    for c in (decision.alternatives or []) + [decision.accepted]:
+    # every accepted-identity record (any duration within tolerance), not only the +-0.03 score window:
+    # a real-timed record must be able to replace a generated-timing one (Hard rule 0)
+    same = [s.cand for s in decision.scored if s.reject is None and same_song(s.cand, decision.accepted)]
+    for c in (decision.alternatives or []) + [decision.accepted] + same:
         if c.id not in seen:
             seen.add(c.id)
             pool.append(c)
-    pool = pool[: MAX_ALTERNATIVES + 1]
     synced = [c for c in pool if not c.instrumental and (c.synced_lyrics or c.lyricsfile)]
     if not synced:
         return None
-    parsed = {}
-    for c in sorted(synced, key=lambda c: _dur_gap(c, duration_ms)):
+    parsed, generated = {}, []
+    for c in sorted(synced, key=lambda c: _dur_gap(c, duration_ms))[:MAX_TIMED_PARSE]:
         st, ln = build_lyrics(c, duration_ms, True)
-        if st in (WORD_SYNCED, LINE_SYNCED):
-            parsed[c.id] = (c, st, ln)
+        if st not in (WORD_SYNCED, LINE_SYNCED):
+            continue
+        if is_generated(ln):  # evenly spaced fake timestamps: text only
+            generated.append(c)
+            if dbg is not None:
+                dbg.append(f"#{c.id}: generated (evenly spaced) timestamps -> not used for timing")
+            continue
+        parsed[c.id] = (c, st, ln)
     if not parsed:
+        if generated:  # only fake-timed records: show the right text, without pretending timing
+            c = generated[0]
+            st, ln = build_lyrics(c, duration_ms, False)
+            return st, ln, c, {"lrc_duration_ms": None, "timing_disagree": False, "generated_timing": True}
         return None
     base, st_b, ln_b = min(parsed.values(), key=lambda t: _dur_gap(t[0], duration_ms))
     disagree = False

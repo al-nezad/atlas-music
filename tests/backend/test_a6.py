@@ -237,3 +237,54 @@ class LockGatingTests(unittest.TestCase):
         run(0.5)  # second consecutive run: move
         self.assertEqual(a._locked_ms, 500)
         self.assertEqual([p["offset_ms"] for _, p in ev if p["state"] == LOCKED], [200, 500])
+
+
+def _lrc(starts_ms):
+    return "\n".join(f"[{s // 60000:02d}:{(s % 60000) / 1000:05.2f}]line {i}" for i, s in enumerate(starts_ms)) + "\n"
+
+
+def _rec(rid, starts_ms, duration=218.0):
+    return {"id": rid, "trackName": "Love Me Not", "artistName": "Ravyn Lenae", "albumName": None,
+            "duration": duration, "instrumental": False, "plainLyrics": "line a\nline b",
+            "syncedLyrics": _lrc(starts_ms), "lyricsfile": None, "hasWordSync": False}
+
+
+FAKE = [i * 5200 for i in range(40)]  # 0, 5.2, 10.4 ... s: generated, not measured
+REAL = [int(t) for t in 9000 + np.cumsum(np.random.default_rng(7).uniform(2200, 6400, 40))]  # measured-looking
+
+
+class GeneratedTimingTests(unittest.TestCase):
+    """Live case: Ravyn Lenae "Love Me Not" matched #29753484 with lines at 0, 5.2, 10.4, 15.6 ... s."""
+
+    Q = ("Ravyn Lenae", "Ravyn Lenae - Love Me Not (Official Music Video)", 218660, "MSEdge")
+
+    def test_detector(self):
+        from backend.timing import is_generated
+        self.assertTrue(is_generated([{"start_ms": s} for s in FAKE]))
+        jitter = [s + (10 if i % 2 else -10) for i, s in enumerate(FAKE)]  # gaps 40 ms apart: still generated
+        self.assertTrue(is_generated([{"start_ms": s} for s in jitter]))
+        self.assertTrue(is_generated([{"start_ms": s} for s in [0, 3000, 6000, 9000, 12000, 15000, 18000, 23000,
+                                                                29000, 31000]]))
+        self.assertFalse(is_generated([{"start_ms": s} for s in REAL]))
+        self.assertFalse(is_generated([{"start_ms": s} for s in [0, 1000, 2000]]))  # too short to judge
+
+    def test_real_timed_record_preferred_even_if_duration_further(self):
+        out = lookup(*self.Q, FakeClient([[_rec(29753484, FAKE, 218.7), _rec(111, REAL, 216.0)], [], [], []]))
+        self.assertEqual((out.status, out.match["lrclib_id"]), (LINE_SYNCED, 111))
+        self.assertAlmostEqual(out.lines[0]["start_ms"], REAL[0], delta=5)
+
+    def test_only_generated_records_give_unsynced(self):
+        out = lookup(*self.Q, FakeClient([[_rec(29753484, FAKE, 218.7)], [], [], []]))
+        self.assertEqual((out.status, out.match["lrclib_id"]), ("unsynced", 29753484))
+        self.assertTrue(all(l["start_ms"] is None and l["end_ms"] is None and l["words"] == [] for l in out.lines))
+
+
+class GeneratedTimingLiveShapeTests(unittest.TestCase):
+    def test_live_record_shape_detected(self):
+        from backend.timing import is_generated
+        live = [0, 5200, 10400, 15600, 20800, 26200, 33000, 38800, 44600, 50200, 56000, 61800, 67400, 74200,
+                77600, 81200, 84600, 91400, 97000, 102800]  # #29753484 (times only)
+        self.assertTrue(is_generated([{"start_ms": s} for s in live]))
+        shifted = [s + 9000 for s in live]  # same grid, not starting at 0: still synthetic
+        self.assertTrue(is_generated([{"start_ms": s} for s in shifted]))
+        self.assertFalse(is_generated([{"start_ms": s} for s in REAL]))
