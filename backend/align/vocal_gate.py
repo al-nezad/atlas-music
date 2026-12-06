@@ -180,3 +180,55 @@ class VocalOnsetGate:
             self._buf = self._buf[used:]
             self._buf_t0 += used / SR
         return self.onset_s
+
+
+class VocalEnvOnset:
+    """Pack path: sustained onset on the separated-vocal (Demucs) dB envelope at 100 fps. Real captures show
+    that the MIX features (band level, flatness, harmonicity) often do not change when the singer enters a
+    dense mix (median level rise at the true onset about -1 dB in 5 of 8 referenced cases), while the
+    separated vocals rise by 15-40 dB. Onset = first active frame of a run with >= 40 of 60 frames at least
+    RISE_DB above the rolling 20th percentile of the preceding non-vocal frames."""
+
+    RISE_DB = 12.0
+
+    def __init__(self):
+        self.reset()
+
+    def reset(self) -> None:
+        self._hist = collections.deque(maxlen=800)
+        self._recent = collections.deque(maxlen=60)
+        self._next_t: float | None = None
+        self.onset_s: float | None = None
+        self.need_break = False
+        self._quiet = 0
+
+    def reject(self) -> None:
+        self.onset_s = None
+        self.need_break = True
+        self._quiet = 0
+
+    def push(self, vocal_db: np.ndarray, media_start_s: float, fps: int = 100) -> float | None:
+        db = np.asarray(vocal_db, dtype=np.float64)
+        for i, x in enumerate(db):
+            t = media_start_s + i / fps
+            if self._next_t is not None and t < self._next_t - 1e-6:
+                continue  # overlapping windows: each media frame once
+            self._next_t = t + 1.0 / fps
+            if not np.isfinite(x):
+                continue
+            base = np.percentile(self._hist, 20) if len(self._hist) >= 50 else x
+            act = x >= base + self.RISE_DB
+            if not act:
+                self._hist.append(x)
+            if self.need_break:
+                self._quiet = 0 if act else self._quiet + 1
+                if self._quiet >= 50:
+                    self.need_break = False
+                    self._recent.clear()
+                continue
+            self._recent.append((t, act))
+            if self.onset_s is None and len(self._recent) == 60:
+                a = [tt for tt, v in self._recent if v]
+                if len(a) >= 40:
+                    self.onset_s = a[0]
+        return self.onset_s

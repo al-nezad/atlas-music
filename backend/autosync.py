@@ -76,8 +76,18 @@ GATE_COARSE_AFTER_S = 3.0    # with the pack: first coarse alignment this long a
 GATE_MV_EXTRA_S = 15.0       # MV-titled media: window / failsafe extended (album timing on an MV with intro)
 GATE_LINE1_EARLY_S = 1.0     # with the pack, an onset releases alone only if within [-1.0, +1.5] s of line 1
 GATE_LINE1_LATE_S = 1.5
+GATE_LINE1_EARLY_MV_S = 0.2  # MV-titled: an onset may precede line 1 by at most 0.2 s
 GATE_D_SIGNIFICANT_S = 3.0   # ... or, when the media is > 3 s longer than the LRC, within +-3 s of that gap
 GATE_D_AGREE_S = 3.0
+# The mix-feature (no-pack) gate could not hear singers entering dense mixes on real captures (no-onset 7/9,
+# late P90 23 s): off by default. The pack path uses the separated-vocal onset.
+CORE_GATE = os.environ.get("STARLYRICS_CORE_GATE", "0") == "1"
+GATE_PHON_CHECK = True       # pack path: an onset must match lines 1-2 phonetically (when posteriors exist)
+GATE_PHON_MIN_Z = 2.0
+GATE_MV_SMALLGAP_HOLD_S = 3.0  # MV-titled, D <= 3 s: failsafe at line 1 + 3 s
+GATE_D_RELEASE_PAD_S = 0.5     # D > 3 s: release at line 1 + D + 0.5 s with the duration-gap offset D
+GATE_NORMAL_HOLD_S = 1.0     # pack, normal upload (D <= 3 s, not MV-titled): failsafe at line 1 + 1.0 s
+GATE_NOPACK_HOLD_S = 3.0     # core only, no long intro expected: hold at most this past the first line
 GATE_RELEASE_LAG_S = 0.3     # release late, never early: the user's #1 complaint is lyrics before the singer
 _MV_WORDS = ("official video", "music video", "official mv", " mv", "(mv)", "[mv]", "videoclip", "video clip")
 UNAVAILABLE_REASONS = ("pack_absent", "unsupported_gpu", "no_timing", "disabled", "error")
@@ -491,8 +501,10 @@ class AutoSync:
         self._intro: dict | None = None      # A9 intro gate for the current track
         self._kick_intro = False
         self._onset_offset_ms: int | None = None
-        from .align.vocal_gate import VocalOnsetGate
-        self._vgate = VocalOnsetGate()
+        self._onset_reason = "vocal_onset"
+        from .align.vocal_gate import VocalEnvOnset, VocalOnsetGate
+        self._vgate = VocalOnsetGate()     # core (no pack): mix features
+        self._venv = VocalEnvOnset()       # pack: separated-vocal envelope
         self._store = store
         # Demucs runs in a worker process (backend.align.sepworker): the app process never imports torch
         self._sep = separator if separator is not None else _default_separator()
@@ -665,6 +677,8 @@ class AutoSync:
         eligible, matches, mode, env = analyze(x, sr, media_start_s, starts_s, self._sep, self._lag_s or 0.0)
         if mode == "unavailable":
             return self._publish(UNAVAILABLE, 0, 0.0, 0, reason=self._sep_reason() or "error")
+        if (self._intro is not None and self._intro["state"] == "waiting" and mode == "cuda" and env.size):
+            self._venv.push(env, media_start_s)  # A9 pack path: onset on the separated vocals
         if self._align.active and mode == "cuda" and env.size:
             # same Demucs envelope feeds the global aligner (no extra GPU work)
             self._align.add_window(gen, env, getattr(self._sep, "last_onset", None), media_start_s,
@@ -726,8 +740,8 @@ class AutoSync:
             if self._intro is not None and self._intro["state"] == "waiting" and                     self._align.offset_now(media_now) is None:
                 return None  # A9: the intro gate owns the state until a release rule applies
             out = self._align_publish(media_now)
-            if out is not None:
-                return out
+            if out is not None or self._align.offset_now(media_now) is not None or self._onset_offset_ms is not None:
+                return out  # engine / vocal onset owns the state (None = deduplicated, NOT "no estimate")
             if state == LOCKED and self._align.agrees_with(off, media_now):
                 # combined estimate: the phrase-onset estimator's lock, confirmed by the engine's own
                 # (not yet locked) estimate -> shown as provisional; neither alone is enough
@@ -760,10 +774,10 @@ class AutoSync:
             st = LOCKED if now[3] == "locked" else PROVISIONAL
             if st == PROVISIONAL and self._onset_offset_ms is not None and now[0] < self._onset_offset_ms:
                 # A9: a provisional estimate never shows lyrics earlier than the measured vocal onset
-                return self._publish(PROVISIONAL, self._onset_offset_ms, 0.5, 0, reason="vocal_onset")
+                return self._publish(PROVISIONAL, self._onset_offset_ms, 0.5, 0, reason=self._onset_reason)
             return self._publish(st, now[0], now[1], now[2])
         if self._onset_offset_ms is not None:  # A9: the vocal-onset estimate until the engine has one
-            return self._publish(PROVISIONAL, self._onset_offset_ms, 0.5, 0, reason="vocal_onset")
+            return self._publish(PROVISIONAL, self._onset_offset_ms, 0.5, 0, reason=self._onset_reason)
         if self._align_emitting:  # engine lost / rejected its estimate: offset 0 (A7), never a legacy lock
             return self._publish(MEASURING, 0, 0.0, 0)
         return None
@@ -795,9 +809,13 @@ class AutoSync:
     def _setup_intro(self, info: dict | None) -> None:
         self._intro = None
         self._onset_offset_ms = None
+        self._onset_reason = "vocal_onset"
         self._vgate.reset()
+        self._venv.reset()
         if not info or not info.get("starts_ms") or not self._enabled or not self._capture:
             return  # privacy: auto_sync off -> no capture, no gate
+        if self._sep_reason() is not None and not CORE_GATE:
+            return  # without the pack: no intro gate (LRC timing + manual offset); STARLYRICS_CORE_GATE=1 enables
         lrc_first = info["starts_ms"][0] / 1000.0
         hints = info.get("hints") or {}
         md, ld = info.get("media_duration_ms"), hints.get("lrc_duration_ms")
@@ -808,9 +826,19 @@ class AutoSync:
         mv = any(w in title for w in _MV_WORDS)
         dpos = max(D, 0.0)
         extra = GATE_MV_EXTRA_S if mv else 0.0  # MV: + 20 s / + 23 s instead of + 5 s / + 8 s
+        failsafe = lrc_first + dpos + GATE_FAILSAFE_S + extra
+        if D <= GATE_D_SIGNIFICANT_S and mv:
+            # MV-titled without a duration gap: hold at most GATE_MV_SMALLGAP_HOLD_S past line 1 (a +20 s window
+            # hid MV lyrics ~20 s on real captures; 3 s keeps the early count at 1/21)
+            extra = 0.0
+            failsafe = lrc_first + GATE_MV_SMALLGAP_HOLD_S
+        if D <= GATE_D_SIGNIFICANT_S and not mv:
+            # normal upload / album (no long intro expected): never hold the lyrics long past the first line
+            # (pack: 1.0 s; core gate: 3 s, it often cannot hear a singer entering a dense mix)
+            failsafe = lrc_first + (GATE_NOPACK_HOLD_S if self._sep_reason() is not None else GATE_NORMAL_HOLD_S)
         self._intro = {"lrc_first": lrc_first, "D": D, "mv": mv, "lo": lrc_first - GATE_EARLY_S,
                        "hi": lrc_first + dpos + GATE_LATE_S + extra,
-                       "failsafe": lrc_first + dpos + GATE_FAILSAFE_S + extra,
+                       "failsafe": failsafe,
                        "state": "waiting", "last_fed": None, "coarse_kicked": False}
         # with the pack: prior for the aligner (duration gap; MV titles: intros are common and long)
         self._align.set_prior(dpos if (mv or D > 3.0) else 0.0, 4.0 if mv else 8.0)
@@ -846,30 +874,54 @@ class AutoSync:
             return False
         if it["state"] == "released":
             if self._onset_offset_ms is not None and self._align.offset_now(media_now or 0.0) is None:
-                self._publish(PROVISIONAL, self._onset_offset_ms, 0.5, 0, reason="vocal_onset")
+                self._publish(PROVISIONAL, self._onset_offset_ms, 0.5, 0, reason=self._onset_reason)
                 return True
             return False
         # (1) an aligner offset exists (engine / cached): normal states
         if media_now is not None and self._align.offset_now(media_now) is not None:
             it["state"] = "released"
             return False
-        # (2) sustained vocal onset inside the window
-        t_v = self._vgate.onset_s
-        if t_v is not None and self._align.mode == "on" and self._sep_reason() is None                 and not self._onset_agrees(t_v):
+        # (2) sustained vocal onset inside the window (pack: separated-vocal envelope; core: mix features)
+        pack = self._align.mode == "on" and self._sep_reason() is None
+        det = self._venv if pack else self._vgate
+        t_v = det.onset_s
+        if t_v is not None and not (it["lo"] <= t_v <= it["hi"]):
+            det.reject()
+            t_v = None
+        if t_v is not None and pack and self._onset_agrees(t_v) and GATE_PHON_CHECK:
+            z = self._align.line1_phon_z(t_v + GATE_RELEASE_LAG_S - it["lrc_first"])
+            if z is not None and z < GATE_PHON_MIN_Z:
+                # the first sung text does not match lines 1-2: an intro ad-lib -> keep waiting
+                log.info("intro gate: onset at %.2f s fails the line-1 phonetic check (z=%.1f)", t_v, z)
+                det.reject()
+                t_v = None
+        if t_v is not None and pack and not self._onset_agrees(t_v):
             # with the pack: an onset that agrees with neither the first LRC line nor the duration-gap prior
             # is likely an intro ad-lib -> keep waiting for the aligner (rule 1) or the next phrase start,
             # still capped by the failsafe (stored-feature eval: lyrics > 0.3 s early 5 -> 1 of 36)
             log.info("intro gate: onset at %.2f s does not match line 1 / duration gap: waiting", t_v)
-            self._vgate.reject()
+            det.reject()
             t_v = None
         if t_v is not None:
             off = min(max(t_v + GATE_RELEASE_LAG_S - it["lrc_first"], -GATE_EARLY_S),
                       it["hi"] - it["lrc_first"])
             self._onset_offset_ms = int(round(off * 1000))
+            self._onset_reason = "vocal_onset"
             it["state"] = "released"
             log.info("intro gate: vocals at %.2f s -> provisional %+d ms", t_v, self._onset_offset_ms)
             self._align.set_prior(off, 4.0)
             self._publish(PROVISIONAL, self._onset_offset_ms, 0.5, 0, reason="vocal_onset", force=True)
+            return True
+        # (2b) a long duration gap (media much longer than the LRC: an intro): release with offset D at
+        # line 1 + D + 0.5 s; the aligner corrects it when it has an estimate (rule 1)
+        if (media_now is not None and it["D"] > GATE_D_SIGNIFICANT_S
+                and media_now >= it["lrc_first"] + it["D"] + GATE_D_RELEASE_PAD_S):
+            self._onset_offset_ms = int(round(it["D"] * 1000))
+            self._onset_reason = "duration_gap"
+            it["state"] = "released"
+            log.info("intro gate: no onset/aligner by line 1 + D: provisional duration gap %+d ms",
+                     self._onset_offset_ms)
+            self._publish(PROVISIONAL, self._onset_offset_ms, 0.4, 0, reason="duration_gap", force=True)
             return True
         # (3) failsafe: never hold lyrics past lrc_first + max(D, 0) + 8 s
         if media_now is not None and media_now > it["failsafe"]:
@@ -885,7 +937,8 @@ class AutoSync:
         dv = t_v - it["lrc_first"]
         if it["D"] > GATE_D_SIGNIFICANT_S:
             return abs(dv - it["D"]) <= GATE_D_AGREE_S
-        return -GATE_LINE1_EARLY_S <= dv <= GATE_LINE1_LATE_S
+        early = GATE_LINE1_EARLY_MV_S if it["mv"] else GATE_LINE1_EARLY_S  # MVs: pickups / ad-libs before line 1
+        return -early <= dv <= GATE_LINE1_LATE_S
 
     def _intro_rearm_after_seek(self, media_now: float | None) -> None:
         """Seek to before the first line with no offset established: wait for the vocals again."""

@@ -301,6 +301,31 @@ class AlignLive:
             return None
         return int(round(s.offset_at(media_now_s - s.a) * 1000)), round(float(s.conf), 3), int(s.n_obs), state
 
+    def line1_phon_z(self, offset_s: float) -> float | None:
+        """A9: does the first sung text match lines 1-2 at this offset? Robust z of their phonetic score at
+        the offset (+-0.3 s) against all offsets in -20..+30 s; None without phonetic posteriors."""
+        if self.template is None or self.track is None or self.track.phon is None:
+            return None
+        from .engine import _Evidence
+        from .features import prepare
+        try:
+            ev = _Evidence(prepare(self.track.feats()), self.params)
+            ev.phon_setup(self.template)
+            if getattr(ev, "PC", None) is None:
+                return None
+            k = min(2, self.template.n)
+            dg = np.arange(-20.0, 30.0, 0.05)
+            rows = np.arange(k)
+            ph = ev.phon_term(rows, self.template.starts[:k], self.template.sung_end[:k],
+                              np.broadcast_to(dg, (k, dg.size))).sum(axis=0)
+            j = int(np.argmin(np.abs(dg - offset_s)))
+            med = float(np.median(ph))
+            mad = float(np.median(np.abs(ph - med))) * 1.4826 + 1e-6
+            return float((ph[max(0, j - 6):j + 7].max() - med) / mad)
+        except Exception as e:
+            log.debug("line-1 phonetic check failed: %s", type(e).__name__)
+            return None
+
     def set_prior(self, center_s: float, sigma_s: float) -> None:
         """A9: Gaussian prior on the offset (vocal onset / duration gap) for the aligner."""
         self.params.prior_center_s = float(center_s)
