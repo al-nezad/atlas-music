@@ -15,6 +15,7 @@ import numpy as np
 
 FPS = 100
 CHROMA_FPS = 10
+DIGITAL_SILENCE_DB = -110.0  # rms of exact zeros is -120 dB
 MIN_SEPARATION_DB = 6.0  # vocal-present vs absent clusters must be this far apart, else "no vocal evidence"
 
 
@@ -292,8 +293,12 @@ def prepare(feats: dict, use_flux: bool = False, onset_db: bool = False) -> Prep
     act = np.zeros(db.size)
     sep = 0.0
     has = False
-    if n_cov >= 3 * fps:
-        x = db[cov]
+    # digital silence (rms of zeros = -120 dB: pre-roll before playback, capture gaps) is not part of the
+    # level distribution: with it, Otsu splits "silence vs everything else" and every real frame lands in
+    # the upper cluster (> 97 %) -> no_vocal_evidence for the whole track (live v1.0.6, Love Me Not MV)
+    real = cov & (db > DIGITAL_SILENCE_DB)
+    if int(real.sum()) >= 3 * fps:
+        x = db[real]
         thr = otsu(x)
         lo_c, hi_c = x[x < thr], x[x >= thr]
         if lo_c.size and hi_c.size:
@@ -302,7 +307,7 @@ def prepare(feats: dict, use_flux: bool = False, onset_db: bool = False) -> Prep
             has = sep >= MIN_SEPARATION_DB and 0.04 <= frac <= 0.97
         if has:
             width = max(1.0, min(3.0, sep / 8.0))
-            act[cov] = 1.0 / (1.0 + np.exp(-(x - thr) / width))
+            act[cov] = 1.0 / (1.0 + np.exp(-(db[cov] - thr) / width))
     mean = float(act[cov].mean()) if n_cov else 0.0
     act_c = np.where(cov, act - mean, 0.0)
     covf = cov.astype(np.float64)

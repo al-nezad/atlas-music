@@ -95,6 +95,7 @@ class AlignLive:
         self.locked_once = False
         self._prov = None
         self._held = None
+        self._held_prov = None
         if keep:  # same media, other lyrics version: the captured features stay valid
             self.track.gen = gen
         else:
@@ -221,6 +222,7 @@ class AlignLive:
                 self._held = (sg.a - sg.b * sg.tm, sg.b)
                 return
         if self._held is None:
+            self._hold_provisional(res)
             return
         for sg in res.segments:
             if (abs(sg.a - sg.b * sg.tm - self._held[0]) <= HOLD_S and abs(sg.b - self._held[1]) < 1e-6
@@ -230,6 +232,25 @@ class AlignLive:
                     return
                 sg.locked_by = "locked"
                 res.ok, res.reason = True, "held"
+                return
+
+    def _hold_provisional(self, res: AlignResult) -> None:
+        """Same hysteresis for the provisional state (live v1.0.6: provisional and the duration-gap estimate
+        alternated every run, a visible 1-2 s jump each time)."""
+        for sg in res.segments:
+            if sg.locked_by == "provisional":
+                self._held_prov = (sg.a - sg.b * sg.tm, sg.b)
+                return
+        hp = getattr(self, "_held_prov", None)
+        if hp is None:
+            return
+        for sg in res.segments:
+            if (abs(sg.a - sg.b * sg.tm - hp[0]) <= HOLD_S and abs(sg.b - hp[1]) < 1e-6 and sg.n_obs >= 2):
+                if sg.sprt == "rejected":
+                    self._held_prov = None
+                    return
+                sg.locked_by = "provisional"
+                res.provisional = True
                 return
 
     def cached_offset(self, media_now_s: float) -> int | None:

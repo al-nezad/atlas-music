@@ -202,3 +202,26 @@ class CusumTests(unittest.TestCase):
         r0 = align(f, lines, media_duration_s=190, params=Params(p_jump=1e6, p_del_enter=1e6))
         self.assertFalse(any(s.lyr_t0 <= 40 <= s.lyr_t1 and abs(s.offset_at(40) - (10 + BIAS)) < 0.3
                              for s in r0.segments))  # control: the Viterbi alone misses the first part
+
+
+class DigitalSilenceTests(unittest.TestCase):
+    def test_preroll_zeros_do_not_kill_vocal_evidence(self):
+        """Live v1.0.6: a block of -120 dB frames (pre-roll / capture gap) made every run no_vocal_evidence."""
+        lines, f = song(2, lambda t: t + 4.0, 200)
+        db = f["vocal_db"].copy()
+        db[:900] = -120.0  # 9 s of digital silence at the start of the capture
+        db[9000:9300] = -120.0
+        g = dict(f, vocal_db=db)
+        from backend.align.features import prepare
+        self.assertTrue(prepare(g).has_vocals)
+        # the live failure: dense separated vocals (60 % loud / 37.5 % quiet) plus 2.5 % exact-zero frames ->
+        # Otsu split "zeros vs everything" (upper cluster 97.5 %) -> no_vocal_evidence
+        rng = np.random.default_rng(0)
+        n = 20000
+        d2 = np.where(rng.random(n) < 0.6, rng.normal(-25, 3, n), rng.normal(-40, 3, n))
+        d2[:500] = -120.0
+        self.assertTrue(prepare({"t0": 0.0, "fps": 100, "vocal_db": d2}).has_vocals)
+        r = align(g, lines, media_duration_s=200)
+        self.assertTrue(r.ok, r.summary())
+        s = r.segment_at_media(100.0)
+        self.assertAlmostEqual(s.offset_at(s.lyr_t0), 4.0 + BIAS, delta=0.2)
