@@ -22,7 +22,9 @@ log = logging.getLogger("starlyrics.backend.cache")
 DB_NAME = "cache.sqlite3"
 # Bump whenever cached payloads may be wrong: v2 = lyricsfile parsed with yaml.BaseLoader (v1 rows may
 # contain YAML 1.1 coercions such as "False" for the word "no"). Older databases are emptied on open.
-SCHEMA_VERSION = 3  # v3 (A6): candidate choice is timing-safe; drop rows/offsets chosen by word-sync preference
+SCHEMA_VERSION = 4  # v4 (1.0.5 lookup): generated-timing LRCs rejected; drop rows chosen by older lookups.
+# v3 (A6): candidate choice is timing-safe; drop rows/offsets chosen by word-sync preference.
+# RULE: bump this whenever lookup/matching logic changes, or old cached choices keep being served.
 TTL_FOUND_S = 30 * 86400
 TTL_NOT_FOUND_S = 1 * 86400
 MAX_ROWS = 2000
