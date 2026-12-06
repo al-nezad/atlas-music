@@ -90,6 +90,7 @@ export function autoSyncText(enabled, sync, autoMs) {
       unsupported_gpu: 'Auto \u00b7 needs NVIDIA GPU',
       no_timing: 'Auto \u00b7 not needed (no timing)',
       disabled: 'Auto \u00b7 off',
+      unverified: 'Auto \u00b7 couldn\u2019t sync this video',
     }[sync.reason] || 'Auto \u00b7 unavailable';
   }
   return 'Auto \u00b7 waiting\u2026'; // no sync.auto yet: nothing is being captured

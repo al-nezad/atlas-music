@@ -205,10 +205,15 @@ export function mountUI(root, ctx) {
   const toast = el('div', 'sl-toast', { role: 'status', 'aria-live': 'polite' });
 
   /* ---------- A9 intro gate status ---------- */
+  // One-time hint per track when the backend could not verify sync for this video (reason "unverified").
+  const unvHint = el('div', 'sl-unv-hint', { role: 'status', 'aria-live': 'polite' });
+  unvHint.textContent = 'Couldn\u2019t sync to this video \u2014 Shift+[ ] to adjust';
+  let unvHintTrack = null;
+  let unvHintTimer = 0;
   const vocals = el('div', 'sl-vocals', { role: 'status', 'aria-live': 'polite' });
   vocals.textContent = 'Waiting for vocals…';
 
-  root.append(frame, drag, center, vocals, topbar, chip, listen, card, offset, mini, fs, toast);
+  root.append(frame, drag, center, vocals, topbar, chip, listen, unvHint, card, offset, mini, fs, toast);
 
   /* ---------- local state ---------- */
   let dismissedError = null;     // app.error object the user/flow has moved past
@@ -408,6 +413,12 @@ export function mountUI(root, ctx) {
     autoValue.hidden = notInstalled;
     // A9: subtle "Waiting for vocals…" while the intro gate holds (CSS delays the fade-in by 1 s).
     vocals.classList.toggle('is-on', gate && !!s.track && view.kind === 'lyrics');
+    if (sync?.state === 'unavailable' && sync.reason === 'unverified' && s.track && unvHintTrack !== s.track.track_id) {
+      unvHintTrack = s.track.track_id;
+      unvHint.classList.add('is-on');
+      clearTimeout(unvHintTimer);
+      unvHintTimer = setTimeout(() => unvHint.classList.remove('is-on'), 6000);
+    }
     // The intro gate also listens to system audio, so the privacy indicator shows during it.
     const listening = !!s.track && ((on && ['measuring', 'provisional', 'locked'].includes(sync?.state)) || gate);
     listen.hidden = !listening;

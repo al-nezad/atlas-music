@@ -336,3 +336,11 @@ body[data-mode="mini"] .sl-settings, body[data-mode="fullscreen"] .sl-settings {
   opacity: 0; visibility: hidden; transition: opacity .5s var(--sl-ease), visibility 0s .5s; }
 .sl-vocals.is-on { opacity: .7; visibility: visible; transition: opacity .9s var(--sl-ease) 1s, visibility 0s 1s; }
 body[data-mode="mini"] .sl-vocals { top: 42%; font-size: 12px; }
+
+/* ---------- "unverified" sync hint (one-time per track, fades after 6 s) ---------- */
+.sl-unv-hint { position: absolute; top: 100px; right: 16px; max-width: 300px; padding: 6px 11px; border-radius: 13px;
+  font-size: 11.5px; color: var(--sl-sand); background: var(--sl-panel); border: 1px solid var(--sl-line);
+  pointer-events: none; opacity: 0; transform: translateY(-4px); transition: opacity .8s var(--sl-ease), transform .8s var(--sl-ease); }
+.sl-unv-hint.is-on { opacity: .9; transform: none; transition-duration: .4s; }
+body[data-mode="mini"] .sl-unv-hint { top: 10px; right: 10px; left: 10px; max-width: none; text-align: center; }
+body[data-mode="fullscreen"] .sl-unv-hint { top: 40px; left: 0; right: 0; margin: 0 auto; width: max-content; }
