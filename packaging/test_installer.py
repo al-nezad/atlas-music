@@ -12,7 +12,7 @@ import sys
 import time
 import winreg
 
-APP_ID = '{C0C24073-3ED8-4D09-9884-A8FE5CD4F128}_is1'
+APP_ID = '{9FC325ED-C46A-468D-A917-8D6AE7B398D4}_is1'
 UNINSTALL_KEY = r'Software\Microsoft\Windows\CurrentVersion\Uninstall' + chr(92) + APP_ID
 LOCAL = os.environ['LOCALAPPDATA']
 ROAMING = os.environ['APPDATA']
@@ -69,7 +69,7 @@ def main(setup):
         print('FAIL:', p)
     print('PASS' if not problems else 'FAIL')
     if problems and os.path.exists(log):
-        print(open(log, encoding='utf-8', errors='replace').read()[-4000:])
+        print(open(log, encoding='utf-8-sig', errors='replace').read()[-4000:].encode('ascii', 'replace').decode())
     return 0 if not problems else 1
 
 
