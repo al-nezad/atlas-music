@@ -37,10 +37,24 @@ async function boot() {
   try { mountUI?.(document.getElementById('ui'), { store, bus, send: bridge.send, clock }); } catch (e) { console.error(e); fatal('UI failed to start.'); }
 
   const safe = (fn) => { try { fn(); } catch (e) { console.error('[renderer]', e); } };
+  // Hard rule 0: if the sync engine says this media's timing can't be verified ("unverified"), never show
+  // timed lyrics at possibly wrong moments — hand the renderer an untimed (unsynced) copy instead.
+  const unverified = (s) => s.sync?.state === 'unavailable' && s.sync?.reason === 'unverified';
+  const lyricsForRenderer = (s) => {
+    const l = s.lyrics;
+    if (!l || !unverified(s) || l.status === 'unsynced' || !Array.isArray(l.lines)) return l;
+    return { ...l, status: 'unsynced',
+      lines: l.lines.map((ln) => ({ ...ln, start_ms: null, end_ms: null, words: [] })) };
+  };
+  let lastUnverified = false;
   store.subscribe((s, key) => {
     if (!renderer) return;
     if (key === 'track') safe(() => renderer.setTrack(s.track));
-    if (key === 'lyrics') safe(() => renderer.setLyrics(s.lyrics));
+    if (key === 'lyrics') { lastUnverified = unverified(s); safe(() => renderer.setLyrics(lyricsForRenderer(s))); }
+    if (key === 'sync' && unverified(s) !== lastUnverified) {
+      lastUnverified = unverified(s);
+      safe(() => renderer.setLyrics(lyricsForRenderer(s)));
+    }
     if (key === 'settings') safe(() => renderer.setMode(s.settings.mode));
     if (key === 'settings' && renderer.setPower) safe(() => renderer.setPower(s.settings.power_profile || 'balanced'));
     if (key === 'settings') document.body.dataset.mode = s.settings.mode;

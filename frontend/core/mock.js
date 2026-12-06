@@ -111,7 +111,11 @@ export async function startMock(bridge, store, kind) {
     emit('lyrics.loaded', { track_id: track.track_id, status: 'loading', source: 'lrclib', match: null, lines: [] });
     if (lyrics.status !== 'loading') setTimeout(() => emit('lyrics.loaded', lyrics), 700);
     setInterval(() => emit('clock.sync', clock('slew')), 2000);
-    if (params.get('intro') === '1') {
+    if (params.get('unverified') === '1') {
+      // Hard rule 0 demo: engine can't verify this media's timing -> untimed display.
+      emit('sync.auto', { track_id: track.track_id, offset_ms: 0, confidence: 0, lines: 0, state: 'measuring' });
+      setTimeout(() => emit('sync.auto', { track_id: track.track_id, offset_ms: 0, confidence: 0, lines: 0, state: 'unavailable', reason: 'unverified' }), 3000);
+    } else if (params.get('intro') === '1') {
       // A9 intro gate demo: wait for vocals 6 s, then a provisional offset from the detected vocal onset.
       const first = lyrics.lines?.[0]?.start_ms ?? 0;
       emit('sync.auto', { track_id: track.track_id, offset_ms: 0, confidence: 0, lines: 0, state: 'waiting_vocals', gate: { lrc_first_ms: first, window_end_ms: first + 30000 } });
