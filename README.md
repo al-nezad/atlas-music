@@ -17,6 +17,31 @@
 
 ---
 
+## Install
+
+**Windows 10 / 11** — open PowerShell and run:
+
+```powershell
+irm https://raw.githubusercontent.com/al-nezad/atlas-music/main/install.ps1 | iex
+```
+
+**Git Bash on Windows:**
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/al-nezad/atlas-music/main/install.sh | bash
+```
+
+Both scripts download the newest `AtlasMusic-Setup.exe` from the latest release and check it against the
+release's `SHA256SUMS.txt`. They then install it for your user (no admin) and start Atlas Music. Run the
+same command again to update.
+
+Or download the installer by hand from the button above and run it.
+
+**macOS** — not available yet. Atlas Music runs on Windows only for now. The same `install.sh` will install
+the Mac app once a macOS build is published, and until then it stops with a message.
+
+To uninstall: **Settings → Apps → Atlas Music → Uninstall**.
+
 ## What it does
 - **Works with any player.** Play music in Spotify, YouTube in Edge or Chrome, VLC or anything that shows up in
   Windows' media controls. Atlas Music follows the track automatically.
