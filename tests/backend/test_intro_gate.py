@@ -343,3 +343,18 @@ class MvLine1Tests(unittest.TestCase):
         a._align.line1_phon_z = lambda off: 4.0
         a._intro_tick(26.0 + 3.5)
         self.assertEqual(a._intro["state"], "released")
+
+
+class UnverifiedTests(unittest.TestCase):
+    def test_untrusted_line1_failsafe_goes_unsynced_until_lock(self):
+        info = dict(INFO, starts_ms=[0, 5200, 10400, 15600, 20800, 26000], ends_ms=[5200, 10400, 15600, 20800,
+                    26000, 31200], media_duration_ms=193_000, title="Song (Official Music Video)")
+        a, emitted = gate_autosync(info, pack=True)
+        a._align.line1_phon_z = lambda off: None
+        self.assertTrue(a._intro["lrc_untrusted"])  # evenly spaced, generated timestamps
+        a._intro_tick(a._intro["failsafe"] + 0.5)
+        self.assertEqual((emitted[-1]["state"], emitted[-1]["reason"]), (UNAVAILABLE, "unverified"))
+        self.assertEqual(a._idle()[0], UNAVAILABLE)  # stays unsynced while nothing is verified
+        a._align.offset_now = lambda t: (22_450, 0.95, 12, "locked")
+        a._align_publish(60.0)
+        self.assertEqual((emitted[-1]["state"], emitted[-1]["offset_ms"]), ("locked", 22_450))

@@ -203,10 +203,13 @@ class VocalEnvOnset:
         self._quiet = 0
         self._act_t: list = []   # (media t, active) of every frame seen, for activity()
 
-    def reject(self) -> None:
+    def reject(self, rearm_s: float | None = None) -> None:
+        """Drop the current onset; look for the next phrase start after a pause (or, with rearm_s, also
+        after that many seconds of continuous singing)."""
         self.onset_s = None
         self.need_break = True
         self._quiet = 0
+        self._rearm_frames = None if rearm_s is None else int(rearm_s * 100)
 
     def activity(self, t_lo: float, t_hi: float) -> tuple[float, float]:
         """(fraction of frames with voice, coverage 0..1) in [t_lo, t_hi] of media time."""
@@ -234,8 +237,12 @@ class VocalEnvOnset:
                 del self._act_t[:10000]
             if self.need_break:
                 self._quiet = 0 if act else self._quiet + 1
-                if self._quiet >= 50:
+                rf = getattr(self, "_rearm_frames", None)
+                if rf is not None:
+                    self._rearm_frames = rf - 1
+                if self._quiet >= 50 or (rf is not None and rf <= 0):
                     self.need_break = False
+                    self._rearm_frames = None
                     self._recent.clear()
                 continue
             self._recent.append((t, act))

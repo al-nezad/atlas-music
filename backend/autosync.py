@@ -84,6 +84,8 @@ GATE_D_AGREE_S = 3.0
 CORE_GATE = os.environ.get("STARLYRICS_CORE_GATE", "0") == "1"
 GATE_PHON_CHECK = True       # pack path: an onset must match lines 1-2 phonetically (when posteriors exist)
 GATE_PHON_MIN_Z = 2.0
+GATE_PHON_SEARCH_S = 2.0      # the line-1 phonetic match is searched +-2 s around an onset
+GATE_REARM_S = 3.0            # after a rejected onset inside continuous singing: look again after 3 s
 GATE_L1_UNRELIABLE_S = 2.0      # MV with LRC line 1 before 2 s: line-1 time is not evidence
 GATE_L1_SEARCH_S = 40.0         # ... search the first sung phrase up to max(D, 0) + 40 s
 GATE_MV_SILENT_FRAC = 0.2       # MV, no gap: < 20 % voiced frames around line 1 = an intro the LRC lacks
@@ -93,7 +95,7 @@ GATE_NORMAL_HOLD_S = 1.0     # pack, normal upload (D <= 3 s, not MV-titled): fa
 GATE_NOPACK_HOLD_S = 3.0     # core only, no long intro expected: hold at most this past the first line
 GATE_RELEASE_LAG_S = 0.3     # release late, never early: the user's #1 complaint is lyrics before the singer
 _MV_WORDS = ("official video", "music video", "official mv", " mv", "(mv)", "[mv]", "videoclip", "video clip")
-UNAVAILABLE_REASONS = ("pack_absent", "unsupported_gpu", "no_timing", "disabled", "error")
+UNAVAILABLE_REASONS = ("pack_absent", "unsupported_gpu", "no_timing", "disabled", "error", "unverified")
 # A8 schedule (seconds between analysis runs, 'on' mode) and lifecycle
 CADENCE_SEARCH_S = 3.0        # no estimate yet
 CADENCE_PROVISIONAL_S = 6.0   # provisional / cached offset being verified
@@ -506,6 +508,7 @@ class AutoSync:
         self._onset_offset_ms: int | None = None
         self._onset_reason = "vocal_onset"
         self._agree = None
+        self._unverified = False
         from .align.vocal_gate import VocalEnvOnset, VocalOnsetGate
         self._vgate = VocalOnsetGate()     # core (no pack): mix features
         self._venv = VocalEnvOnset()       # pack: separated-vocal envelope
@@ -746,7 +749,8 @@ class AutoSync:
             out = self._align_publish(media_now)
             if (out is not None or self._align.offset_now(media_now) is not None or self._onset_offset_ms is not None):
                 return out  # engine / vocal onset owns the state (None = deduplicated, NOT "no estimate")
-            if state == LOCKED and self._align.agrees_with(off, media_now):
+            held = self._agree is not None and abs(self._agree[0] - off) <= EMIT_MIN_CHANGE_MS * 4
+            if state == LOCKED and (held or self._align.agrees_with(off, media_now)):
                 # combined estimate: the phrase-onset estimator's lock, confirmed by the engine's own
                 # (not yet locked) estimate -> shown as provisional; neither alone is enough
                 self._align_emitting = True
@@ -754,8 +758,8 @@ class AutoSync:
                 return self._publish(PROVISIONAL, off, conf, n)
             self._agree = None
             if self._align_emitting:
-                return self._publish(MEASURING, 0, 0.0, 0)
-            return self._publish(MEASURING, 0, 0.0, 0)
+                return self._publish(*self._idle())
+            return self._publish(*self._idle())
         changed = self._locked_ms is not None and (self._stored_ms != self._locked_ms)
         out = self._publish(state, off, conf, n)
         if state == LOCKED and changed and self._store and self._key:
@@ -787,7 +791,7 @@ class AutoSync:
         if self._onset_offset_ms is not None:  # A9: the vocal-onset estimate until the engine has one
             return self._publish(PROVISIONAL, self._onset_offset_ms, 0.5, 0, reason=self._onset_reason)
         if self._align_emitting:  # engine lost / rejected its estimate: offset 0 (A7), never a legacy lock
-            return self._publish(MEASURING, 0, 0.0, 0)
+            return self._publish(*self._idle())
         return None
 
     def _ring_stats(self) -> dict:
@@ -819,6 +823,7 @@ class AutoSync:
         self._onset_offset_ms = None
         self._onset_reason = "vocal_onset"
         self._agree = None
+        self._unverified = False
         self._vgate.reset()
         self._venv.reset()
         if not info or not info.get("starts_ms") or not self._enabled or not self._capture:
@@ -853,7 +858,12 @@ class AutoSync:
                        "mv_short": bool(mv and D <= GATE_D_SIGNIFICANT_S),
                        "l1_unreliable": False,
                        "state": "waiting", "last_fed": None, "coarse_kicked": False}
-        if mv and lrc_first < GATE_L1_UNRELIABLE_S and self._sep_reason() is None:
+        starts = np.asarray(info["starts_ms"][:10], dtype=float) / 1000.0
+        iv = np.diff(starts)
+        untrusted = bool(iv.size >= 4 and iv.min() > 0 and (iv.max() - iv.min()) <= 0.05 * iv.mean())
+        if untrusted:
+            self._intro["lrc_untrusted"] = True  # evenly spaced timestamps: generated, not real timing
+        if (mv and lrc_first < GATE_L1_UNRELIABLE_S or untrusted) and self._sep_reason() is None:
             # an MV whose LRC puts line 1 in the first 2 s (e.g. 0.0): that time is not evidence of where the
             # singing starts -> no short hold; anchor line 1 to the first sustained sung phrase in
             # [0, max(D, 0) + 40 s] (phonetic check applies), else the aligner, else the long failsafe
@@ -909,13 +919,17 @@ class AutoSync:
         if t_v is not None and not (it["lo"] <= t_v <= it["hi"]):
             det.reject()
             t_v = None
+        phon_anchor = None
         if t_v is not None and pack and self._onset_agrees(t_v) and GATE_PHON_CHECK:
-            z = self._align.line1_phon_z(t_v + GATE_RELEASE_LAG_S - it["lrc_first"])
-            if z is not None and z < GATE_PHON_MIN_Z:
+            o = t_v + GATE_RELEASE_LAG_S - it["lrc_first"]
+            best = self._align.line1_phon_best(o - GATE_PHON_SEARCH_S, o + GATE_PHON_SEARCH_S)
+            if best is not None and best[0] < GATE_PHON_MIN_Z:
                 # the first sung text does not match lines 1-2: an intro ad-lib -> keep waiting
-                log.info("intro gate: onset at %.2f s fails the line-1 phonetic check (z=%.1f)", t_v, z)
-                det.reject()
+                log.info("intro gate: onset at %.2f s fails the line-1 phonetic check (z=%.1f)", t_v, best[0])
+                det.reject(rearm_s=GATE_REARM_S)
                 t_v = None
+            elif best is not None:
+                phon_anchor = best[1]  # the words of line 1 are sung here: anchor to them
         if t_v is not None and pack and not self._onset_agrees(t_v):
             # with the pack: an onset that agrees with neither the first LRC line nor the duration-gap prior
             # is likely an intro ad-lib -> keep waiting for the aligner (rule 1) or the next phrase start,
@@ -926,6 +940,8 @@ class AutoSync:
         if t_v is not None:
             off = min(max(t_v + GATE_RELEASE_LAG_S - it["lrc_first"], -GATE_EARLY_S),
                       it["hi"] - it["lrc_first"])
+            if phon_anchor is not None:
+                off = max(off, phon_anchor + GATE_RELEASE_LAG_S)  # never earlier than the matched words
             self._onset_offset_ms = int(round(off * 1000))
             self._onset_reason = "vocal_onset"
             it["state"] = "released"
@@ -978,11 +994,26 @@ class AutoSync:
                 return True
         if media_now is not None and media_now > it["failsafe"]:
             it["state"] = "released"
+            res = self._align.result
+            best_conf = max((sg.conf for sg in res.segments), default=0.0) if res is not None else 0.0
+            if pack and (it.get("l1_unreliable") or it.get("lrc_untrusted") or (it["mv"] and best_conf < 0.3)):
+                # Hard rule 0: timing that cannot be verified for this media is not shown -> unsynced
+                # display until the aligner locks
+                self._unverified = True
+                log.info("intro gate: timing unverified by %.1f s -> unsynced display", it["failsafe"])
+                self._publish(UNAVAILABLE, 0, 0.0, 0, reason="unverified", force=True)
+                return False
             log.info("intro gate: no vocal onset by %.1f s -> album timing", it["failsafe"])
             self._publish(MEASURING, 0, 0.0, 0)  # the loop refines this (unavailable reason without the pack)
             return False
         self._publish(WAITING_VOCALS, 0, 0.0, 0)
         return True
+
+    def _idle(self) -> tuple:
+        """Published when nothing trustworthy is known: measuring / 0, or the unverified unsynced display."""
+        if self._unverified:
+            return (UNAVAILABLE, 0, 0.0, 0, False, "unverified")
+        return (MEASURING, 0, 0.0, 0)
 
     def _onset_agrees(self, t_v: float) -> bool:
         it = self._intro
