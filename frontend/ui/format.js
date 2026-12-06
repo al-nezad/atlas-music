@@ -1,4 +1,4 @@
-// StarLyrics UI — pure helpers (no DOM).
+// Atlas Music UI — pure helpers (no DOM).
 
 export const OFFSET_STEP = 100;
 export const OFFSET_COARSE = 1000; // Shift+[ / Shift+], for long video intros
@@ -71,7 +71,7 @@ export function friendlyError(err) {
   for (const [re, text] of ERROR_TEXT) if (re.test(code)) return text;
   const msg = typeof err?.message === 'string' ? err.message.trim() : '';
   if (msg && msg.length <= 120 && !msg.includes('\n') && !TRACE_RE.test(msg)) return msg;
-  return 'Something went wrong. StarLyrics will keep trying.';
+  return 'Something went wrong. Atlas Music will keep trying.';
 }
 
 /** Auto-sync (A5) status text for the offset panel. autoMs = slewed value from the clock. */

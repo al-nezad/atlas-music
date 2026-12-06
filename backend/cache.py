@@ -17,7 +17,7 @@ from typing import Callable
 from .normalize import fix_surrogates
 from .models import FOUND_STATUSES, LINE_SYNCED, NOT_FOUND, UNSYNCED, WORD_SYNCED
 
-log = logging.getLogger("starlyrics.backend.cache")
+log = logging.getLogger("atlasmusic.backend.cache")
 
 DB_NAME = "cache.sqlite3"
 # Bump whenever cached payloads may be wrong: v2 = lyricsfile parsed with yaml.BaseLoader (v1 rows may

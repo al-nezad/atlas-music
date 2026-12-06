@@ -1,7 +1,7 @@
-"""STARLYRICS_SELFTEST=1: drive the real window through evaluate_js and record evidence, then close.
+"""ATLASMUSIC_SELFTEST=1: drive the real window through evaluate_js and record evidence, then close.
 
 Results: printed as JSON on stdout and written to <data dir>/local/selftest.json. Exit code 0 only if
-every hard check passed. Uses a temp data dir (never the user's settings) unless STARLYRICS_DATA_DIR is set.
+every hard check passed. Uses a temp data dir (never the user's settings) unless ATLASMUSIC_DATA_DIR is set.
 """
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from typing import Any
 from . import protocol as P
 from . import winutil
 
-log = logging.getLogger('starlyrics.selftest')
+log = logging.getLogger('atlasmusic.selftest')
 
 INJECTION = 'Inj </script><b id="pwn">x</b> \u2028 "\' \\ ${1} <img src=x onerror=alert(1)>'
 

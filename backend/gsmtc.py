@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from .models import CHANGING, PAUSED, PLAYING, STOPPED, UNKNOWN, SessionSnapshot
 from .normalize import sanitize_text
 
-log = logging.getLogger("starlyrics.backend.gsmtc")
+log = logging.getLogger("atlasmusic.backend.gsmtc")
 
 MAX_ARTWORK_BYTES = int(1.5 * 1024 * 1024)
 FLIP_GUARD_MS = 3000

@@ -41,7 +41,7 @@ def drive(mode, lines, env, upto_s=120, window_s=20, every_s=8, sr=1000):
     sep = SliceSep(env)
     info = {"track_id": "t-1", "starts_ms": [l["start_ms"] for l in lines],
             "ends_ms": [l["end_ms"] for l in lines], "key": "k", "cached": None, "media_duration_ms": 200_000}
-    with mock.patch.dict(os.environ, {"STARLYRICS_ALIGN": mode}):
+    with mock.patch.dict(os.environ, {"ATLASMUSIC_ALIGN": mode}):
         a = AutoSync(lambda n, p: emitted.append((n, p)), lambda: info, separator=sep, capture=False)
     a._switch_track(info)
     x = np.zeros((2, window_s * sr), np.float32)
@@ -85,7 +85,7 @@ class LiveWiringTests(unittest.TestCase):
 
     def test_mode_from_env(self):
         for v, m in (("on", "on"), ("OFF", "off"), ("shadow", "shadow"), ("bogus", "on"), ("", "on")):
-            with mock.patch.dict(os.environ, {"STARLYRICS_ALIGN": v}):
+            with mock.patch.dict(os.environ, {"ATLASMUSIC_ALIGN": v}):
                 self.assertEqual(align_live.mode_from_env(), m)
 
     def test_autosync_module_does_not_import_torch(self):
@@ -199,7 +199,7 @@ class OnModeLegacyNeverLocksTests(unittest.TestCase):
         media_start = 5.0
         env = synth_env([s / 1000 - media_start + 0.2 for s in STARTS_MS])
         emitted = []
-        with mock.patch.dict(os.environ, {"STARLYRICS_ALIGN": "on"}):
+        with mock.patch.dict(os.environ, {"ATLASMUSIC_ALIGN": "on"}):
             a = AutoSync(lambda n, p: emitted.append(p), lambda: None, separator=FakeSep(env), capture=False)
         a._tid = "t-1"
         a._align.offset_now = lambda t: None  # engine has nothing
@@ -210,7 +210,7 @@ class OnModeLegacyNeverLocksTests(unittest.TestCase):
         self.assertTrue(all(p["state"] != LOCKED and p["offset_ms"] == 0 for p in emitted), emitted)
         # the same input in legacy-only mode does lock (so the test exercises a real legacy lock)
         emitted2 = []
-        with mock.patch.dict(os.environ, {"STARLYRICS_ALIGN": "off"}):
+        with mock.patch.dict(os.environ, {"ATLASMUSIC_ALIGN": "off"}):
             b = AutoSync(lambda n, p: emitted2.append(p), lambda: None, separator=FakeSep(env), capture=False)
         b._tid = "t-1"
         for _ in range(3):
@@ -230,7 +230,7 @@ class VersionSwitchTests(unittest.TestCase):
                 "key": "k", "cached": None, "media_duration_ms": 200_000,
                 "hints": {"alternatives": [{"lrclib_id": 2, "status": "line_synced", "lines": good,
                                             "match": {"lrclib_id": 2}, "lrc_duration_ms": None}]}}
-        with mock.patch.dict(os.environ, {"STARLYRICS_ALIGN": "on"}):
+        with mock.patch.dict(os.environ, {"ATLASMUSIC_ALIGN": "on"}):
             a = AutoSync(lambda n, p: None, lambda: info, separator=sep, capture=False,
                          on_switch=lambda tid, alt: switches.append((tid, alt["lrclib_id"])))
         a._switch_track(info)
@@ -253,7 +253,7 @@ class VersionSwitchTests(unittest.TestCase):
                 "key": "k", "cached": None, "media_duration_ms": 200_000,
                 "hints": {"alternatives": [{"lrclib_id": 9, "status": "line_synced", "lines": other,
                                             "match": {"lrclib_id": 9}, "lrc_duration_ms": None}]}}
-        with mock.patch.dict(os.environ, {"STARLYRICS_ALIGN": "on"}):
+        with mock.patch.dict(os.environ, {"ATLASMUSIC_ALIGN": "on"}):
             a = AutoSync(lambda n, p: None, lambda: info, separator=sep, capture=False,
                          on_switch=lambda tid, alt: switches.append(alt["lrclib_id"]))
         a._switch_track(info)

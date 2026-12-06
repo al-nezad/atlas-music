@@ -2,7 +2,7 @@
 
 A manual offset only makes sense for one recording (a music video with a 26 s intro needs +26000 ms; the
 next song needs 0). Identity = LRCLIB id + media duration bucket (2 s), i.e. the same lyrics on the same
-upload. Stored in `%APPDATA%\\StarLyrics\\track_offsets.json` (next to settings.json): {key: offset_ms},
+upload. Stored in `%APPDATA%\\AtlasMusic\\track_offsets.json` (next to settings.json): {key: offset_ms},
 LRU-bounded to MAX_ENTRIES, atomic writes, corrupt file -> empty (kept as .bad).
 
 Flow (driven by App from the event stream):
@@ -21,7 +21,7 @@ import threading
 from collections import OrderedDict
 from pathlib import Path
 
-log = logging.getLogger('starlyrics.offsets')
+log = logging.getLogger('atlasmusic.offsets')
 
 MAX_ENTRIES = 2000
 BUCKET_MS = 2000

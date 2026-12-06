@@ -1,12 +1,12 @@
 r"""Assert the core exe contains no heavy inference stack (PROTOCOL A8) and has the worker data.
 
-    python packaging/check_core.py <StarLyrics.exe | onedir folder>
+    python packaging/check_core.py <AtlasMusic.exe | onedir folder>
 """
 import os
 import sys
 
 HEAVY = ('torch', 'torchaudio', 'torchvision', 'demucs', 'julius', 'openunmix', 'scipy')
-NEEDED = ('frontend/index.html', 'assets/starlyrics.ico', 'VERSION', 'packaging/requirements-autosync.lock',
+NEEDED = ('frontend/index.html', 'assets/atlasmusic.ico', 'VERSION', 'packaging/requirements-autosync.lock',
           'worker/backend/align/sepworker.py')
 
 
@@ -30,7 +30,7 @@ def names_onedir(folder):
             names.add(rel.split('_internal/', 1)[-1])
             if f.endswith('.pyz') or f == 'PYZ.pyz':
                 names |= {'pyz:' + m for m in ZlibArchiveReader(os.path.join(root, f)).toc}
-    exe = os.path.join(folder, 'StarLyrics.exe')
+    exe = os.path.join(folder, 'AtlasMusic.exe')
     if os.path.isfile(exe):
         names |= names_onefile(exe)
     return names

@@ -1,4 +1,4 @@
-r"""StarLyrics launcher. Usage: .venv\Scripts\pythonw.exe run.py  (or "Start StarLyrics.bat")."""
+r"""Atlas Music launcher. Usage: .venv\Scripts\pythonw.exe run.py  (or "Start Atlas Music.bat")."""
 import os
 import sys
 

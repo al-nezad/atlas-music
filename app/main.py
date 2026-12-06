@@ -1,10 +1,10 @@
-"""StarLyrics entry point (run.py -> app.main.main()).
+"""Atlas Music entry point (run.py -> app.main.main()).
 
 Environment:
-  STARLYRICS_DEBUG=1         pywebview debug: devtools, context menu, accelerator keys, verbose log
-  STARLYRICS_SELFTEST=1      run automated checks against the real window, then exit (see selftest.py)
-  STARLYRICS_FAKE_SERVICE=1  use the fixture-replaying fake service instead of backend.service
-  STARLYRICS_DATA_DIR=<dir>  redirect settings/cache/log (tests, self-test)
+  ATLASMUSIC_DEBUG=1         pywebview debug: devtools, context menu, accelerator keys, verbose log
+  ATLASMUSIC_SELFTEST=1      run automated checks against the real window, then exit (see selftest.py)
+  ATLASMUSIC_FAKE_SERVICE=1  use the fixture-replaying fake service instead of backend.service
+  ATLASMUSIC_DATA_DIR=<dir>  redirect settings/cache/log (tests, self-test)
 """
 from __future__ import annotations
 
@@ -38,35 +38,35 @@ from .updater import Updater, is_release_url
 from .settings import SettingsStore
 from .window import BACKGROUND, FULL_SIZE, MIN_SIZE, MINI_SIZE, WindowController
 
-log = logging.getLogger('starlyrics')
+log = logging.getLogger('atlasmusic')
 
-MUTEX_NAME = 'Local\\StarLyrics.SingleInstance.v1'
+MUTEX_NAME = 'Local\\AtlasMusic.SingleInstance.v1'
 MIN_WEBVIEW2 = '86.0.622.0'
 READY_WATCHDOG_S = 30.0
 
 MSG_NO_WEBVIEW2 = (
-    'StarLyrics needs the Microsoft Edge WebView2 Runtime, which was not found on this PC.\n\n'
-    'Install it from Microsoft ("Evergreen WebView2 Runtime"), then start StarLyrics again.')
+    'Atlas Music needs the Microsoft Edge WebView2 Runtime, which was not found on this PC.\n\n'
+    'Install it from Microsoft ("Evergreen WebView2 Runtime"), then start Atlas Music again.')
 MSG_WEBVIEW2_INIT = (
-    'StarLyrics could not start its display (WebView2 failed to initialize).\n\n'
+    'Atlas Music could not start its display (WebView2 failed to initialize).\n\n'
     'Try restarting the PC or repairing "Microsoft Edge WebView2 Runtime" in Apps & features.')
 MSG_NOT_READY = (
-    'StarLyrics started but its display did not finish loading.\n\n'
+    'Atlas Music started but its display did not finish loading.\n\n'
     'Details were written to the log file:\n')
 MSG_BLOCKED = (
-    'StarLyrics is already running or blocked.\n\n'
-    "Another program holds StarLyrics' single-instance lock, but no StarLyrics window was found. "
+    'Atlas Music is already running or blocked.\n\n'
+    "Another program holds Atlas Music's single-instance lock, but no Atlas Music window was found. "
     'Close other copies (Task Manager) or sign out and back in, then try again.')
-MSG_FRONTEND_MISSING = 'StarLyrics is incomplete: the frontend files are missing.\n\nReinstall the app.'
+MSG_FRONTEND_MISSING = 'Atlas Music is incomplete: the frontend files are missing.\n\nReinstall the app.'
 
 
 def mutex_name(selftest: bool = False) -> str:
     """The installer's AppMutex is MUTEX_NAME (real installs). Test isolation: a self-test gets its own
-    name, and a redirected data dir (STARLYRICS_DATA_DIR: tests, smoke test, benchmarks) is its own
+    name, and a redirected data dir (ATLASMUSIC_DATA_DIR: tests, smoke test, benchmarks) is its own
     instance namespace, so it never collides with the user's running app."""
     if selftest:
         return MUTEX_NAME + '.selftest.%d' % os.getpid()
-    data = os.environ.get('STARLYRICS_DATA_DIR')
+    data = os.environ.get('ATLASMUSIC_DATA_DIR')
     if data:
         import hashlib
         return MUTEX_NAME + '.data-' + hashlib.sha1(os.path.normcase(os.path.abspath(data)).encode()).hexdigest()[:12]
@@ -130,7 +130,7 @@ class App:
         self.bridge.on_setting_changed = self._setting_changed
         self.bridge.open_release_page = self.open_release_page
         self.updater = Updater(self.version, on_change=self._update_changed)
-        # Per-track manual offset (LRCLIB id + duration bucket), %APPDATA%\StarLyrics\track_offsets.json
+        # Per-track manual offset (LRCLIB id + duration bucket), %APPDATA%\AtlasMusic\track_offsets.json
         self.offsets = TrackOffsets(self.paths.roaming_dir / 'track_offsets.json')
         self.offset_tracker = OffsetTracker(self.offsets, self._apply_track_offset)
         self.hub.observer = self.offset_tracker.on_event
@@ -207,7 +207,7 @@ class App:
                     fn(False)
             except Exception:
                 pass
-        threading.Thread(target=stop_capture, name='starlyrics-closing', daemon=True).start()
+        threading.Thread(target=stop_capture, name='atlasmusic-closing', daemon=True).start()
 
     # ---- A8: settings side effects, tray, updates, lifecycle -----------------------------------
     def _call_service(self, method: str, *args) -> bool:
@@ -272,11 +272,11 @@ class App:
             self.hub.emit('app.update', payload)
         if info.get('manual') and self.tray is not None:
             if info['state'] == 'available':
-                self.tray.notify('StarLyrics', 'Update available: v%s' % info['latest'])
+                self.tray.notify('Atlas Music', 'Update available: v%s' % info['latest'])
             elif info['state'] == 'none':
-                self.tray.notify('StarLyrics', "You're up to date (v%s)." % self.version)
+                self.tray.notify('Atlas Music', "You're up to date (v%s)." % self.version)
             else:
-                self.tray.notify('StarLyrics', "Couldn't check for updates right now.")
+                self.tray.notify('Atlas Music', "Couldn't check for updates right now.")
 
     def open_release_page(self) -> bool:
         """Opens only the URL our own update check found (never one from the page)."""
@@ -333,7 +333,7 @@ class App:
                 self.window.destroy()
             except Exception as e:
                 log.error('destroy failed: %s', type(e).__name__)
-        threading.Thread(target=close, name='starlyrics-exit', daemon=True).start()
+        threading.Thread(target=close, name='atlasmusic-exit', daemon=True).start()
 
     def visibility_watch(self) -> None:
         """A8 lifecycle: tell the backend when the window is minimized/hidden or visible again."""
@@ -350,7 +350,7 @@ class App:
     def _settings_save_failed(self) -> None:
         # SEC-14: debounced saves can't fail the command that caused them; tell the UI once.
         self.hub.emit('app.error', {'code': 'SETTINGS_SAVE_FAILED',
-                                    'message': 'Settings could not be saved; changes last until StarLyrics closes.',
+                                    'message': 'Settings could not be saved; changes last until Atlas Music closes.',
                                     'recoverable': True})
 
     @staticmethod
@@ -397,8 +397,8 @@ class App:
         # Exactly one function, looked up by exact name (see bridge.py docstring).
         self.window.expose(self.bridge.js_function())
         # SEC-06/07: allowlist in front of pywebview's message dispatcher + bounded command pool.
-        self.window._starlyrics_closing = lambda: self.wctrl.closing or self._shutdown_done
-        self.teardown_filter = TeardownRaceFilter(self.window._starlyrics_closing)
+        self.window._atlasmusic_closing = lambda: self.wctrl.closing or self._shutdown_done
+        self.teardown_filter = TeardownRaceFilter(self.window._atlasmusic_closing)
         logging.getLogger('pywebview').addFilter(self.teardown_filter)
         self.pool = install_all(self.window, self.bridge.handle, self.bridge.overload_response,
                                 lambda: self.bridge.handle(None))
@@ -420,18 +420,18 @@ def configure_webview(webview, debug: bool) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     _guard_std_streams()
-    debug = _env_flag('STARLYRICS_DEBUG')
-    selftest = _env_flag('STARLYRICS_SELFTEST')
-    fake = _env_flag('STARLYRICS_FAKE_SERVICE') or selftest and not _env_flag('STARLYRICS_SELFTEST_REAL')
+    debug = _env_flag('ATLASMUSIC_DEBUG')
+    selftest = _env_flag('ATLASMUSIC_SELFTEST')
+    fake = _env_flag('ATLASMUSIC_FAKE_SERVICE') or selftest and not _env_flag('ATLASMUSIC_SELFTEST_REAL')
 
-    if selftest and not os.environ.get('STARLYRICS_DATA_DIR'):
+    if selftest and not os.environ.get('ATLASMUSIC_DATA_DIR'):
         import tempfile
-        os.environ['STARLYRICS_DATA_DIR'] = tempfile.mkdtemp(prefix='starlyrics-selftest-')
+        os.environ['ATLASMUSIC_DATA_DIR'] = tempfile.mkdtemp(prefix='atlasmusic-selftest-')
 
     # Before logging: a second instance must not write to (or rotate) the running instance's log.
     instance = winutil.SingleInstance(mutex_name(selftest))
     if not instance.acquired:
-        # SEC-09: only a real StarLyrics window counts; the first instance may still be starting.
+        # SEC-09: only a real Atlas Music window counts; the first instance may still be starting.
         deadline = time.monotonic() + 2.5
         while time.monotonic() < deadline:
             if winutil.bring_to_front(WINDOW_TITLE):
@@ -441,7 +441,7 @@ def main(argv: list[str] | None = None) -> int:
             p = resolve_paths()
             p.ensure()
             setup_logging(p.log_file, debug)
-            log.warning('single-instance lock held but no StarLyrics window found; not starting')
+            log.warning('single-instance lock held but no Atlas Music window found; not starting')
         except Exception:
             pass
         winutil.message_box(MSG_BLOCKED, warning=True)
@@ -451,10 +451,10 @@ def main(argv: list[str] | None = None) -> int:
     try:
         paths.ensure()
     except OSError:
-        winutil.message_box('StarLyrics cannot create its data folder:\n' + str(paths.local_dir))
+        winutil.message_box('Atlas Music cannot create its data folder:\n' + str(paths.local_dir))
         return 2
     setup_logging(paths.log_file, debug)
-    log.info('StarLyrics %s starting (python %s, debug=%s, selftest=%s, fake=%s)',
+    log.info('Atlas Music %s starting (python %s, debug=%s, selftest=%s, fake=%s)',
              app_version(), sys.version.split()[0], debug, selftest, fake)
 
     try:
@@ -471,7 +471,7 @@ def main(argv: list[str] | None = None) -> int:
             import webview
         except Exception as e:
             log.exception('pywebview import failed')
-            winutil.message_box(f'StarLyrics could not load its window library ({type(e).__name__}).')
+            winutil.message_box(f'Atlas Music could not load its window library ({type(e).__name__}).')
             return 4
 
         configure_webview(webview, debug)
@@ -483,16 +483,16 @@ def main(argv: list[str] | None = None) -> int:
             app.create_window(webview)
         except HardeningError as e:
             log.error('hardening hook missing: %s', e)
-            if not _env_flag('STARLYRICS_ALLOW_UNPATCHED'):
-                winutil.message_box('StarLyrics cannot start safely with this version of its window '
+            if not _env_flag('ATLASMUSIC_ALLOW_UNPATCHED'):
+                winutil.message_box('Atlas Music cannot start safely with this version of its window '
                                     'library (pywebview). Reinstall the pinned requirements.')
                 app.shutdown()
                 return 7
-        threading.Thread(target=app._ready_watchdog, name='starlyrics-watchdog', daemon=True).start()
+        threading.Thread(target=app._ready_watchdog, name='atlasmusic-watchdog', daemon=True).start()
         app.reconcile_startup()
         app.start_tray()
-        threading.Thread(target=app.visibility_watch, name='starlyrics-visibility', daemon=True).start()
-        if app.settings.get('check_updates') and not selftest and not _env_flag('STARLYRICS_NO_UPDATE_CHECK'):
+        threading.Thread(target=app.visibility_watch, name='atlasmusic-visibility', daemon=True).start()
+        if app.settings.get('check_updates') and not selftest and not _env_flag('ATLASMUSIC_NO_UPDATE_CHECK'):
             t = threading.Timer(3.0, app.updater.check)
             t.daemon = True
             t.start()
@@ -507,7 +507,7 @@ def main(argv: list[str] | None = None) -> int:
                           private_mode=True, server=make_server_class())   # SEC-08
         except Exception as e:
             log.exception('window failed')
-            winutil.message_box(f'StarLyrics window failed to start ({type(e).__name__}).\n\n'
+            winutil.message_box(f'Atlas Music window failed to start ({type(e).__name__}).\n\n'
                                 f'Log: {paths.log_file}')
             app.shutdown()
             return 5

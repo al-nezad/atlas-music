@@ -1,9 +1,9 @@
 """Application data locations.
 
-Settings: %APPDATA%\\StarLyrics\\settings.json
-Cache + log: %LOCALAPPDATA%\\StarLyrics\\
+Settings: %APPDATA%\\AtlasMusic\\settings.json
+Cache + log: %LOCALAPPDATA%\\AtlasMusic\\
 
-`STARLYRICS_DATA_DIR` (tests / self-test only) redirects both to <dir>\\roaming and <dir>\\local so a
+`ATLASMUSIC_DATA_DIR` (tests / self-test only) redirects both to <dir>\\roaming and <dir>\\local so a
 test run never touches the user's real settings.
 """
 from __future__ import annotations
@@ -21,7 +21,7 @@ FROZEN = bool(getattr(sys, 'frozen', False))
 # onedir: <app>\_internal); frontend/, assets/, VERSION and contracts/fixtures are added as data.
 REPO_ROOT = Path(getattr(sys, '_MEIPASS', '') or Path(__file__).resolve().parent.parent)
 FRONTEND_INDEX = REPO_ROOT / 'frontend' / 'index.html'
-ICON_FILE = REPO_ROOT / 'assets' / 'starlyrics.ico'
+ICON_FILE = REPO_ROOT / 'assets' / 'atlasmusic.ico'
 VERSION_FILE = REPO_ROOT / 'VERSION'
 
 
@@ -48,7 +48,7 @@ class AppPaths:
 
     @property
     def log_file(self) -> Path:
-        return self.local_dir / 'starlyrics.log'
+        return self.local_dir / 'atlasmusic.log'
 
     def ensure(self) -> None:
         self.roaming_dir.mkdir(parents=True, exist_ok=True)
@@ -57,7 +57,7 @@ class AppPaths:
 
 def resolve_paths(env: dict | None = None) -> AppPaths:
     env = os.environ if env is None else env
-    override = env.get('STARLYRICS_DATA_DIR')
+    override = env.get('ATLASMUSIC_DATA_DIR')
     if override:
         base = Path(override).resolve()
         return AppPaths(base / 'roaming', base / 'local')

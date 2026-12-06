@@ -321,7 +321,7 @@ class V11FollowUpTests(unittest.TestCase):
             svc = service_mod.LyricsService(lambda n, p: None, self.dir, media=media,
                                             lookup_fn=lambda *a, **k: LookupOutcome(LINE_SYNCED, huge_lines, None),
                                             poll_interval=0.02)
-            with self.assertLogs("starlyrics.backend.service", level="WARNING") as logs:
+            with self.assertLogs("atlasmusic.backend.service", level="WARNING") as logs:
                 svc.start()
                 time.sleep(0.5)  # ~900 KB payload exceeds MAX_PAYLOAD -> not saved -> logged
             self.assertTrue(any("not cached" in m for m in logs.output))

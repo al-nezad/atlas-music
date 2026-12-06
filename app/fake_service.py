@@ -1,4 +1,4 @@
-"""Fake LyricsService for self-test / dev (STARLYRICS_FAKE_SERVICE=1). Same interface as
+"""Fake LyricsService for self-test / dev (ATLASMUSIC_FAKE_SERVICE=1). Same interface as
 backend.service.LyricsService (contracts/PROTOCOL.md). Replays contracts/fixtures."""
 from __future__ import annotations
 

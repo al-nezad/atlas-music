@@ -1,9 +1,9 @@
-"""Security PoC against a REAL running StarLyrics window (pywebview + WebView2), fake backend service.
+"""Security PoC against a REAL running Atlas Music window (pywebview + WebView2), fake backend service.
 
 Run from repo root:
     .venv/Scripts/python.exe security/poc/poc_live_app.py
 
-* Uses STARLYRICS_DATA_DIR=<temp> and STARLYRICS_FAKE_SERVICE=1: never touches the user's settings,
+* Uses ATLASMUSIC_DATA_DIR=<temp> and ATLASMUSIC_FAKE_SERVICE=1: never touches the user's settings,
   never controls the real media player, never contacts lrclib.net.
 * Wraps webview.start() to inject a probe function, then runs the normal app.main.main().
 * Probes (a) pywebview's local HTTP server from a SEPARATE process (bind address, Host header, path
@@ -27,15 +27,15 @@ sys.path.insert(0, str(ROOT))
 PY = sys.executable
 OUT = Path(__file__).with_name('poc_live_app.out.json')
 
-os.environ['STARLYRICS_DATA_DIR'] = tempfile.mkdtemp(prefix='starlyrics-secpoc-')
-os.environ['STARLYRICS_FAKE_SERVICE'] = '1'
-os.environ.pop('STARLYRICS_SELFTEST', None)
-os.environ.pop('STARLYRICS_DEBUG', None)
+os.environ['ATLASMUSIC_DATA_DIR'] = tempfile.mkdtemp(prefix='atlasmusic-secpoc-')
+os.environ['ATLASMUSIC_FAKE_SERVICE'] = '1'
+os.environ.pop('ATLASMUSIC_SELFTEST', None)
+os.environ.pop('ATLASMUSIC_DEBUG', None)
 
 import webview  # noqa: E402
 import app.main as appmain  # noqa: E402
 
-results: dict = {'data_dir': os.environ['STARLYRICS_DATA_DIR'], 'pid': os.getpid()}
+results: dict = {'data_dir': os.environ['ATLASMUSIC_DATA_DIR'], 'pid': os.getpid()}
 APP = {}
 
 _orig_init = appmain.App.__init__

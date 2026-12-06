@@ -86,7 +86,7 @@ def legacy_replay(r):
     """Legacy AutoSync (aligner off) replayed on the stored vocal envelope at its live cadence: 20 s windows
     every 8 s from the first lyrics-ready moment. Returns (final_state, final_offset, first_lock_capture_s)."""
     import os
-    os.environ["STARLYRICS_ALIGN"] = "off"
+    os.environ["ATLASMUSIC_ALIGN"] = "off"
     from backend.autosync import AutoSync
     d = np.load(FEAT / r["features"])
     env = d["vocal_env"].astype(float)

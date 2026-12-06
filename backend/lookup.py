@@ -27,7 +27,7 @@ from .parser import build_lyrics
 from .matcher import same_song
 from .timing import agrees, consistent, is_generated, retime_words, timing_agreement
 
-log = logging.getLogger("starlyrics.backend.lookup")
+log = logging.getLogger("atlasmusic.backend.lookup")
 
 MAX_REQUESTS = 4
 

@@ -85,7 +85,7 @@ def gate_autosync(info=INFO, enabled=True, core_gate=True, pack=False):
     emitted = []
     import backend.autosync as A
     A.CORE_GATE = core_gate  # the core gate is off by default; most tests exercise its logic
-    with mock.patch.dict(os.environ, {"STARLYRICS_ALIGN": "on"}):
+    with mock.patch.dict(os.environ, {"ATLASMUSIC_ALIGN": "on"}):
         a = AutoSync(lambda n, p: emitted.append(p), lambda: info, separator=VocalEnvelope(), capture=True,
                      now_ms=lambda: 0.0)
     a.set_enabled(enabled)
@@ -256,7 +256,7 @@ class CoreGateDefaultOffTests(unittest.TestCase):
             self.assertIsNone(a._intro)
             self.assertFalse(any(e["state"] == WAITING_VOCALS for e in emitted))
         finally:
-            A.CORE_GATE = os.environ.get("STARLYRICS_CORE_GATE", "0") == "1"
+            A.CORE_GATE = os.environ.get("ATLASMUSIC_CORE_GATE", "0") == "1"
 
     def test_pack_path_gates_by_default(self):
         import backend.autosync as A
@@ -294,7 +294,7 @@ class NoFlipFlopTests(unittest.TestCase):
 
 def tearDownModule():
     import backend.autosync as A
-    A.CORE_GATE = os.environ.get("STARLYRICS_CORE_GATE", "0") == "1"
+    A.CORE_GATE = os.environ.get("ATLASMUSIC_CORE_GATE", "0") == "1"
 
 
 class MvReleaseTests(unittest.TestCase):

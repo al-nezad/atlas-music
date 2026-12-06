@@ -30,13 +30,13 @@ from pathlib import Path
 
 import numpy as np
 
-log = logging.getLogger("starlyrics.backend.sepworker")
+log = logging.getLogger("atlasmusic.backend.sepworker")
 
 IDLE_S = 120.0
 # fp16 wav2vec2: posteriors match fp32 (99.8 % argmax agreement, mean |diff| 1e-4) and GPU peak drops 937 -> 774
 # MiB, but the fp16 CUDA kernels raise the worker working set 1285 -> 2047 MiB (target <= 1.5 GB): off by default
-PHON_FP16 = os.environ.get("STARLYRICS_PHON_FP16", "0") == "1"
-PHONETIC = os.environ.get("STARLYRICS_PHONETIC", "1") != "0"  # wav2vec2 letter posteriors (on: wrong-song locks 0.19 % of 1040 trials)
+PHON_FP16 = os.environ.get("ATLASMUSIC_PHON_FP16", "0") == "1"
+PHONETIC = os.environ.get("ATLASMUSIC_PHONETIC", "1") != "0"  # wav2vec2 letter posteriors (on: wrong-song locks 0.19 % of 1040 trials)
 CHILD_IDLE_S = 180.0        # the child's own safety net
 START_TIMEOUT_S = 90.0      # torch import + model load (cold disk) can take a while
 REQ_TIMEOUT_S = 30.0
@@ -110,7 +110,7 @@ def _child_main() -> int:
         import torch  # noqa: F811
         if torch.cuda.is_available():
             from demucs.pretrained import get_model
-            repo = os.environ.get("STARLYRICS_DEMUCS_REPO")  # A8 pack: local weights, never download
+            repo = os.environ.get("ATLASMUSIC_DEMUCS_REPO")  # A8 pack: local weights, never download
             model = get_model("htdemucs", repo=Path(repo)) if repo else get_model("htdemucs")
             model.to("cuda").eval()
             mode = "cuda"
@@ -238,7 +238,7 @@ class SeparatorProcess:
             except Exception:
                 q.put(None)
 
-        threading.Thread(target=reader, name="starlyrics-sepworker-reader", daemon=True).start()
+        threading.Thread(target=reader, name="atlasmusic-sepworker-reader", daemon=True).start()
         try:
             hello = q.get(timeout=START_TIMEOUT_S)
         except queue.Empty:

@@ -1,6 +1,6 @@
 """Live runner of the global aligner inside AutoSync (one instance per AutoSync, reset per track generation).
 
-STARLYRICS_ALIGN = on (default) | shadow | off
+ATLASMUSIC_ALIGN = on (default) | shadow | off
   shadow: features are accumulated from the Demucs envelopes AutoSync already computes (no extra GPU
           work), the aligner runs after each window, results are only logged (+ kept in `history`).
   on:     the aligner's offset for the segment at the current playback position drives `sync.auto`; the
@@ -22,7 +22,7 @@ from .engine import AlignResult, Params, align, provisional
 from .features import FeatureTrack
 from .template import build_template
 
-log = logging.getLogger("starlyrics.backend.align")
+log = logging.getLogger("atlasmusic.backend.align")
 
 MODES = ("shadow", "on", "off")
 MIN_COVER_S = 12.0          # first estimate once this much audio of the track is known
@@ -54,7 +54,7 @@ def align_cache_key(lrclib_id, lines: list, media_duration_ms) -> str:
 
 
 def mode_from_env() -> str:
-    m = (os.environ.get("STARLYRICS_ALIGN") or "on").strip().lower()
+    m = (os.environ.get("ATLASMUSIC_ALIGN") or "on").strip().lower()
     return m if m in MODES else "on"
 
 

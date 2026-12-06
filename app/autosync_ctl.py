@@ -12,7 +12,7 @@ import logging
 import threading
 from typing import Any, Callable
 
-log = logging.getLogger('starlyrics.autosync')
+log = logging.getLogger('atlasmusic.autosync')
 
 
 class AutoSyncSwitch:
@@ -62,7 +62,7 @@ class AutoSyncSwitch:
         def loop():
             while not self._stop.wait(self._interval):
                 self.refresh()
-        threading.Thread(target=loop, name='starlyrics-autosync', daemon=True).start()
+        threading.Thread(target=loop, name='atlasmusic-autosync', daemon=True).start()
 
     def stop(self) -> None:
         self._stop.set()

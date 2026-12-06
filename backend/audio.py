@@ -21,7 +21,7 @@ from typing import Callable
 
 import numpy as np
 
-log = logging.getLogger("starlyrics.backend.audio")
+log = logging.getLogger("atlasmusic.backend.audio")
 
 TICK_HZ = 30.0
 FFT_SIZE = 2048
@@ -231,7 +231,7 @@ class AudioPulse:
                     return
                 self._stop = threading.Event()
                 self._error_sent = False  # AUDIO_UNAVAILABLE at most once per start()
-                self._thread = threading.Thread(target=self._run, args=(self._stop,), name="starlyrics-audio",
+                self._thread = threading.Thread(target=self._run, args=(self._stop,), name="atlasmusic-audio",
                                                 daemon=True)
                 self._thread.start()
         except Exception as e:

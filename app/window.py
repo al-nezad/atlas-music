@@ -13,7 +13,7 @@ Navigation lock (WebView2 via pywebview's WinForms backend, `window.native` = Br
 * `PermissionRequested`: deny everything (camera, mic, geolocation, notifications, clipboard...).
 * `ContentLoading`: a *new document* is starting -> reset the ready signal (see delivery.py).
 * Settings: zoom/pinch-zoom, password autosave, autofill off; context menu + accelerator keys +
-  devtools only with STARLYRICS_DEBUG=1 (pywebview sets those from `debug`).
+  devtools only with ATLASMUSIC_DEBUG=1 (pywebview sets those from `debug`).
 """
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ from . import winutil
 from .delivery import EventHub
 from .settings import SettingsStore
 
-log = logging.getLogger('starlyrics.window')
+log = logging.getLogger('atlasmusic.window')
 
 FULL_SIZE = (1100, 700)
 MINI_SIZE = (460, 260)
@@ -84,7 +84,7 @@ class WindowController:
         self.rounded_corners = False
         self.core_ready = threading.Event()
         self.core_failed: str | None = None
-        self._worker = threading.Thread(target=self._work, name='starlyrics-window', daemon=True)
+        self._worker = threading.Thread(target=self._work, name='atlasmusic-window', daemon=True)
         self._worker.start()
 
     # ---- serial worker -------------------------------------------------------------------------
@@ -294,7 +294,7 @@ class WindowController:
                     self.window.destroy()
             except Exception as e:
                 log.error('destroy failed: %s', type(e).__name__)
-        threading.Thread(target=later, name='starlyrics-close', daemon=True).start()
+        threading.Thread(target=later, name='atlasmusic-close', daemon=True).start()
 
     # ---- implementation (worker thread) --------------------------------------------------------
     def _apply_on_top(self, on_top: bool) -> bool:
@@ -397,7 +397,7 @@ class WindowController:
                 if gen != self._fs_watch_gen:
                     return
                 self._ops.put((lambda: self._check_fullscreen(gen), [], threading.Event()))
-        threading.Thread(target=watch, name='starlyrics-fswatch', daemon=True).start()
+        threading.Thread(target=watch, name='atlasmusic-fswatch', daemon=True).start()
 
     def fullscreen_consistent(self) -> bool:
         hwnd = self._hwnd

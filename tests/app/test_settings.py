@@ -132,11 +132,11 @@ class SettingsTest(unittest.TestCase):
         self.assertEqual(leftovers, [])
 
     def test_paths_override_and_defaults(self):
-        p = resolve_paths({'STARLYRICS_DATA_DIR': self.tmp.name})
+        p = resolve_paths({'ATLASMUSIC_DATA_DIR': self.tmp.name})
         self.assertTrue(str(p.settings_file).startswith(str(Path(self.tmp.name).resolve())))
         p = resolve_paths({'APPDATA': r'C:\R', 'LOCALAPPDATA': r'C:\L'})
-        self.assertEqual(p.settings_file, Path(r'C:\R\StarLyrics\settings.json'))
-        self.assertEqual(p.log_file, Path(r'C:\L\StarLyrics\starlyrics.log'))
+        self.assertEqual(p.settings_file, Path(r'C:\R\AtlasMusic\settings.json'))
+        self.assertEqual(p.log_file, Path(r'C:\L\AtlasMusic\atlasmusic.log'))
 
 
 if __name__ == '__main__':

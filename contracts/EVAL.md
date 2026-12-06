@@ -1,4 +1,4 @@
-# StarLyrics sync evaluation — spec (2026-12-05, autonomous run while user sleeps)
+# Atlas Music sync evaluation — spec (2026-12-05, autonomous run while user sleeps)
 
 Branch: `sync-v2` (baseline tag `baseline-v1.2` = what the user last saw). Nothing merges to `main` unless it
 beats the baseline on these benchmarks. Hard rule 0 (PROTOCOL.md): lyrics follow the exact media playing.
@@ -21,7 +21,7 @@ For each song query LRCLIB candidates; measure timing clusters (line-start agree
 candidate disagrees with the duration-closest cluster, word-sync re-timing success, not_found rate.
 
 ### B3 — Live sync (real audio on this PC)
-Harness plays a YouTube video per song in a **separate Edge profile** (`--user-data-dir=C:\PC\starlyrics\.eval\edge-profile`,
+Harness plays a YouTube video per song in a **separate Edge profile** (`--user-data-dir=C:\PC\atlasmusic\.eval\edge-profile`,
 `--autoplay-policy=no-user-gesture-required`), pauses any other GSMTC session first, runs the real
 `backend` pipeline headless (LyricsService + AutoSync) for ~75–120 s, logs JSONL, closes only windows it opened.
 Pairs per song when possible: (a) audio/"Topic"/lyric-video upload (≈ album timing) and (b) official music video.
@@ -31,7 +31,7 @@ Metrics: line-start error vs reference, auto-sync lock rate, false-lock rate (lo
 time-to-lock, % lines within 100/200/300 ms.
 
 ## Storage / privacy rules
-- Never write raw audio to disk. Store only features in `C:\PC\starlyrics\.eval\features\<case>.npz`:
+- Never write raw audio to disk. Store only features in `C:\PC\atlasmusic\.eval\features\<case>.npz`:
   `t0_media_ms`, `fps` (100), `vocal_env` (Demucs vocals RMS, float16), `onset_env` (vocal-band spectral flux,
   float16), `mix_env` (mix RMS), `chroma` (12×N at 10 Hz, float16), optional `phon_post` (CTC posteriors, float16).
 - `.eval/` is gitignored. JSONL results: `.eval/results/*.jsonl` (append-only, resumable by case id).

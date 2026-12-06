@@ -1,4 +1,4 @@
-# StarLyrics — frozen contract v1.0
+# Atlas Music — frozen contract v1.0
 
 Owner: lead. **No agent edits this file or `frontend/index.html` / `frontend/core/`.** Need a change → write it in your final report.
 
@@ -142,7 +142,7 @@ class LyricsService:
 ```
 `emit(name, payload)` is called from the backend thread; the integration layer makes it thread-safe.
 Settings + window commands are handled by `app/`, not backend.
-Settings file: `%APPDATA%\StarLyrics\settings.json`. Cache: `%LOCALAPPDATA%\StarLyrics\cache.sqlite3`.
+Settings file: `%APPDATA%\AtlasMusic\settings.json`. Cache: `%LOCALAPPDATA%\AtlasMusic\cache.sqlite3`.
 
 ## JS module interfaces
 
@@ -296,17 +296,17 @@ frontend may ignore). Proposed later: `sync.map` (piecewise segments) — not ye
 ## A8. Desktop app packaging + lifecycle (v1.0.0, modelled on C:\PC\desk_cat)
 Decisions (user, 2026-12-06): core installer small; Auto-sync pack downloaded on first use; window X button
 **minimizes to the taskbar** (does not quit); repo will go public with GitHub Releases + in-app update check.
-- **Core exe**: PyInstaller `StarLyrics.exe` (benchmark onefile vs onedir; pick onefile unless cold start > 2.5 s),
-  NO torch/demucs/numpy-heavy inference inside. Inno Setup per-user installer `StarLyrics-Setup.exe`
-  (`%LOCALAPPDATA%\Programs\StarLyrics`, Start menu, optional desktop + "Start with Windows", uninstaller,
+- **Core exe**: PyInstaller `AtlasMusic.exe` (benchmark onefile vs onedir; pick onefile unless cold start > 2.5 s),
+  NO torch/demucs/numpy-heavy inference inside. Inno Setup per-user installer `AtlasMusic-Setup.exe`
+  (`%LOCALAPPDATA%\Programs\Atlas Music`, Start menu, optional desktop + "Start with Windows", uninstaller,
   AppMutex = the app's single-instance mutex). WebView2 runtime check with a friendly message.
-- **Tray icon** (star) + menu: Show StarLyrics · Auto-sync on/off · Power profile ▸ Performance/Balanced/Battery ·
+- **Tray icon** (star) + menu: Show Atlas Music · Auto-sync on/off · Power profile ▸ Performance/Balanced/Battery ·
   Start with Windows · Check for updates · Exit. Close (X) and Alt+F4 → minimize to taskbar;
   "Exit" in the tray menu quits.
 - **Settings** additions (persisted, validated): `power_profile` ∈ performance|balanced|battery (default balanced),
   `start_with_windows` bool, `check_updates` bool (default true). Renderer: balanced/performance 60 fps,
   battery 30 fps (`renderer.setPower`).
-- **Auto-sync pack** (`%LOCALAPPDATA%\StarLyrics\Runtime\<pack_version>\`): python.org embeddable CPython 3.13
+- **Auto-sync pack** (`%LOCALAPPDATA%\AtlasMusic\Runtime\<pack_version>\`): python.org embeddable CPython 3.13
   + pip + hash-locked `requirements-autosync.txt` (torch cu126 from download.pytorch.org, demucs …) + model weights,
   every download SHA-256 pinned, resumable, atomic (temp dir → rename), disk-space check, removable. Only offered
   when an NVIDIA GPU is present (else Auto-sync shows "needs an NVIDIA GPU" and the app uses LRC timing + nudges).
@@ -320,10 +320,10 @@ Decisions (user, 2026-12-06): core installer small; Auto-sync pack downloaded on
   inference only until first lock, beat border off.
 - **Alignment cache**: key = LRCLIB id + lyrics content hash + media duration bucket + model/aligner version;
   restore cached offset/segments as `provisional` within ≤ 250 ms, then verify sparsely (run-to-run noise ±100 ms).
-- **Updates**: on start (if `check_updates`) query GitHub Releases latest for al-nezad/starlyrics, compare
+- **Updates**: on start (if `check_updates`) query GitHub Releases latest for al-nezad/atlas-music, compare
   VERSION; show a small "Update available" item (tray + settings) linking to the release page — never auto-install.
 - **A8 additions:** `app.state` payload gains `"version":"1.0.0"` (from VERSION). New command `app.open_release_page {}`:
-  opens ONLY the release URL obtained by the backend's own update check (https://github.com/al-nezad/starlyrics/releases/…,
+  opens ONLY the release URL obtained by the backend's own update check (https://github.com/al-nezad/atlas-music/releases/…,
   host/path validated); never a URL supplied by the page. No-op (`ok:false NOT_SUPPORTED`) when no update is known.
 
 ## A9. Intro gate — never show lyrics before the singer (v1.0.2, user P0; ChatGPT review 2026-12-06)

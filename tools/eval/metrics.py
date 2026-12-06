@@ -43,7 +43,7 @@ def song_key(artist: str, title: str) -> str:
     return f"{n(artist)}|{n(title)}"
 
 
-def split_of(artist: str, title: str, dev_pct: int = 70, seed: str = "starlyrics-b1") -> str:
+def split_of(artist: str, title: str, dev_pct: int = 70, seed: str = "atlasmusic-b1") -> str:
     """Stable song-level split: 'dev' or 'held' from a salted SHA-1 of the normalized song key."""
     h = hashlib.sha1((seed + "|" + song_key(artist, title)).encode("utf-8")).hexdigest()
     return "dev" if int(h[:8], 16) % 100 < dev_pct else "held"

@@ -21,7 +21,7 @@ from typing import Any, Callable
 
 from .protocol import EVENT_TO_STATE_KEY, KNOWN_EVENTS, LOSSY_EVENTS, dumps, envelope
 
-log = logging.getLogger('starlyrics.delivery')
+log = logging.getLogger('atlasmusic.delivery')
 
 COALESCE = frozenset({'clock.sync'})
 DEFAULT_APP_STATE = {'status': 'starting', 'message': None}
@@ -69,7 +69,7 @@ class EventHub:
     def start(self) -> None:
         with self._cond:
             self._spawn_sender_locked()
-        threading.Thread(target=self._pulse_loop, name='starlyrics-pulse', daemon=True).start()
+        threading.Thread(target=self._pulse_loop, name='atlasmusic-pulse', daemon=True).start()
 
     def stop(self) -> None:
         with self._cond:
@@ -83,7 +83,7 @@ class EventHub:
     def _spawn_sender_locked(self) -> None:
         self._sender_id += 1
         t = threading.Thread(target=self._sender_loop, args=(self._sender_id,),
-                             name=f'starlyrics-sender-{self._sender_id}', daemon=True)
+                             name=f'atlasmusic-sender-{self._sender_id}', daemon=True)
         t.start()
 
     # ---- state ---------------------------------------------------------------------------------

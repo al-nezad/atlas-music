@@ -21,7 +21,7 @@ from . import protocol as P
 from .delivery import EventHub
 from .settings import SettingsError, SettingsStore
 
-log = logging.getLogger('starlyrics.bridge')
+log = logging.getLogger('atlasmusic.bridge')
 
 
 class WindowOps(Protocol):

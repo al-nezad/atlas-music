@@ -5,7 +5,7 @@ The backend module is imported lazily. If it is missing or fails to construct/st
 to a steady glow). Never raises into the caller.
 
 Gate (SEC-16 / SEC-19), evaluated on entering/leaving fullscreen and every 0.75 s while fullscreen:
-* capture may only *start* while fullscreen AND the StarLyrics window is visible, not minimised,
+* capture may only *start* while fullscreen AND the Atlas Music window is visible, not minimised,
   the session is unlocked AND the window is the foreground window (a page that switches to
   fullscreen while the app is in the background cannot start capture on its own; the user has to
   be looking at it);
@@ -22,7 +22,7 @@ import logging
 import threading
 from typing import Any, Callable
 
-log = logging.getLogger('starlyrics.audio')
+log = logging.getLogger('atlasmusic.audio')
 
 AUDIO_ERROR = {'code': 'AUDIO_UNAVAILABLE', 'message': 'Beat glow unavailable (could not capture audio output).',
                'recoverable': True}

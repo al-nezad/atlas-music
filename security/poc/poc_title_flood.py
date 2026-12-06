@@ -87,7 +87,7 @@ class FlippingMedia:
 
 def main():
     sess = CountingSession()
-    tmp = tempfile.mkdtemp(prefix='starlyrics-secpoc-flood-')
+    tmp = tempfile.mkdtemp(prefix='atlasmusic-secpoc-flood-')
     events = {'track.changed': 0, 'lyrics.loaded': 0}
 
     def emit(name, payload):

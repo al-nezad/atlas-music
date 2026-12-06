@@ -1,4 +1,4 @@
-// StarLyrics UI layer — everything overlaid on the constellation canvas.
+// Atlas Music UI layer — everything overlaid on the constellation canvas.
 // Contract: contracts/PROTOCOL.md (mountUI(root, ctx)). All data text goes through textContent.
 import { icon, setIcon } from './icons.js';
 import { createSettingsPanel } from './settings.js';
@@ -67,7 +67,7 @@ export function mountUI(root, ctx) {
   const brand = el('div', 'sl-brand');
   const brandStar = icon('star', 11);
   const brandName = el('span', 'sl-brand-name');
-  brandName.textContent = 'StarLyrics';
+  brandName.textContent = 'Atlas Music';
   brand.append(brandStar, brandName);
   const winBtns = el('div', 'sl-winbtns');
   const bMini = button('sl-win', 'Mini player (M)', 'mini', 15);

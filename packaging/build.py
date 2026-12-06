@@ -1,4 +1,4 @@
-"""Build StarLyrics.exe with PyInstaller (local + CI). PROTOCOL A8.
+"""Build AtlasMusic.exe with PyInstaller (local + CI). PROTOCOL A8.
 
     python packaging/build.py [--mode onefile|onedir] [--dist DIR] [--work DIR] [--version X.Y.Z]
 
@@ -19,7 +19,7 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-NAME = 'StarLyrics'
+NAME = 'AtlasMusic'
 
 # Never in the core exe (A8). Heavy inference stack + things pulled in transitively by optional imports.
 EXCLUDES = [
@@ -53,11 +53,11 @@ def version_file(ver: str, path: Path) -> Path:
                     subtype=0x0, date=(0, 0)),
   kids=[StringFileInfo([StringTable('040904B0', [
       StringStruct('CompanyName', 'al-nezad'),
-      StringStruct('FileDescription', 'StarLyrics'),
+      StringStruct('FileDescription', 'Atlas Music'),
       StringStruct('FileVersion', '{ver}'),
       StringStruct('InternalName', '{NAME}'),
       StringStruct('OriginalFilename', '{NAME}.exe'),
-      StringStruct('ProductName', 'StarLyrics'),
+      StringStruct('ProductName', 'Atlas Music'),
       StringStruct('ProductVersion', '{ver}')])]),
     VarFileInfo([VarStruct('Translation', [1033, 1200])])])
 """, encoding='utf-8')
@@ -86,7 +86,7 @@ def build(mode: str, dist: Path, work: Path, ver: str) -> Path:
     sep = os.pathsep
     vf = version_file(ver, Path(tempfile.mkdtemp(prefix='sl-ver-')) / 'version.txt')
     cmd = [sys.executable, '-m', 'PyInstaller', '--noconfirm', '--clean', '--windowed',
-           f'--{mode}', '--name', NAME, '--icon', str(ROOT / 'assets' / 'starlyrics.ico'),
+           f'--{mode}', '--name', NAME, '--icon', str(ROOT / 'assets' / 'atlasmusic.ico'),
            '--version-file', str(vf), '--distpath', str(dist), '--workpath', str(work),
            '--specpath', str(work), '--paths', str(ROOT),
            '--add-data', f'{ROOT / "frontend"}{sep}frontend',

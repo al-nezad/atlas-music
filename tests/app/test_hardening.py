@@ -196,7 +196,7 @@ class ServerTest(unittest.TestCase):
     def test_host_allowlist(self):
         status, headers, body = self.get('/index.html', f'127.0.0.1:{self.port}')
         self.assertEqual(status, 200)
-        self.assertIn(b'StarLyrics', body)
+        self.assertIn(b'Atlas Music', body)
         self.assertEqual(headers.get('X-Content-Type-Options'), 'nosniff')
         self.assertEqual(headers.get('Content-Security-Policy'), "frame-ancestors 'none'")
         self.assertEqual(self.get('/index.html', f'localhost:{self.port}')[0], 200)

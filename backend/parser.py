@@ -19,7 +19,7 @@ from .models import (
     INSTRUMENTAL, LINE_SYNCED, NOT_FOUND, UNSYNCED, WORD_SYNCED, Candidate,
 )
 
-log = logging.getLogger("starlyrics.backend.parser")
+log = logging.getLogger("atlasmusic.backend.parser")
 
 MAX_TEXT_BYTES = 1_000_000
 MAX_LINES = 2000

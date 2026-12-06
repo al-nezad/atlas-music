@@ -1,4 +1,4 @@
-"""v1.1 re-verification against a REAL running StarLyrics window (fake lyrics service, temp data dir,
+"""v1.1 re-verification against a REAL running Atlas Music window (fake lyrics service, temp data dir,
 private single-instance lock name so a running user/demo instance is neither blocked nor focused).
 
 Re-checks SEC-06 (message allowlist), SEC-07 (bounded command pool), SEC-08 (replacement HTTP server),
@@ -24,17 +24,17 @@ PY = sys.executable
 OUT = Path(__file__).parent / 'v1.1' / 'poc_live_v11.out.json'
 OUT.parent.mkdir(exist_ok=True)
 
-DATA = tempfile.mkdtemp(prefix='starlyrics-secpoc11-')
-os.environ['STARLYRICS_DATA_DIR'] = DATA
-os.environ['STARLYRICS_FAKE_SERVICE'] = '1'
-for k in ('STARLYRICS_SELFTEST', 'STARLYRICS_DEBUG', 'STARLYRICS_ALLOW_UNPATCHED'):
+DATA = tempfile.mkdtemp(prefix='atlasmusic-secpoc11-')
+os.environ['ATLASMUSIC_DATA_DIR'] = DATA
+os.environ['ATLASMUSIC_FAKE_SERVICE'] = '1'
+for k in ('ATLASMUSIC_SELFTEST', 'ATLASMUSIC_DEBUG', 'ATLASMUSIC_ALLOW_UNPATCHED'):
     os.environ.pop(k, None)
 
 import webview  # noqa: E402
 import app.main as appmain  # noqa: E402
 from app import winutil  # noqa: E402
 
-appmain.MUTEX_NAME = 'Local\\StarLyrics.SecurityPoC.%d' % os.getpid()
+appmain.MUTEX_NAME = 'Local\\AtlasMusic.SecurityPoC.%d' % os.getpid()
 results: dict = {'data_dir': DATA, 'pid': os.getpid()}
 APP = {}
 _orig_init = appmain.App.__init__
@@ -129,7 +129,7 @@ def probe():
 
 
 def audio_threads():
-    return [t.name for t in threading.enumerate() if t.name == 'starlyrics-audio']
+    return [t.name for t in threading.enumerate() if t.name == 'atlasmusic-audio']
 
 
 def _probe():

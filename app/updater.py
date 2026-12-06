@@ -1,6 +1,6 @@
 """Update check (PROTOCOL A8; ported from desk_cat/updater.py, check-only).
 
-One HTTPS GET to the GitHub Releases API (`/repos/al-nezad/starlyrics/releases/latest`) at start when
+One HTTPS GET to the GitHub Releases API (`/repos/al-nezad/atlas-music/releases/latest`) at start when
 `check_updates` is on, or when the user picks "Check for updates" in the tray. Nothing about the user is
 sent. Never downloads or installs anything: when a newer version exists the tray and the settings panel
 show "Update available" linking to the release page (opened in the default browser).
@@ -17,9 +17,9 @@ import urllib.error
 import urllib.request
 from typing import Any, Callable
 
-log = logging.getLogger('starlyrics.updater')
+log = logging.getLogger('atlasmusic.updater')
 
-REPO = 'al-nezad/starlyrics'
+REPO = 'al-nezad/atlas-music'
 API_LATEST = 'https://api.github.com/repos/%s/releases/latest' % REPO
 RELEASES_PAGE = 'https://github.com/%s/releases' % REPO
 TIMEOUT_S = 15
@@ -37,11 +37,11 @@ def is_newer(latest, current) -> bool:
     return bool(a) and a + (0,) * (n - len(a)) > b + (0,) * (n - len(b))
 
 
-RELEASES_PATH = '/al-nezad/starlyrics/releases'
+RELEASES_PATH = '/al-nezad/atlas-music/releases'
 
 
 def is_release_url(url) -> bool:
-    """https://github.com/al-nezad/starlyrics/releases[/...] only: no other scheme/host/port/userinfo,
+    """https://github.com/al-nezad/atlas-music/releases[/...] only: no other scheme/host/port/userinfo,
     no query or fragment, no path tricks."""
     from urllib.parse import urlsplit
     if not isinstance(url, str) or len(url) > 512 or chr(92) in url or any(c.isspace() for c in url):
@@ -64,7 +64,7 @@ def safe_release_url(url) -> str:
 
 
 def fetch_latest(timeout=TIMEOUT_S) -> dict:
-    req = urllib.request.Request(API_LATEST, headers={'User-Agent': 'StarLyrics-updater',
+    req = urllib.request.Request(API_LATEST, headers={'User-Agent': 'AtlasMusic-updater',
                                                       'Accept': 'application/vnd.github+json'})
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return json.loads(r.read(MAX_BODY).decode('utf-8'))
@@ -102,7 +102,7 @@ class Updater:
             self._busy = True
             self.info.update(state='checking', error=None)
         if self._thread:
-            threading.Thread(target=self._work, args=(manual,), name='starlyrics-updater', daemon=True).start()
+            threading.Thread(target=self._work, args=(manual,), name='atlasmusic-updater', daemon=True).start()
         else:
             self._work(manual)
         return True

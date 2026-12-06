@@ -1,4 +1,4 @@
-// StarLyrics UI — Settings panel (PROTOCOL A8). All data text via textContent.
+// Atlas Music UI — Settings panel (PROTOCOL A8). All data text via textContent.
 import { icon, setIcon } from './icons.js';
 
 export const APP_VERSION = '1.0.0'; // fallback until app.state.version arrives
@@ -157,7 +157,7 @@ export function createSettingsPanel(opts) {
 
   function renderUpdate() {
     updVersion.textContent = `Version ${version}`;
-    aboutVer.textContent = `StarLyrics ${version}`;
+    aboutVer.textContent = `Atlas Music ${version}`;
     const latest = typeof update?.latest === 'string' ? update.latest.slice(0, 32) : '';
     if (latest && latest.replace(/^v/i, '') !== version.replace(/^v/i, '')) {
       updAvailText.textContent = `Update available: ${latest} ↗`;

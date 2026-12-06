@@ -1,4 +1,4 @@
-"""Generate assets/starlyrics.ico: a crimson 4-point sparkle on the app's night background.
+"""Generate assets/atlasmusic.ico: a crimson 4-point sparkle on the app's night background.
 
 Run: python packaging/make_icon.py   (Pillow). Deterministic; re-run after design changes.
 """
@@ -8,7 +8,7 @@ import os
 from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT = os.path.join(ROOT, 'assets', 'starlyrics.ico')
+OUT = os.path.join(ROOT, 'assets', 'atlasmusic.ico')
 SIZES = [16, 20, 24, 32, 40, 48, 64, 128, 256]
 BG = (8, 8, 13, 255)          # #08080D
 CORE = (255, 36, 79, 255)     # #FF244F
@@ -48,7 +48,7 @@ def main() -> str:
     big = render(256)
     big.save(OUT, format='ICO', sizes=[(n, n) for n in SIZES],
              append_images=[render(n) for n in SIZES if n != 256])
-    render(256).save(os.path.join(ROOT, 'assets', 'starlyrics.png'))
+    render(256).save(os.path.join(ROOT, 'assets', 'atlasmusic.png'))
     return OUT
 
 

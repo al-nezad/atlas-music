@@ -1,4 +1,4 @@
-# StarLyrics — design notes (agreed with ChatGPT review, 2026-12-05)
+# Atlas Music — design notes (agreed with ChatGPT review, 2026-12-05)
 
 Read together with `PROTOCOL.md` (which wins on any conflict).
 
@@ -18,7 +18,7 @@ Read together with `PROTOCOL.md` (which wins on any conflict).
 - `lyricsfile` YAML: `lines: [{text, start_ms, end_ms, words?: [{text, start_ms}]}]`. Words have **no end_ms**
   and carry trailing spaces (`'I '`). Word sync is common for popular songs (Blinding Lights, Levitating,
   Espresso, APT. …). Search results include covers (e.g. "Teddy Swims – Blinding Lights") → artist matters.
-- Send a descriptive User-Agent: `StarLyrics/0.1 (https://github.com/ desktop lyrics visualizer)`.
+- Send a descriptive User-Agent: `AtlasMusic/0.1 (https://github.com/ desktop lyrics visualizer)`.
 
 ## Track matching (backend)
 

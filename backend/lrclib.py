@@ -20,11 +20,11 @@ import urllib3
 from .models import Candidate
 from .normalize import fix_surrogates, sanitize_text
 
-log = logging.getLogger("starlyrics.backend.lrclib")
+log = logging.getLogger("atlasmusic.backend.lrclib")
 
 HOST = "lrclib.net"
 BASE = f"https://{HOST}"
-USER_AGENT = "StarLyrics/0.1 (desktop lyrics visualizer)"
+USER_AGENT = "AtlasMusic/0.1 (desktop lyrics visualizer)"
 TIMEOUT = (4, 8)
 TOTAL_DEADLINE_S = 15.0
 MAX_BYTES = 2 * 1024 * 1024

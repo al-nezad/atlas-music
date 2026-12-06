@@ -86,16 +86,16 @@ class ReleasePageCommandTest(unittest.TestCase):
         opened = []
         fake = type('A', (), {})()
         fake.updater = updater.Updater('1.0.0', fetch=lambda: {
-            'tag_name': 'v1.2.0', 'html_url': 'https://github.com/al-nezad/starlyrics/releases/tag/v1.2.0'},
+            'tag_name': 'v1.2.0', 'html_url': 'https://github.com/al-nezad/atlas-music/releases/tag/v1.2.0'},
             thread=False)
         fake._opener = opened.append
         self.assertFalse(App.open_release_page(fake))           # no check yet
         fake.updater.check()
         self.assertTrue(App.open_release_page(fake))
-        self.assertEqual(opened, ['https://github.com/al-nezad/starlyrics/releases/tag/v1.2.0'])
+        self.assertEqual(opened, ['https://github.com/al-nezad/atlas-music/releases/tag/v1.2.0'])
         # a hostile html_url from the API is replaced by the fixed releases page
         fake.updater = updater.Updater('1.0.0', fetch=lambda: {
-            'tag_name': 'v9', 'html_url': 'https://evil.example/al-nezad/starlyrics/releases'}, thread=False)
+            'tag_name': 'v9', 'html_url': 'https://evil.example/al-nezad/atlas-music/releases'}, thread=False)
         fake.updater.check()
         self.assertTrue(App.open_release_page(fake))
         self.assertEqual(opened[-1], updater.RELEASES_PAGE)
@@ -110,13 +110,13 @@ class UpdaterTest(unittest.TestCase):
         self.assertFalse(updater.is_newer('garbage', '1.0.0'))
 
     def test_release_url_validation(self):
-        ok = ['https://github.com/al-nezad/starlyrics/releases',
-              'https://github.com/al-nezad/starlyrics/releases/tag/v1.2.0']
-        bad = ['http://github.com/al-nezad/starlyrics/releases', 'https://github.com.evil/al-nezad/starlyrics/releases',
-               'https://user@github.com/al-nezad/starlyrics/releases', 'https://github.com:443/al-nezad/starlyrics/releases',
-               'https://github.com/al-nezad/starlyrics/releasesX', 'https://github.com/al-nezad/other/releases',
-               'https://github.com/al-nezad/starlyrics/releases/../../x', 'https://github.com/al-nezad/starlyrics/releases?a=1',
-               'https://github.com/al-nezad/starlyrics/releases#x', 'https://github.com/al-nezad/starlyrics/releases/%2e%2e',
+        ok = ['https://github.com/al-nezad/atlas-music/releases',
+              'https://github.com/al-nezad/atlas-music/releases/tag/v1.2.0']
+        bad = ['http://github.com/al-nezad/atlas-music/releases', 'https://github.com.evil/al-nezad/atlas-music/releases',
+               'https://user@github.com/al-nezad/atlas-music/releases', 'https://github.com:443/al-nezad/atlas-music/releases',
+               'https://github.com/al-nezad/atlas-music/releasesX', 'https://github.com/al-nezad/other/releases',
+               'https://github.com/al-nezad/atlas-music/releases/../../x', 'https://github.com/al-nezad/atlas-music/releases?a=1',
+               'https://github.com/al-nezad/atlas-music/releases#x', 'https://github.com/al-nezad/atlas-music/releases/%2e%2e',
                'file:///C:/x', 'javascript:alert(1)', '', None, 5]
         for u in ok:
             self.assertTrue(updater.is_release_url(u), u)
@@ -161,7 +161,7 @@ class TrayMenuTest(unittest.TestCase):
         items = tray.build_menu_items({'auto_sync': True, 'power_profile': 'battery', 'start_with_windows': False,
                                        'update_latest': None})
         labels = [i[1] for i in items]
-        self.assertEqual(labels, ['Show StarLyrics', '', 'Auto-sync', 'Power profile', 'Start with Windows',
+        self.assertEqual(labels, ['Show Atlas Music', '', 'Auto-sync', 'Power profile', 'Start with Windows',
                                   'Check for updates', '', 'Exit'])
         self.assertTrue(items[2][2] & tray.MF_CHECKED)
         self.assertFalse(items[4][2] & tray.MF_CHECKED)
@@ -196,8 +196,8 @@ class TrayMenuTest(unittest.TestCase):
 
 class StartupSpecTest(unittest.TestCase):
     def test_frozen_and_source(self):
-        tgt, arg, wd = startup.shortcut_spec(frozen=True, executable=r'C:\Apps\StarLyrics\StarLyrics.exe')
-        self.assertEqual((tgt, arg, wd), (r'C:\Apps\StarLyrics\StarLyrics.exe', '', r'C:\Apps\StarLyrics'))
+        tgt, arg, wd = startup.shortcut_spec(frozen=True, executable=r'C:\Apps\AtlasMusic\AtlasMusic.exe')
+        self.assertEqual((tgt, arg, wd), (r'C:\Apps\AtlasMusic\AtlasMusic.exe', '', r'C:\Apps\AtlasMusic'))
         tgt, arg, wd = startup.shortcut_spec(entry=r'C:\src\run.py', frozen=False, executable=r'C:\venv\python.exe')
         self.assertTrue(tgt.lower().endswith('.exe'))
         self.assertEqual(arg, '"C:\\src\\run.py"')
@@ -212,8 +212,8 @@ class StartupSpecTest(unittest.TestCase):
 
     def test_create_and_remove_real_shortcut(self):
         with tempfile.TemporaryDirectory() as tmp:
-            lnk = os.path.join(tmp, 'StarLyrics.lnk')
-            ok, err = startup.apply(True, lnk=lnk, frozen=True, executable=r'C:\Apps\StarLyrics\StarLyrics.exe')
+            lnk = os.path.join(tmp, 'Atlas Music.lnk')
+            ok, err = startup.apply(True, lnk=lnk, frozen=True, executable=r'C:\Apps\AtlasMusic\AtlasMusic.exe')
             self.assertTrue(ok, err)
             self.assertTrue(startup.is_enabled(lnk))
             ok, err = startup.apply(False, lnk=lnk)

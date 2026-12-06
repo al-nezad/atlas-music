@@ -11,9 +11,9 @@ from urllib.parse import urlsplit
 
 import requests
 
-log = logging.getLogger("starlyrics.backend.runtime.fetch")
+log = logging.getLogger("atlasmusic.backend.runtime.fetch")
 
-USER_AGENT = "StarLyrics/1.0 (desktop lyrics visualizer; auto-sync pack)"
+USER_AGENT = "AtlasMusic/1.0 (desktop lyrics visualizer; auto-sync pack)"
 TIMEOUT = (10, 60)
 CHUNK = 1 << 20
 NET_CHUNK = 256 << 10  # on a dropped connection at most this much is lost before resuming

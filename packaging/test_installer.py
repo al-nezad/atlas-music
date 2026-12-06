@@ -1,8 +1,8 @@
 r"""CI check for the installer: silent per-user install, verify, silent uninstall, verify (PROTOCOL A8).
 
-    python packaging/test_installer.py <path>\StarLyrics-Setup.exe
+    python packaging/test_installer.py <path>\AtlasMusic-Setup.exe
 
-Checks StarLyrics.exe in %LOCALAPPDATA%\Programs\StarLyrics, the Start menu shortcut, the "Start with Windows"
+Checks AtlasMusic.exe in %LOCALAPPDATA%\Programs\AtlasMusic, the Start menu shortcut, the "Start with Windows"
 shortcut (task), the Settings > Apps entry; then that the uninstaller removes them. The app is not started
 (the postinstall run is skipped when silent).
 """
@@ -16,10 +16,10 @@ APP_ID = '{C0C24073-3ED8-4D09-9884-A8FE5CD4F128}_is1'
 UNINSTALL_KEY = r'Software\Microsoft\Windows\CurrentVersion\Uninstall' + chr(92) + APP_ID
 LOCAL = os.environ['LOCALAPPDATA']
 ROAMING = os.environ['APPDATA']
-INSTALL_DIR = os.path.join(LOCAL, 'Programs', 'StarLyrics')
-EXE = os.path.join(INSTALL_DIR, 'StarLyrics.exe')
-START_MENU = os.path.join(ROAMING, r'Microsoft\Windows\Start Menu\Programs\StarLyrics.lnk')
-STARTUP = os.path.join(ROAMING, r'Microsoft\Windows\Start Menu\Programs\Startup\StarLyrics.lnk')
+INSTALL_DIR = os.path.join(LOCAL, 'Programs', 'AtlasMusic')
+EXE = os.path.join(INSTALL_DIR, 'AtlasMusic.exe')
+START_MENU = os.path.join(ROAMING, r'Microsoft\Windows\Start Menu\Programs\Atlas Music.lnk')
+STARTUP = os.path.join(ROAMING, r'Microsoft\Windows\Start Menu\Programs\Startup\Atlas Music.lnk')
 
 
 def uninstall_entry():
@@ -41,7 +41,7 @@ def wait_for(cond, secs=60):
 
 def main(setup):
     problems = []
-    log = os.path.join(os.environ.get('TEMP', '.'), 'starlyrics_setup.log')
+    log = os.path.join(os.environ.get('TEMP', '.'), 'atlasmusic_setup.log')
     rc = subprocess.run([setup, '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CURRENTUSER',
                          '/TASKS=startup', '/LOG=' + log], timeout=600).returncode
     print('setup exit code:', rc)

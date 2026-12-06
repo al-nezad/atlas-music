@@ -76,7 +76,7 @@ class _LegacySim:
 
     def __init__(self, f, lines):
         import os
-        os.environ["STARLYRICS_ALIGN"] = "off"
+        os.environ["ATLASMUSIC_ALIGN"] = "off"
         from ..autosync import AutoSync
         env = np.nan_to_num(np.asarray(f["vocal_db"], float), nan=-90.0)
         self.t0 = f["t0"]

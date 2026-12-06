@@ -1,4 +1,4 @@
-// StarLyrics constellation renderer (Canvas 2D). Contract: contracts/PROTOCOL.md → createConstellation.
+// Atlas Music constellation renderer (Canvas 2D). Contract: contracts/PROTOCOL.md → createConstellation.
 // Each word is a small sparkle star with its label; stars are linked by thin lines; the camera glides
 // from line to line. Timing comes only from the lyrics payload + lyricsPosMs (never invented here).
 import { buildModel, LINK_SEQ, LINK_SEC, LINK_BRIDGE } from './layout.js';

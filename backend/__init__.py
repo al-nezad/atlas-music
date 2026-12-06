@@ -1,4 +1,4 @@
-"""StarLyrics backend: GSMTC session tracking, LRCLIB lyrics lookup, playback clock.
+"""Atlas Music backend: GSMTC session tracking, LRCLIB lyrics lookup, playback clock.
 
 Public entry point: :class:`backend.service.LyricsService` (see contracts/PROTOCOL.md).
 """

@@ -1,4 +1,4 @@
-r"""Cold/warm start benchmark for a built StarLyrics.exe (A8: onefile vs onedir).
+r"""Cold/warm start benchmark for a built AtlasMusic.exe (A8: onefile vs onedir).
 
     python packaging/bench_startup.py <exe> [runs]
 
@@ -45,7 +45,7 @@ def app_window(exe):
         if u.IsWindowVisible(hwnd):
             t = ctypes.create_unicode_buffer(64)
             u.GetWindowTextW(hwnd, t, 64)
-            if t.value == 'StarLyrics' and os.path.normcase(image_path(pid.value)) == want:
+            if t.value == 'Atlas Music' and os.path.normcase(image_path(pid.value)) == want:
                 found.append(hwnd)
         return True
     u.EnumWindows(EnumProc(cb), 0)
@@ -54,8 +54,8 @@ def app_window(exe):
 
 def one_run(exe, timeout=40):
     data = tempfile.mkdtemp(prefix='sl-bench-')
-    env = dict(os.environ, STARLYRICS_DATA_DIR=data, STARLYRICS_NO_UPDATE_CHECK='1')
-    log = os.path.join(data, 'local', 'starlyrics.log')
+    env = dict(os.environ, ATLASMUSIC_DATA_DIR=data, ATLASMUSIC_NO_UPDATE_CHECK='1')
+    log = os.path.join(data, 'local', 'atlasmusic.log')
     t0 = time.perf_counter()
     p = subprocess.Popen([exe], env=env)
     t_win = t_ready = None

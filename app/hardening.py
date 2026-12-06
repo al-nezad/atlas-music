@@ -12,14 +12,14 @@ SEC-06  `install_message_filter()` class-patches `EdgeChrome.on_script_notify` (
 SEC-07  `CommandPool`: 4 worker threads, at most 256 queued commands; beyond that a command is
         answered with INTERNAL_ERROR by one extra thread (queue of 64, SEC-17); past that it is
         dropped without a reply. No thread is ever spawned per call.
-SEC-08  `StarLyricsServer`: pywebview's BottleServer minus the `/js_api/<uid>` route, with an exact
+SEC-08  `AtlasMusicServer`: pywebview's BottleServer minus the `/js_api/<uid>` route, with an exact
         Host-header allowlist (127.0.0.1:<port>, localhost:<port>), nosniff/no-store/
         frame-ancestors headers and a non-reflecting error page. `TruncatingFilter` caps every log
         record (pywebview logs page-supplied names/bodies verbatim).
 
 Version guard: these patch pywebview internals verified against 6.2.1 only. On any other version the
 patches are still attempted when the hooked attributes exist, and a warning is logged; if a hook
-point is missing, the app refuses to start (fail closed) unless STARLYRICS_ALLOW_UNPATCHED=1.
+point is missing, the app refuses to start (fail closed) unless ATLASMUSIC_ALLOW_UNPATCHED=1.
 """
 from __future__ import annotations
 
@@ -34,7 +34,7 @@ import time
 import uuid
 from typing import Any, Callable
 
-log = logging.getLogger('starlyrics.hardening')
+log = logging.getLogger('atlasmusic.hardening')
 
 TESTED_PYWEBVIEW = '6.2.1'
 VALUE_ID_RE = re.compile(r'^[0-9e-]{1,24}$')     # api.js: (Math.random() + "").substring(2)
@@ -139,7 +139,7 @@ def install_message_filter() -> None:
     orig = getattr(getattr(ec, 'EdgeChrome', None), 'on_script_notify', None)
     if orig is None:
         raise HardeningError('pywebview EdgeChrome.on_script_notify not found')
-    if getattr(orig, '_starlyrics_filter', False):
+    if getattr(orig, '_atlasmusic_filter', False):
         return
 
     def filtered(self, sender, args):
@@ -154,7 +154,7 @@ def install_message_filter() -> None:
         kind, param, value_id = verdict
         if kind == 'move':
             return orig(self, sender, args)
-        pool = getattr(self.pywebview_window, '_starlyrics_pool', None)
+        pool = getattr(self.pywebview_window, '_atlasmusic_pool', None)
         if pool is None:
             blocked_messages(raw)
             return
@@ -164,7 +164,7 @@ def install_message_filter() -> None:
             return
         pool.submit(param, value_id)
 
-    filtered._starlyrics_filter = True
+    filtered._atlasmusic_filter = True
     ec.EdgeChrome.on_script_notify = filtered
 
 
@@ -188,8 +188,8 @@ class CommandPool:
         self.rejected = 0
         self.handled = 0
         for i in range(workers):
-            threading.Thread(target=self._work, name=f'starlyrics-cmd-{i}', daemon=True).start()
-        threading.Thread(target=self._work_overflow, name='starlyrics-cmd-overflow', daemon=True).start()
+            threading.Thread(target=self._work, name=f'atlasmusic-cmd-{i}', daemon=True).start()
+        threading.Thread(target=self._work_overflow, name='atlasmusic-cmd-overflow', daemon=True).start()
 
     def submit(self, message_json: str, value_id: str) -> None:
         """Called on the GUI thread: must never block or evaluate JS here."""
@@ -247,7 +247,7 @@ def make_server_class():
     import bottle
     from webview import http as wvhttp
 
-    class StarLyricsServer(wvhttp.BottleServer):
+    class AtlasMusicServer(wvhttp.BottleServer):
         allowed_hosts: frozenset = frozenset()
 
         @classmethod
@@ -319,7 +319,7 @@ def make_server_class():
             server.allowed_hosts = hosts
             return server.address, common_path, server
 
-    return StarLyricsServer
+    return AtlasMusicServer
 
 
 # ---- log record cap ----------------------------------------------------------------------------
@@ -378,9 +378,9 @@ def install_all(window, handle: Callable[[Any], str], overload: Callable[[], str
         log.warning('pywebview %s is not the tested version %s; re-verify app/hardening.py', v, TESTED_PYWEBVIEW)
     install_message_filter()
     def respond(script):
-        if getattr(window, '_starlyrics_closing', lambda: False)():
+        if getattr(window, '_atlasmusic_closing', lambda: False)():
             return None
         return window.evaluate_js(script)
     pool = CommandPool(handle, respond, overload, invalid=invalid)
-    window._starlyrics_pool = pool
+    window._atlasmusic_pool = pool
     return pool

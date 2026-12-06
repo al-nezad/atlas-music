@@ -1,4 +1,4 @@
-# StarLyrics security audit
+# Atlas Music security audit
 
 Commit audited: `3767e0f`, plus the working tree as of 2026-12-05. Auditor: Security agent (review only). No implementation file was modified.
 Threat model: `security/THREAT_MODEL.md`. Proof-of-concept scripts and their captured output: `security/poc/`.
@@ -21,7 +21,7 @@ After the PoCs ran, the existing test suites still pass:
 | SEC-06 | Low | integration | pywebview's internal message names stay callable from page JS: window move, modal alert, attribute walk from `js_api=None`, Python tracebacks with paths, unescaped `value_id` in pywebview's own f-string `evaluate_js` (CSP-bypassing eval gadget) | integration |
 | SEC-07 | Low | integration | Thread per bridge call plus a synchronous fsync per `settings.update`: 2000 page commands spawned 2000 Python threads and 2000 fsyncs | integration |
 | SEC-08 | Low | integration | pywebview HTTP server has no Host-header check (DNS rebinding reads `frontend/`), sends `ACAO: *` on `/js_api`, logs the attacker-supplied body uid unbounded (5 MB log line); uid is a `uuid1` (MAC + time + 14 random bits) | integration |
-| SEC-09 | Low | integration | Single-instance mutex squatting: any process in the session makes StarLyrics exit 0 in 0.14 s with no message and no log | integration |
+| SEC-09 | Low | integration | Single-instance mutex squatting: any process in the session makes Atlas Music exit 0 in 0.14 s with no message and no log | integration |
 | SEC-10 | Low | integration | Only direct dependencies are pinned; 11 transitive packages (including the HTTP server `bottle` and `pythonnet`) are unpinned and there are no hashes | integration |
 | SEC-15 | Low | backend | `TOTAL_DEADLINE_S` is not enforced during a blocking read: a slow-drip response keeps the lookup thread blocked indefinitely (still blocked after 45 s; ~19 h for 70 KB) and the track stays `loading` | backend |
 | SEC-11 | Info | lead (frozen) | CSP is effective at runtime; `style-src 'unsafe-inline'` is required by pywebview's injected `<style>` and is the only relaxation | lead / integration |
@@ -255,10 +255,10 @@ SEC-01 is the one I recommend fixing before release. The fix is two lines, and t
   - The server binds **127.0.0.1 only** (netstat: `TCP 127.0.0.1:14392 LISTENING <app pid>`), on a random port in 1023-65535.
   - Static files are served from `frontend/` with **no Host-header check**. A web page can reach them by DNS rebinding, but `frontend/` holds only public source and no secrets.
   - `POST /js_api/<uid>` is **inert**: pywebview 6.2.1 never populates `server.js_callback` on edgechromium. A POST with the correct uid and a `send_command` body returned an empty 200 and dispatched nothing (the window was not minimized). A wrong uid returns 405.
-  - The endpoint logs the attacker-supplied `body['uid']` unbounded. A 5 MB body produced a single 5 MB record in `starlyrics.log.1`; `RotatingFileHandler` cannot cap one record. This needs the correct path uid.
+  - The endpoint logs the attacker-supplied `body['uid']` unbounded. A 5 MB body produced a single 5 MB record in `atlasmusic.log.1`; `RotatingFileHandler` cannot cap one record. This needs the correct path uid.
   - The uid is a time-based UUIDv1. It embeds the MAC (`0x9074ae46d4d9` in the run) and the creation time, plus 14 random bits. That is weak as a secret, but the endpoint is inert, so it does not matter today. It would matter if a future pywebview wired `js_callback`.
 - **PoC:** `poc_live_app.py`, external-process section. Output is in `poc_live_app.out.json` under `external_process`, `server` and `listening_sockets_of_app_pid`.
-- **Fix (integration), *sketch*:** Pass a custom server class, `webview.start(..., server=StarLyricsServer)`. It is a copy of `BottleServer.start_server` that:
+- **Fix (integration), *sketch*:** Pass a custom server class, `webview.start(..., server=AtlasMusicServer)`. It is a copy of `BottleServer.start_server` that:
   1. registers only the static GET route;
   2. adds `@app.hook('before_request')` that aborts with 403 unless `request.get_header('Host') == f'127.0.0.1:{port}'`;
   3. sets `X-Content-Type-Options: nosniff`;
@@ -269,14 +269,14 @@ SEC-01 is the one I recommend fixing before release. The fix is two lines, and t
 ### SEC-09: Single-instance mutex squatting (Low, acceptable with a message)
 
 - **Where:** `app/main.py:28` and `:196-200`; `app/winutil.py:67-99`.
-- **Description:** Any process in the same logon session can create `Local\StarLyrics.SingleInstance.v1` first. StarLyrics then calls `bring_to_front('StarLyrics')`, finds no window, and exits with code 0. Nothing is logged and no message is shown, so the user sees "the app doesn't start". `bring_to_front` also focuses any foreign window whose title is "StarLyrics". A same-user attacker can do worse anyway, so this is mainly a supportability issue.
+- **Description:** Any process in the same logon session can create `Local\AtlasMusic.SingleInstance.v1` first. Atlas Music then calls `bring_to_front('Atlas Music')`, finds no window, and exits with code 0. Nothing is logged and no message is shown, so the user sees "the app doesn't start". `bring_to_front` also focuses any foreign window whose title is "Atlas Music". A same-user attacker can do worse anyway, so this is mainly a supportability issue.
 - **PoC:** `security/poc/poc_mutex_squat.py`:
   ```
   squatter holds mutex: True last_error 0
   app exit code 0 after 0.14 s; stdout='' stderr=''
   log file written: False
   ```
-- **Fix (integration), *sketch*:** If the mutex exists and `bring_to_front` returns False, retry for about 2 s, because the first instance may still be creating its window. Then show `message_box("StarLyrics is already running or could not start (another program holds its lock).")` and return a non-zero code. Optionally scope the name per user: `Local\StarLyrics.<user SID>.v1`.
+- **Fix (integration), *sketch*:** If the mutex exists and `bring_to_front` returns False, retry for about 2 s, because the first instance may still be creating its window. Then show `message_box("Atlas Music is already running or could not start (another program holds its lock).")` and return a non-zero code. Optionally scope the name per user: `Local\Atlas Music.<user SID>.v1`.
 
 ### SEC-10: Transitive dependencies unpinned, no hashes (Low)
 
@@ -311,7 +311,7 @@ SEC-01 is the one I recommend fixing before release. The fix is two lines, and t
 ### SEC-13: Dev server serves the whole repository (Info, dev only)
 
 - **Where:** `.claude/launch.json:3`.
-- **Description:** It runs `python -m http.server 5178 --bind 127.0.0.1 --directory C:/PC/starlyrics`. It serves everything, including `.venv`, source, `security/poc/*.out*` and any logs copied there, with no Host check. A DNS-rebinding page can read it while it runs. It was running during this audit (two processes).
+- **Description:** It runs `python -m http.server 5178 --bind 127.0.0.1 --directory C:/PC/atlasmusic`. It serves everything, including `.venv`, source, `security/poc/*.out*` and any logs copied there, with no Host check. A DNS-rebinding page can read it while it runs. It was running during this audit (two processes).
 - **Fix:** Stop it when not in use. Serving the repo root is needed for mock mode, which reads `contracts/fixtures`, so keep it dev-only and never ship it.
 
 ### SEC-14: Minor robustness (Info)
@@ -365,13 +365,13 @@ SEC-01 is the one I recommend fixing before release. The fix is two lines, and t
    - The check fails closed on exceptions and on a non-loopback app URL (by source: `origin_of` returns None for `file:` etc.).
 7. **WebView2 settings** (`app/main.py:175-183`, `window.py:489-499`):
    - `ALLOW_DOWNLOADS=False` (DownloadStarting is cancelled), `ALLOW_FILE_URLS=False`, `REMOTE_DEBUGGING_PORT=None`, `IGNORE_SSL_ERRORS=False`;
-   - devtools, context menus and accelerator keys are on only with `STARLYRICS_DEBUG=1`;
+   - devtools, context menus and accelerator keys are on only with `ATLASMUSIC_DEBUG=1`;
    - zoom, autofill and password save are off;
    - `PermissionRequested` is answered with Deny (by source, `window.py:453-459`; I did not exercise a permission prompt live);
    - `LaunchingExternalUriScheme` is cancelled;
    - `private_mode=True` gives an ephemeral profile.
 
-   These settings are verified by source, except devtools, which the live run showed off without `STARLYRICS_DEBUG`: no devtools window opened, and `AreDevToolsEnabled` follows `_debug`.
+   These settings are verified by source, except devtools, which the live run showed off without `ATLASMUSIC_DEBUG`: no devtools window opened, and `AreDevToolsEnabled` follows `_debug`.
 8. **CSP effective at runtime.** These were tried live from code running after the `evaluate_js` call stack had unwound, and each was blocked with a `securitypolicyviolation`:
    - an inline `<script>`, an inline `onerror` handler, and string `setTimeout`;
    - `eval` and `new Function` (`EvalError`);
@@ -411,17 +411,17 @@ SEC-01 is the one I recommend fixing before release. The fix is two lines, and t
     - Files over 64 KiB are refused.
     - A corrupt file falls back to defaults and is kept as `.bad`.
     - Only `offset_ms`, `mode` and `always_on_top` are read, and each is validated.
-    - The path comes only from `%APPDATA%`/`%LOCALAPPDATA%`, or from `STARLYRICS_DATA_DIR`, which is test-only.
+    - The path comes only from `%APPDATA%`/`%LOCALAPPDATA%`, or from `ATLASMUSIC_DATA_DIR`, which is test-only.
 15. **Logging.**
     - Titles and artists are logged only at DEBUG, with `%r` (`service.py:473-474`). Lyrics are never logged.
     - Blocked navigations log only `scheme://host`.
     - Rotation is 512 KiB x 3 (`main.py:59`). Single oversized records are an exception (SEC-08).
-16. **`Start StarLyrics.bat`.** It quotes `%~dp0`, uses `cd /d`, checks that the venv exists, and starts `pythonw` with an absolute script path. Nothing user-controlled is passed in.
+16. **`Start Atlas Music.bat`.** It quotes `%~dp0`, uses `cd /d`, checks that the venv exists, and starts `pythonw` with an absolute script path. Nothing user-controlled is passed in.
 17. **No telemetry.** Grep over `app/`, `backend/` and `frontend/` finds no outbound host other than `lrclib.net`; `example.com` appears only in selftest navigation, which is blocked. JS has no network access (CSP plus the navigation lock).
 
 ## Privacy: what leaves the machine
 
-- **To `https://lrclib.net` only.** A lookup sends up to 4 GET requests per track. They contain artist and title (cleaned; YouTube-style titles are split into artist and title), the duration in whole seconds (`/api/get` only), and the User-Agent `StarLyrics/0.1 (desktop lyrics visualizer)`. lrclib.net also sees the client IP and timing.
+- **To `https://lrclib.net` only.** A lookup sends up to 4 GET requests per track. They contain artist and title (cleaned; YouTube-style titles are split into artist and title), the duration in whole seconds (`/api/get` only), and the User-Agent `AtlasMusic/0.1 (desktop lyrics visualizer)`. lrclib.net also sees the client IP and timing.
 - **Applies to every selected media session**, including browser tabs. A private or unlisted video title is disclosed to LRCLIB.
 - **Respects system proxy settings** (`trust_env=True`), which also honours `REQUESTS_CA_BUNDLE` and `.netrc` for lrclib.net.
 - **Stays local:** the cache with its listening history, the settings, and a log containing source-app names and statuses (titles only in DEBUG).
@@ -430,12 +430,12 @@ SEC-01 is the one I recommend fixing before release. The fix is two lines, and t
 ## Residual risks (accepted or out of scope)
 
 - **Crowd-sourced content integrity.** LRCLIB records are user-submitted. A well-formed but malicious record (offensive or wrong lyrics, correct metadata) is displayed. The matcher's word-sync preference makes a fresh duplicate likely to win. This is inherent in the data source; consider preferring the older record id or the record LRCLIB itself returns from `/api/get`.
-- **Page-controlled UI text.** Any page that plays media can set what StarLyrics shows as title and artist. This is by design.
+- **Page-controlled UI text.** Any page that plays media can set what Atlas Music shows as title and artist. This is by design.
 - **Same-user local processes** can kill, squat (SEC-09), co-bind ports, or inject into the process. Out of scope.
 - **Other local users** can reach the loopback server, but only public frontend files are served, and `/js_api` is inert today. A pywebview upgrade could change that (SEC-08).
 - **WebView2 runtime vulnerabilities** are patched by the Evergreen runtime; the app requires version 86 or later. The page loads only local code, which limits exposure.
 - **pywebview internals** (SEC-06) remain reachable if any future XSS appears. The allowlist patch is defense in depth.
-- **`STARLYRICS_DEBUG=1`** enables devtools for anyone who can set environment variables, which means the same user.
+- **`ATLASMUSIC_DEBUG=1`** enables devtools for anyone who can set environment variables, which means the same user.
 
 ## PoC index
 
@@ -450,7 +450,7 @@ SEC-01 is the one I recommend fixing before release. The fix is two lines, and t
 | `security/poc/poc_transport_real.py` | Real requests/urllib3 against a loopback server: gzip bomb, slow drip | `poc_transport_real.out.txt` |
 | `security/poc/poc_return_path.py` | Hostile titles through the pywebview return path and the event path, executed in Node | `poc_return_path.out.txt` |
 
-All PoCs ran without contacting any third-party host. Temporary data directories were deleted afterwards. The user's settings, cache and media player were not touched, because the live app ran with `STARLYRICS_FAKE_SERVICE=1` and a temp `STARLYRICS_DATA_DIR`.
+All PoCs ran without contacting any third-party host. Temporary data directories were deleted afterwards. The user's settings, cache and media player were not touched, because the live app ran with `ATLASMUSIC_FAKE_SERVICE=1` and a temp `ATLASMUSIC_DATA_DIR`.
 
 ---
 
@@ -478,8 +478,8 @@ All PoCs ran without contacting any third-party host. Temporary data directories
 | SEC-05 | **Fixed** | Three controls: a 0.7 s lookup debounce (`service.py:584`); a global token bucket of 6 requests per 10 s, with a 12 s maximum wait (`lrclib.TokenBucket`); and `not_found` rows capped at 10 % of the cache. Flood PoC: a title change every 250 ms gives **0 requests** (was 117 in 10 s). A change every 1 s gives 23 requests in 30 s (0.8 req/s, which matches burst 6 + 0.6/s) and 2 `not_found` rows. Title disclosure to LRCLIB is by design and is documented under Privacy. |
 | SEC-06 | **Fixed** | `app/hardening.py` `install_message_filter` class-patches `EdgeChrome.on_script_notify`. Live results: `pywebviewMoveWindow` with id `m` is blocked (window not moved); `__class__`, `__class__.__base__.__subclasses__`, `pywebviewStateUpdate` and `pywebviewAsyncCallback` get no reply; the `value_id` injection is blocked (`__pwn` = 0); `send_command` with dict params gives `INVALID_ARGUMENT`; normal `send_command` works; `_pywebviewAlert` is classified None (pure-function evidence; I did not post it live, to avoid a modal if it were wrong). 7 messages were blocked and logged. If a hook point is missing, startup fails closed (exit 7). |
 | SEC-07 | **Fixed** | `CommandPool`: 4 workers, 256 queued, then an immediate `INTERNAL_ERROR`. Settings writes are debounced (0.3 s). Live result for 2000 concurrent `settings.update`: 260 ok, 1740 `INTERNAL_ERROR`, **peak threads 16** (was 2008), **1 disk write** (was 2000), 2.9 s. |
-| SEC-08 | **Fixed** | `StarLyricsServer` is active (`webview.start(server=…)`). It binds `127.0.0.1` only, has no `/js_api` route (POST gives 405 with no ACAO header, and the 5 MB body is not logged), and its uid is a uuid4. Live results: a foreign `Host` gets **403**, and a `Host` without the port gets 403. `127.0.0.1:<port>` and `localhost:<port>` get 200 with `nosniff`, `frame-ancestors 'none'` and `no-store`. Every traversal variant gives 403. `//?/C:/Windows/win.ini` now gives 200, but `?` starts the query string, so it serves `index.html` (773 B; `server_query_path.out.txt`). `TruncatingFilter` is on the file handler, and the longest log line in the live run was 135 chars. |
-| SEC-09 | **Fixed** | `main.py` retries `bring_to_front` for 2.5 s. `bring_to_front` now requires a `WindowsForms10.*` window class. Otherwise the app logs, shows `MSG_BLOCKED` and exits 6. PoC: `app exit code 6 after 2.51 s`, the message was shown, and a log line was written. Residual: a same-session process could still create a WinForms window titled "StarLyrics" to get a silent exit 0. That is accepted, because a same-user attacker can do more anyway. |
+| SEC-08 | **Fixed** | `AtlasMusicServer` is active (`webview.start(server=…)`). It binds `127.0.0.1` only, has no `/js_api` route (POST gives 405 with no ACAO header, and the 5 MB body is not logged), and its uid is a uuid4. Live results: a foreign `Host` gets **403**, and a `Host` without the port gets 403. `127.0.0.1:<port>` and `localhost:<port>` get 200 with `nosniff`, `frame-ancestors 'none'` and `no-store`. Every traversal variant gives 403. `//?/C:/Windows/win.ini` now gives 200, but `?` starts the query string, so it serves `index.html` (773 B; `server_query_path.out.txt`). `TruncatingFilter` is on the file handler, and the longest log line in the live run was 135 chars. |
+| SEC-09 | **Fixed** | `main.py` retries `bring_to_front` for 2.5 s. `bring_to_front` now requires a `WindowsForms10.*` window class. Otherwise the app logs, shows `MSG_BLOCKED` and exits 6. PoC: `app exit code 6 after 2.51 s`, the message was shown, and a log line was written. Residual: a same-session process could still create a WinForms window titled "Atlas Music" to get a silent exit 0. That is accepted, because a same-user attacker can do more anyway. |
 | SEC-10 | **Open (Low)** | `numpy==2.5.5` and `PyAudioWPatch==0.2.12.9` are now pinned. Transitive dependencies are still unpinned (bottle, pythonnet, urllib3, certifi, …) and there are still no hashes. |
 | SEC-11 | Info, unchanged | CSP is unchanged. A grep found no new sinks in `frontend/` (`estimate.js` and `border.js` are pure math and canvas). |
 | SEC-12 | **Partially fixed** | `not_found` rows are capped at 10 %. `MAX_PAYLOAD` is still 2 MiB, and there is no VACUUM or clear-cache control. |
@@ -492,9 +492,9 @@ All PoCs ran without contacting any third-party host. Temporary data directories
 **Audio capture (`backend/audio.py`, `app/audio_ctl.py`, fullscreen in `app/window.py`)**
 - **Nothing stored, logged or sent.** A grep of both files finds no `open(`, `write`, `requests`, `socket`, `urllib`, `print`, `np.save` or `wave`. The log calls carry only exception type names, the sample rate and the channel count; the device name is not logged.
 - **Samples stay in memory.** They live in a bounded deque (64 chunks) and a 2048-sample ring, and are reduced to 4 scalars (`level`, `bass`, `beat`, `strength`). Only those scalars reach the page, which cannot send them anywhere (CSP `connect-src 'self'`, navigation lock).
-- **Live:** after the run, the data dir held only `local\starlyrics.log` and `roaming\settings.json`. The only audio log line was `audio capture started (48000 Hz, 2 ch)`.
+- **Live:** after the run, the data dir held only `local\atlasmusic.log` and `roaming\settings.json`. The only audio log line was `audio capture started (48000 Hz, 2 ch)`.
 - **Capture runs only while fullscreen.** Live results:
-  - before fullscreen: controller not running, no `starlyrics-audio` thread, 0 pulses;
+  - before fullscreen: controller not running, no `atlasmusic-audio` thread, 0 pulses;
   - during fullscreen: controller running, thread present, 86 pulses in 3 s (about 29 Hz), 1 overwritten;
   - after `set_mode full`: controller stopped, the thread was gone by the time the command response arrived, and 0 pulses followed in 1.5 s.
 

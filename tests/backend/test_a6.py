@@ -21,11 +21,11 @@ import os as _os
 _PREV_ALIGN = None
 def setUpModule():
     global _PREV_ALIGN
-    _PREV_ALIGN = _os.environ.get("STARLYRICS_ALIGN")
-    _os.environ["STARLYRICS_ALIGN"] = "shadow"
+    _PREV_ALIGN = _os.environ.get("ATLASMUSIC_ALIGN")
+    _os.environ["ATLASMUSIC_ALIGN"] = "shadow"
 def tearDownModule():
-    if _PREV_ALIGN is None: _os.environ.pop("STARLYRICS_ALIGN", None)
-    else: _os.environ["STARLYRICS_ALIGN"] = _PREV_ALIGN
+    if _PREV_ALIGN is None: _os.environ.pop("ATLASMUSIC_ALIGN", None)
+    else: _os.environ["ATLASMUSIC_ALIGN"] = _PREV_ALIGN
 
 
 

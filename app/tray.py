@@ -4,7 +4,7 @@ Modelled on desk_cat's TrayHost: a hidden top-level window owns the icon (numeri
 moved exe keeps working), re-adds it when Explorer restarts ("TaskbarCreated") and retries while the
 shell is not ready yet. The menu is the native Win32 popup menu (TrackPopupMenuEx with TPM_RETURNCMD).
 
-Menu: Show StarLyrics · Auto-sync (check) · Power profile > Performance/Balanced/Battery (radio) ·
+Menu: Show Atlas Music · Auto-sync (check) · Power profile > Performance/Balanced/Battery (radio) ·
 Start with Windows (check) · Check for updates / Update available - vX (opens the release page) · Exit.
 Left click / keyboard select = Show.
 
@@ -28,7 +28,7 @@ import time
 from ctypes import wintypes
 from typing import Callable
 
-log = logging.getLogger('starlyrics.tray')
+log = logging.getLogger('atlasmusic.tray')
 
 WM_DESTROY, WM_CLOSE, WM_COMMAND, WM_NULL, WM_TIMER = 0x0002, 0x0010, 0x0111, 0x0000, 0x0113
 WM_QUERYENDSESSION, WM_ENDSESSION, WM_CONTEXTMENU = 0x0011, 0x0016, 0x007B
@@ -118,8 +118,8 @@ _k.GetModuleHandleW.restype = wintypes.HMODULE
 _sh.Shell_NotifyIconW.argtypes = [wintypes.DWORD, ctypes.POINTER(NOTIFYICONDATAW)]
 _sh.Shell_NotifyIconW.restype = wintypes.BOOL
 
-CLASS_NAME = 'StarLyrics.TrayHost'
-TIP = 'StarLyrics'
+CLASS_NAME = 'AtlasMusic.TrayHost'
+TIP = 'Atlas Music'
 
 
 def build_menu_items(state: dict) -> list[tuple]:
@@ -128,7 +128,7 @@ def build_menu_items(state: dict) -> list[tuple]:
     latest = state.get('update_latest')
     upd = (f'Update available - v{latest}' if latest else 'Check for updates')
     return [
-        (ID_SHOW, 'Show StarLyrics', MF_STRING, None),
+        (ID_SHOW, 'Show Atlas Music', MF_STRING, None),
         (None, '', MF_SEPARATOR, None),
         (ID_AUTOSYNC, 'Auto-sync', MF_STRING | (MF_CHECKED if state.get('auto_sync') else 0), None),
         (None, 'Power profile', MF_POPUP, [
@@ -181,7 +181,7 @@ class Tray:
     def start(self, timeout: float = 3.0) -> bool:
         if self._thread is not None:
             return self.hwnd is not None
-        self._thread = threading.Thread(target=self._run, name='starlyrics-tray', daemon=True)
+        self._thread = threading.Thread(target=self._run, name='atlasmusic-tray', daemon=True)
         self._thread.start()
         self._ready.wait(timeout)
         return self.hwnd is not None
@@ -213,7 +213,7 @@ class Tray:
             self._hicon = _u.LoadImageW(None, self.icon_path, IMAGE_ICON, cx, cy, LR_LOADFROMFILE)
             if not self._hicon:
                 log.warning('tray icon file could not be loaded')
-            self.hwnd = _u.CreateWindowExW(0, CLASS_NAME, 'StarLyrics tray', 0, 0, 0, 0, 0,
+            self.hwnd = _u.CreateWindowExW(0, CLASS_NAME, 'Atlas Music tray', 0, 0, 0, 0, 0,
                                            None, None, hinst, None)
             if not self.hwnd:
                 self.error = 'CreateWindowExW failed (%d)' % ctypes.get_last_error()

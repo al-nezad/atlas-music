@@ -6,7 +6,7 @@ import logging
 import sys
 from ctypes import wintypes
 
-log = logging.getLogger('starlyrics.win')
+log = logging.getLogger('atlasmusic.win')
 
 IS_WINDOWS = sys.platform == 'win32'
 
@@ -113,7 +113,7 @@ def bring_to_front(title: str) -> bool:
     return True
 
 
-def message_box(text: str, title: str = 'StarLyrics', warning: bool = False) -> None:
+def message_box(text: str, title: str = 'Atlas Music', warning: bool = False) -> None:
     if not IS_WINDOWS:
         print(f'{title}: {text}', file=sys.stderr)
         return

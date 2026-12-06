@@ -31,7 +31,7 @@ from .models import (
 )
 from .normalize import build_plan, cache_key, norm
 
-log = logging.getLogger("starlyrics.backend.service")
+log = logging.getLogger("atlasmusic.backend.service")
 
 POLL_INTERVAL_S = 0.25
 COMMAND_TIMEOUT_S = 3.0
@@ -82,7 +82,7 @@ class _DbWorker:
     def __init__(self, cache: LyricsCache):
         self.cache = cache
         self._q: queue.Queue = queue.Queue()
-        self._t = threading.Thread(target=self._run, name="starlyrics-cache", daemon=True)
+        self._t = threading.Thread(target=self._run, name="atlasmusic-cache", daemon=True)
         self._t.start()
 
     def _run(self) -> None:
@@ -139,7 +139,7 @@ def _run_in_daemon(loop: asyncio.AbstractEventLoop, fn, *args, **kwargs) -> asyn
         except RuntimeError:
             pass
 
-    threading.Thread(target=target, name="starlyrics-http", daemon=True).start()
+    threading.Thread(target=target, name="atlasmusic-http", daemon=True).start()
     return fut
 
 
@@ -215,7 +215,7 @@ class LyricsService:
             if self._started:
                 return
             self._started = True
-        self._thread = threading.Thread(target=self._thread_main, name="starlyrics-backend", daemon=True)
+        self._thread = threading.Thread(target=self._thread_main, name="atlasmusic-backend", daemon=True)
         self._thread.start()
         if self._autosync is not None:
             try:
@@ -223,7 +223,7 @@ class LyricsService:
             except Exception as e:
                 log.warning("autosync start failed: %s", type(e).__name__)
         if self._pack is not None:  # announce absent / unsupported / ready without blocking the caller
-            threading.Thread(target=self._pack_refresh, name="starlyrics-pack-state", daemon=True).start()
+            threading.Thread(target=self._pack_refresh, name="atlasmusic-pack-state", daemon=True).start()
 
     def stop(self) -> None:
         with self._lock:
@@ -377,7 +377,7 @@ class LyricsService:
                 return _ok(self._pack.install())
             if action == "cancel":
                 return _ok(self._pack.cancel(wait=0.0))
-            threading.Thread(target=self._pack.remove, name="starlyrics-pack-remove", daemon=True).start()
+            threading.Thread(target=self._pack.remove, name="atlasmusic-pack-remove", daemon=True).start()
             return _ok({"removing": True})
 
         if name == "lyrics.retry":

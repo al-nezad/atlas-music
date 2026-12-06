@@ -23,7 +23,7 @@ REC = {"v": 1, "offset_ms": 10120, "confidence": 0.95,
 
 
 def on_autosync(info, emitted, sep=None):
-    with mock.patch.dict(os.environ, {"STARLYRICS_ALIGN": "on"}):
+    with mock.patch.dict(os.environ, {"ATLASMUSIC_ALIGN": "on"}):
         a = AutoSync(lambda n, p: emitted.append(p), lambda: info, separator=sep or SliceSep(np.zeros(1)),
                      capture=False)
     return a

@@ -247,7 +247,7 @@ class PackTests(unittest.TestCase):
         self.assertEqual(spec["argv"], [str(d / "python" / "python.exe"), "-m", "backend.align.sepworker"])
         self.assertEqual(spec["cwd"], str(d / "worker"))
         self.assertEqual(spec["env"]["TORCH_HOME"], str(d / "models" / "torch"))
-        self.assertEqual(spec["env"]["STARLYRICS_DEMUCS_REPO"], str(d / "models" / "demucs"))
+        self.assertEqual(spec["env"]["ATLASMUSIC_DEMUCS_REPO"], str(d / "models" / "demucs"))
         for rel in pk.WORKER_FILES:
             self.assertEqual((d / "worker" / rel).read_bytes(), (pk.REPO_ROOT / rel).read_bytes())
         with mock.patch.object(pk, "dev_torch_available", return_value=False):

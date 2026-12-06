@@ -1,25 +1,25 @@
 <p align="center">
-  <img src="docs/screenshot.jpg" alt="StarLyrics: lyric words appear as glowing stars connected by thin red lines on a black sky" width="720">
+  <img src="docs/screenshot.jpg" alt="Atlas Music: lyric words appear as glowing stars connected by thin red lines on a black sky" width="720">
 </p>
 
-<h1 align="center">StarLyrics</h1>
+<h1 align="center">Atlas Music</h1>
 
 <p align="center">The lyrics of whatever you're playing, born word by word as a constellation of stars.</p>
 
 <p align="center">
-  <a href="https://github.com/al-nezad/starlyrics/releases/latest/download/StarLyrics-Setup.exe">
-    <img src="https://img.shields.io/badge/Download-for%20Windows-ff244f?style=for-the-badge&logo=windows&logoColor=white" alt="Download StarLyrics for Windows" height="48">
+  <a href="https://github.com/al-nezad/atlas-music/releases/latest/download/AtlasMusic-Setup.exe">
+    <img src="https://img.shields.io/badge/Download-for%20Windows-ff244f?style=for-the-badge&logo=windows&logoColor=white" alt="Download Atlas Music for Windows" height="48">
   </a>
 </p>
 
 <p align="center"><sub>Windows 10 / 11 · free · no admin rights needed ·
-<a href="https://github.com/al-nezad/starlyrics/releases/latest">all downloads and release notes</a></sub></p>
+<a href="https://github.com/al-nezad/atlas-music/releases/latest">all downloads and release notes</a></sub></p>
 
 ---
 
 ## What it does
 - **Works with any player.** Play music in Spotify, YouTube in Edge or Chrome, VLC or anything that shows up in
-  Windows' media controls. StarLyrics follows the track automatically.
+  Windows' media controls. Atlas Music follows the track automatically.
 - **Stars, word by word.** Each word becomes a star the moment it's sung, scattered across the sky and linked to the
   previous one. One line at a time; the old line dissolves when the next begins.
 - **Fullscreen mode (F11).** Pure black, with the screen edge glowing to the beat.
@@ -44,7 +44,7 @@
 | A | Auto-sync on / off |
 | `[` `]` `\` | Lyrics earlier / later / reset |
 
-The window's close button minimizes StarLyrics to the taskbar; quit from the tray icon's menu.
+The window's close button minimizes Atlas Music to the taskbar; quit from the tray icon's menu.
 
 ## Build from source
 ```powershell
@@ -55,4 +55,4 @@ py -3.13 -m venv .venv
 Optional, for Auto-sync from source (NVIDIA GPU): `.venv\Scripts\python -m pip install -r requirements-autosync.txt`.
 Tests: `python -m unittest discover -s tests/backend -t .` and `-s tests/app`.
 
-Lyrics data © their respective owners, served by LRCLIB. StarLyrics shows them for personal use.
+Lyrics data © their respective owners, served by LRCLIB. Atlas Music shows them for personal use.

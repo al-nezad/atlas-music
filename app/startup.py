@@ -1,4 +1,4 @@
-"""Start with Windows: a `StarLyrics.lnk` in the user's Startup folder (ported from desk_cat/startup.py).
+"""Start with Windows: an `Atlas Music.lnk` in the user's Startup folder (ported from desk_cat/startup.py).
 
 - The shortcut is written by a child PowerShell (`WScript.Shell.CreateShortcut`). Under Microsoft Store
   Python a write from this process would be virtualized into the package's private AppData; the child's
@@ -22,16 +22,16 @@ from typing import Callable
 from .paths import REPO_ROOT
 
 _STARTUP_REL = r'Microsoft\Windows\Start Menu\Programs\Startup'
-LNK_NAME = 'StarLyrics.lnk'
+LNK_NAME = 'Atlas Music.lnk'
 CREATE_NO_WINDOW = 0x08000000
 TIMEOUT = 30
 ENTRY = str(REPO_ROOT / 'run.py')
 
 _PS_CREATE = ("$ErrorActionPreference='Stop';"
-              "$s=(New-Object -ComObject WScript.Shell).CreateShortcut($env:STARLYRICS_LNK);"
-              "$s.TargetPath=[string]$env:STARLYRICS_TGT;$s.Arguments=[string]$env:STARLYRICS_ARG;"
-              "$s.WorkingDirectory=[string]$env:STARLYRICS_WD;$s.Save()")
-_PS_REMOVE = "$ErrorActionPreference='Stop';Remove-Item -LiteralPath $env:STARLYRICS_LNK -Force"
+              "$s=(New-Object -ComObject WScript.Shell).CreateShortcut($env:ATLASMUSIC_LNK);"
+              "$s.TargetPath=[string]$env:ATLASMUSIC_TGT;$s.Arguments=[string]$env:ATLASMUSIC_ARG;"
+              "$s.WorkingDirectory=[string]$env:ATLASMUSIC_WD;$s.Save()")
+_PS_REMOVE = "$ErrorActionPreference='Stop';Remove-Item -LiteralPath $env:ATLASMUSIC_LNK -Force"
 _lock = threading.Lock()
 
 # FOLDERID_Startup / FOLDERID_RoamingAppData
@@ -106,7 +106,7 @@ def _run_ps(script, lnk, extra=None, timeout=TIMEOUT):
     ps = powershell_exe()
     if not os.path.exists(ps):
         return False, 'powershell.exe not found'
-    env = {**os.environ, 'STARLYRICS_LNK': lnk, **(extra or {})}
+    env = {**os.environ, 'ATLASMUSIC_LNK': lnk, **(extra or {})}
     try:
         r = subprocess.run([ps, '-NoLogo', '-NoProfile', '-NonInteractive', '-Command', script], env=env,
                            stdin=subprocess.DEVNULL, capture_output=True, timeout=timeout,
@@ -127,8 +127,8 @@ def apply(on: bool, entry=None, lnk=None, frozen=None, executable=None, timeout=
     with _lock:
         if on:
             tgt, arg, wd = shortcut_spec(entry, frozen, executable)
-            ok, err = _run_ps(_PS_CREATE, lnk, {'STARLYRICS_TGT': tgt, 'STARLYRICS_ARG': arg,
-                                                'STARLYRICS_WD': wd}, timeout)
+            ok, err = _run_ps(_PS_CREATE, lnk, {'ATLASMUSIC_TGT': tgt, 'ATLASMUSIC_ARG': arg,
+                                                'ATLASMUSIC_WD': wd}, timeout)
             if ok and not os.path.exists(lnk):
                 ok, err = False, 'shortcut not found after Save()'
             return ok, err
@@ -155,6 +155,6 @@ def set_enabled_async(on: bool, done: Callable[[bool, str | None], None] | None 
             ok, err = False, type(ex).__name__
         if done is not None:
             done(ok, err)
-    t = threading.Thread(target=work, name='starlyrics-startup', daemon=True)
+    t = threading.Thread(target=work, name='atlasmusic-startup', daemon=True)
     t.start()
     return t

@@ -1,4 +1,4 @@
-// StarLyrics UI — inline SVG icons built with DOM calls from static path data only.
+// Atlas Music UI — inline SVG icons built with DOM calls from static path data only.
 const NS = 'http://www.w3.org/2000/svg';
 
 // Each icon: list of [d, mode] where mode is 'fill' or 'stroke'.

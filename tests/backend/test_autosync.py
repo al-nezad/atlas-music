@@ -27,11 +27,11 @@ import os as _os
 _PREV_ALIGN = None
 def setUpModule():
     global _PREV_ALIGN
-    _PREV_ALIGN = _os.environ.get("STARLYRICS_ALIGN")
-    _os.environ["STARLYRICS_ALIGN"] = "shadow"
+    _PREV_ALIGN = _os.environ.get("ATLASMUSIC_ALIGN")
+    _os.environ["ATLASMUSIC_ALIGN"] = "shadow"
 def tearDownModule():
-    if _PREV_ALIGN is None: _os.environ.pop("STARLYRICS_ALIGN", None)
-    else: _os.environ["STARLYRICS_ALIGN"] = _PREV_ALIGN
+    if _PREV_ALIGN is None: _os.environ.pop("ATLASMUSIC_ALIGN", None)
+    else: _os.environ["ATLASMUSIC_ALIGN"] = _PREV_ALIGN
 
 
 STARTS_MS = [10_000, 14_000, 18_500, 22_000, 26_000, 29_500, 33_000, 37_000]
@@ -188,11 +188,11 @@ class FixtureTests(unittest.TestCase):
     """45 s loopback recording (44.1 kHz stereo float16, line starts only).
 
     The recording is copyrighted audio, so it is NOT in the public repo: put autosync_rec.npz in
-    tests/backend/fixtures/ (gitignored) or point STARLYRICS_PRIVATE_FIXTURES at its folder to run this."""
+    tests/backend/fixtures/ (gitignored) or point ATLASMUSIC_PRIVATE_FIXTURES at its folder to run this."""
 
     def test_recorded_song_offset(self):
         import os
-        path = Path(os.environ.get("STARLYRICS_PRIVATE_FIXTURES", FIXTURES)) / "autosync_rec.npz"
+        path = Path(os.environ.get("ATLASMUSIC_PRIVATE_FIXTURES", FIXTURES)) / "autosync_rec.npz"
         if not path.exists():
             self.skipTest("private fixture autosync_rec.npz not present")
         import torch

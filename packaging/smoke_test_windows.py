@@ -1,9 +1,9 @@
-r"""CI smoke test for the built StarLyrics.exe (PROTOCOL A8).
+r"""CI smoke test for the built AtlasMusic.exe (PROTOCOL A8).
 
-    python packaging/smoke_test_windows.py <path>\StarLyrics.exe
+    python packaging/smoke_test_windows.py <path>\AtlasMusic.exe
 
 Passes only if, with a fresh temp data dir:
-1. a visible top-level window titled "StarLyrics" owned by that exe appears (WebView2 + pythonnet work),
+1. a visible top-level window titled "Atlas Music" owned by that exe appears (WebView2 + pythonnet work),
 2. the page connects to Python (log line "ready signal") - frontend served, bridge alive,
 3. the tray icon was created (no "tray icon unavailable" in the log),
 4. a second launch exits with code 0 within 10 s and leaves exactly one window (single instance),
@@ -33,8 +33,8 @@ def read(path):
 def main(exe):
     exe = os.path.abspath(exe)
     data = tempfile.mkdtemp(prefix='sl-smoke-')
-    env = dict(os.environ, STARLYRICS_DATA_DIR=data, STARLYRICS_NO_UPDATE_CHECK='1')
-    log = os.path.join(data, 'local', 'starlyrics.log')
+    env = dict(os.environ, ATLASMUSIC_DATA_DIR=data, ATLASMUSIC_NO_UPDATE_CHECK='1')
+    log = os.path.join(data, 'local', 'atlasmusic.log')
     problems = []
     t0 = time.time()
     proc = subprocess.Popen([exe], env=env)
@@ -47,7 +47,7 @@ def main(exe):
         print('window: %s after %.1f s' % (bool(hwnd), time.time() - t0))
         print('page ready signal:', bool(ready))
         if not hwnd:
-            problems.append('no visible StarLyrics window')
+            problems.append('no visible Atlas Music window')
         if not ready:
             problems.append('page never connected to Python (no ready signal)')
         text = read(log)

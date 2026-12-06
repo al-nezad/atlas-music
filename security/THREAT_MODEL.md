@@ -1,6 +1,6 @@
-# StarLyrics threat model
+# Atlas Music threat model
 
-Scope: StarLyrics at commit 3767e0f. The app runs on Windows 10/11, uses Python 3.13, pywebview 6.2.1 and WebView2. Single user, desktop, no accounts, no server of its own.
+Scope: Atlas Music at commit 3767e0f. The app runs on Windows 10/11, uses Python 3.13, pywebview 6.2.1 and WebView2. Single user, desktop, no accounts, no server of its own.
 Author: Security agent (review only). Companion document: `security/AUDIT.md`.
 
 ## 1. Assets
@@ -12,7 +12,7 @@ Author: Security agent (review only). Companion document: `security/AUDIT.md`.
 | Availability of the app | Freezes, startup failure, endless error state. |
 | Privacy of listening activity | Track titles/artists/durations of every media session on the PC (including any browser tab playing media). Cache file = local listening history. |
 | User's network reputation | Requests sent to lrclib.net from the user's IP (abuse → rate-limit/ban). |
-| Settings / cache / log files | `%APPDATA%\StarLyrics\settings.json`, `%LOCALAPPDATA%\StarLyrics\cache.sqlite3`, `starlyrics.log*`. |
+| Settings / cache / log files | `%APPDATA%\AtlasMusic\settings.json`, `%LOCALAPPDATA%\AtlasMusic\cache.sqlite3`, `atlasmusic.log*`. |
 
 ## 2. Components and trust boundaries
 
@@ -39,7 +39,7 @@ Trust boundaries:
 - **B3. Page JS → Python (bridge).** The frontend is our own code. Any script running in the page, for example after an XSS, can call `send_command` and pywebview's own internal message names.
 - **B4. Python → page (evaluate_js).** Event payloads carry B1/B2 data into the JS realm.
 - **B5. Loopback HTTP server.** Reachable by every local process and user, and by web pages in the user's normal browser through a cross-origin request or DNS rebinding.
-- **B6. Local file system / named objects.** The data directories, the log, the single-instance mutex in the `Local\` namespace, and `Start StarLyrics.bat`.
+- **B6. Local file system / named objects.** The data directories, the log, the single-instance mutex in the `Local\` namespace, and `Start Atlas Music.bat`.
 
 ## 3. Attackers
 
@@ -79,6 +79,6 @@ Trust boundaries:
 
 ## 5. Data that leaves the machine
 
-The only outbound destination is `https://lrclib.net`, contacted by `backend/lrclib.py`. A lookup sends up to 4 GET requests. Each request contains the artist, the track title, the duration in whole seconds (`/api/get` only) and the fixed User-Agent `StarLyrics/0.1 (desktop lyrics visualizer)`. The requests also carry the user's IP address and TLS metadata. There is no API key, cookie, account or telemetry. JS makes no network requests: CSP `connect-src 'self'` and the navigation lock enforce this.
+The only outbound destination is `https://lrclib.net`, contacted by `backend/lrclib.py`. A lookup sends up to 4 GET requests. Each request contains the artist, the track title, the duration in whole seconds (`/api/get` only) and the fixed User-Agent `AtlasMusic/0.1 (desktop lyrics visualizer)`. The requests also carry the user's IP address and TLS metadata. There is no API key, cookie, account or telemetry. JS makes no network requests: CSP `connect-src 'self'` and the navigation lock enforce this.
 
 The lookup uses the metadata of whichever media session is selected, and that can be any browser tab playing audio or video. For example, a private YouTube video title or a site's mediaSession title goes to LRCLIB. `requests` honours system proxy settings (`trust_env=True`).

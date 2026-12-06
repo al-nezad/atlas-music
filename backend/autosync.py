@@ -26,7 +26,7 @@ import numpy as np
 
 from .align import live as align_live
 
-log = logging.getLogger("starlyrics.backend.autosync")
+log = logging.getLogger("atlasmusic.backend.autosync")
 
 RING_S = 25.0
 WINDOW_S = 20.0
@@ -81,7 +81,7 @@ GATE_D_SIGNIFICANT_S = 3.0   # ... or, when the media is > 3 s longer than the L
 GATE_D_AGREE_S = 3.0
 # The mix-feature (no-pack) gate could not hear singers entering dense mixes on real captures (no-onset 7/9,
 # late P90 23 s): off by default. The pack path uses the separated-vocal onset.
-CORE_GATE = os.environ.get("STARLYRICS_CORE_GATE", "0") == "1"
+CORE_GATE = os.environ.get("ATLASMUSIC_CORE_GATE", "0") == "1"
 GATE_PHON_CHECK = True       # pack path: an onset must match lines 1-2 phonetically (when posteriors exist)
 GATE_PHON_MIN_Z = 2.0
 GATE_PHON_SEARCH_S = 2.0      # the line-1 phonetic match is searched +-2 s around an onset
@@ -541,7 +541,7 @@ class AutoSync:
         self._locked_ms: int | None = None
         self._stored_ms: int | None = None
         self._pending = 0
-        # sync-v2 global aligner (STARLYRICS_ALIGN=on|shadow|off, default on)
+        # sync-v2 global aligner (ATLASMUSIC_ALIGN=on|shadow|off, default on)
         from .align.live import AlignLive
         self._align = AlignLive()
         self._gen = 0
@@ -554,7 +554,7 @@ class AutoSync:
             if self._thread is not None and self._thread.is_alive():
                 return
             self._stop = threading.Event()
-            self._thread = threading.Thread(target=self._run, args=(self._stop,), name="starlyrics-autosync",
+            self._thread = threading.Thread(target=self._run, args=(self._stop,), name="atlasmusic-autosync",
                                             daemon=True)
             self._thread.start()
 
@@ -831,7 +831,7 @@ class AutoSync:
         if not info or not info.get("starts_ms") or not self._enabled or not self._capture:
             return  # privacy: auto_sync off -> no capture, no gate
         if self._sep_reason() is not None and not CORE_GATE:
-            return  # without the pack: no intro gate (LRC timing + manual offset); STARLYRICS_CORE_GATE=1 enables
+            return  # without the pack: no intro gate (LRC timing + manual offset); ATLASMUSIC_CORE_GATE=1 enables
         lrc_first = info["starts_ms"][0] / 1000.0
         hints = info.get("hints") or {}
         md, ld = info.get("media_duration_ms"), hints.get("lrc_duration_ms")

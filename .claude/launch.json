@@ -1,6 +1,6 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "starlyrics-dev", "runtimeExecutable": "C:/PC/starlyrics/.venv/Scripts/python.exe", "runtimeArgs": ["-m", "http.server", "5178", "--bind", "127.0.0.1", "--directory", "C:/PC/starlyrics"], "port": 5178 }
+    { "name": "atlasmusic-dev", "runtimeExecutable": "C:/PC/atlasmusic/.venv/Scripts/python.exe", "runtimeArgs": ["-m", "http.server", "5178", "--bind", "127.0.0.1", "--directory", "C:/PC/atlasmusic"], "port": 5178 }
   ]
 }

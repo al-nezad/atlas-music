@@ -1,12 +1,12 @@
 """Auto-sync pack installer + inference-worker launcher (PROTOCOL A8).
 
-Layout: %LOCALAPPDATA%\\StarLyrics\\Runtime\\
+Layout: %LOCALAPPDATA%\\AtlasMusic\\Runtime\\
     downloads\\<pack_version>\\      resumable downloads (*.part / verified files), deleted after install
     <pack_version>.tmp\\             build area (deleted on failure / cancel)
     <pack_version>\\                 finished pack (renamed atomically from .tmp)
         python\\                     python.org embeddable CPython + Lib\\site-packages (pip, torch, demucs ...)
         worker\\backend\\...         worker source (copied from the core on every launch if changed)
-        models\\demucs\\             htdemucs.yaml + 955717e8-8726e21a.th  (STARLYRICS_DEMUCS_REPO)
+        models\\demucs\\             htdemucs.yaml + 955717e8-8726e21a.th  (ATLASMUSIC_DEMUCS_REPO)
         models\\torch\\hub\\checkpoints\\wav2vec2_fairseq_base_ls960_asr_ls960.pth  (TORCH_HOME)
         pack.json                   {"version": ..., "installed_at": ...}
 
@@ -33,7 +33,7 @@ from . import manifest as mf
 from .fetch import Cancelled, FetchError, fetch
 from .gpu import detect_nvidia
 
-log = logging.getLogger("starlyrics.backend.runtime.pack")
+log = logging.getLogger("atlasmusic.backend.runtime.pack")
 
 ABSENT, UNSUPPORTED, DOWNLOADING, INSTALLING, READY, ERROR = (
     "absent", "unsupported", "downloading", "installing", "ready", "error")
@@ -56,7 +56,7 @@ PTH = "python313.zip\n.\nLib\\site-packages\n..\\worker\nimport site\n"
 
 def runtime_root() -> Path:
     base = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
-    return Path(base) / "StarLyrics" / "Runtime"
+    return Path(base) / "AtlasMusic" / "Runtime"
 
 
 def pack_dir(root: Path | None = None, version: str = mf.PACK_VERSION) -> Path:
@@ -117,7 +117,7 @@ def worker_launch(root: Path | None = None, version: str = mf.PACK_VERSION) -> d
         return None
     env = {
         "TORCH_HOME": str(d / "models" / "torch"),
-        "STARLYRICS_DEMUCS_REPO": str(d / "models" / "demucs"),
+        "ATLASMUSIC_DEMUCS_REPO": str(d / "models" / "demucs"),
         "HF_HUB_OFFLINE": "1",
         "PYTHONNOUSERSITE": "1",
         "PYTHONDONTWRITEBYTECODE": "1",
@@ -181,7 +181,7 @@ class PackManager:
                 return {"started": False, "reason": "unsupported"}
             self._cancel = threading.Event()
             self._thread = threading.Thread(target=self._install_thread, args=(self._cancel,),
-                                            name="starlyrics-pack", daemon=True)
+                                            name="atlasmusic-pack", daemon=True)
             self._thread.start()
             return {"started": True}
 

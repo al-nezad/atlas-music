@@ -11,7 +11,7 @@ import shutil
 import sys
 from dataclasses import dataclass
 
-log = logging.getLogger("starlyrics.backend.runtime.gpu")
+log = logging.getLogger("atlasmusic.backend.runtime.gpu")
 
 NVIDIA_VENDOR_ID = 0x10DE
 _DXGI_ERROR_NOT_FOUND = 0x887A0002

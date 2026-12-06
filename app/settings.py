@@ -15,7 +15,7 @@ import threading
 from pathlib import Path
 from typing import Any
 
-log = logging.getLogger('starlyrics.settings')
+log = logging.getLogger('atlasmusic.settings')
 
 DEFAULTS: dict[str, Any] = {'offset_ms': 0, 'mode': 'full', 'always_on_top': False, 'auto_sync': True,
                             'power_profile': 'balanced', 'start_with_windows': False, 'check_updates': True}
